@@ -38,7 +38,25 @@ fimix_unit_info <- function() {
   info
 }
 
-test_that("aw_assess_fimix() is seminrExtras::assess_fimix() bit for bit on the test models", {
+# seminrExtras' MDL5 (log(N) / 2 per parameter) in place of Arwad's (5 log(N)
+# per parameter, ADR-0010 decision 6), the only value in which the two
+# packages' results differ, so that everything else is compared bit for bit.
+fimix_mdl5_se <- function(f) {
+  f$info_criteria[["MDL5"]] <- -2 * f$log_likelihood + f$n_parameters * log(f$n_obs) / 2
+  f
+}
+fimix_as_seminrExtras <- function(run) {
+  v <- run$value
+  if (inherits(v, "fimix_analysis")) v <- fimix_mdl5_se(v)
+  if (inherits(v, "fimix_comparison")) {
+    v$solutions <- lapply(v$solutions, fimix_mdl5_se)
+    for (s in v$solutions) v$fit_table$MDL5[v$fit_table$K == s$K] <- s$info_criteria[["MDL5"]]
+  }
+  run["value"] <- list(v)
+  run
+}
+
+test_that("aw_assess_fimix() is seminrExtras::assess_fimix() bit for bit on the test models, but for MDL5", {
   skip_if_no_toolchain()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
@@ -51,7 +69,7 @@ test_that("aw_assess_fimix() is seminrExtras::assess_fimix() bit for bit on the 
     K <- if (k %% 4L == 0L) 3L else 2
     a <- fimix_run(function() aw_assess_fimix(m, K = K, nstart = 2, max_iter = 300, seed = k))
     r <- fimix_run(function() seminrExtras::assess_fimix(m, K = K, nstart = 2, max_iter = 300, seed = k))
-    expect_identical(a, r, label = names(fits)[k])
+    expect_identical(fimix_as_seminrExtras(a), r, label = names(fits)[k])
     if (!is.null(r$value)) ran <- ran + 1L
   }
   expect_gte(ran, 50L)
@@ -84,7 +102,7 @@ test_that("the information criteria, entropy and segment sizes follow from the s
   expect_identical(np, 3 * (7 + 4 + 4) + 2)
   expect_identical(unname(f$info_criteria[c("lnL", "AIC", "AIC3", "AIC4", "BIC", "CAIC", "HQ", "MDL5")]),
                    c(ll, -2 * ll + 2 * np, -2 * ll + 3 * np, -2 * ll + 4 * np, -2 * ll + log(N) * np,
-                     -2 * ll + (log(N) + 1) * np, -2 * ll + 2 * log(log(N)) * np, -2 * ll + np * log(N) / 2))
+                     -2 * ll + (log(N) + 1) * np, -2 * ll + 2 * log(log(N)) * np, -2 * ll + 5 * np * log(N)))
   pp <- pmax(f$posterior, .Machine$double.eps)
   expect_identical(f$info_criteria[["EN"]], 1 - (-sum(pp * log(pp))) / (N * log(3)))
   expect_identical(f$segment_assignment, apply(f$posterior, 1L, which.max))
@@ -92,6 +110,13 @@ test_that("the information criteria, entropy and segment sizes follow from the s
   expect_identical(names(f$segment_intercepts[[1L]]), c("Expectation", "Satisfaction", "Loyalty", "Value"))
   expect_identical(dimnames(f$segment_variances), list(c("Expectation", "Satisfaction", "Loyalty", "Value"),
                                                        paste0("Segment_", 1:3)))
+  # MDL5's penalty is five times BIC's (ADR-0010, decision 6); seminrExtras'
+  # is half of BIC's.
+  expect_equal(unname((f$info_criteria["MDL5"] + 2 * ll) / (f$info_criteria["BIC"] + 2 * ll)), 5, tolerance = 1e-12)
+  if (requireNamespace("seminrExtras", quietly = TRUE)) {
+    r <- seminrExtras::assess_fimix(fimix_mobi(), K = 3, nstart = 3, seed = 7)
+    expect_identical(r$info_criteria[["MDL5"]], -2 * ll + np * log(N) / 2)
+  }
   # The proportions sum to one, up to rounding (they are a mean of the
   # posterior rows).
   expect_equal(sum(f$segment_proportions), 1, tolerance = 1e-12)
@@ -124,7 +149,7 @@ test_that("a start whose system is singular is handed to GNU R and given up", {
   expect_identical(sum(after$bailouts) - sum(before$bailouts), 3L)
   expect_identical(a, fimix_run(function() arwad:::aw_fimix_impl(m, 2, 3, 5000, 1e-6, 123, native = FALSE)))
   skip_if_not_installed("seminrExtras")
-  expect_identical(a, fimix_run(function() seminrExtras::assess_fimix(m, K = 2, nstart = 3, seed = 123)))
+  expect_identical(fimix_as_seminrExtras(a), fimix_run(function() seminrExtras::assess_fimix(m, K = 2, nstart = 3, seed = 123)))
 })
 
 test_that("small samples: the size warning, failing starts, and seminrExtras' result", {
@@ -139,8 +164,8 @@ test_that("small samples: the size warning, failing starts, and seminrExtras' re
   b <- fimix_run(function() arwad:::aw_fimix_impl(m, 4, 5, 5000, 1e-6, 123, native = FALSE))
   expect_identical(a, b)
   skip_if_not_installed("seminrExtras")
-  expect_identical(a, fimix_run(function() seminrExtras::assess_fimix(m, K = 4, nstart = 5, seed = 123)))
-  expect_identical(fimix_run(function() aw_assess_fimix(fimix_head(fimix_mobi(), 18), K = 3, nstart = 10, seed = 5)),
+  expect_identical(fimix_as_seminrExtras(a), fimix_run(function() seminrExtras::assess_fimix(m, K = 4, nstart = 5, seed = 123)))
+  expect_identical(fimix_as_seminrExtras(fimix_run(function() aw_assess_fimix(fimix_head(fimix_mobi(), 18), K = 3, nstart = 10, seed = 5))),
                    fimix_run(function() seminrExtras::assess_fimix(fimix_head(fimix_mobi(), 18), K = 3, nstart = 10, seed = 5)))
 })
 
@@ -158,7 +183,7 @@ test_that("only converged starts compete; when none converges the result is NULL
   expect_identical(f$n_starts_completed, 6L)
   skip_if_not_installed("seminrExtras")
   for (mi in c(60, 62, 71)) {
-    expect_identical(fimix_run(function() aw_assess_fimix(m, K = 2, nstart = 6, max_iter = mi, seed = 123)),
+    expect_identical(fimix_as_seminrExtras(fimix_run(function() aw_assess_fimix(m, K = 2, nstart = 6, max_iter = mi, seed = 123))),
                      fimix_run(function() seminrExtras::assess_fimix(m, K = 2, nstart = 6, max_iter = mi, seed = 123)),
                      label = paste("max_iter", mi))
   }
@@ -171,17 +196,17 @@ test_that("arguments are used as seminrExtras uses them", {
   cases <- list(list(K = 2L, nstart = 2), list(K = 2, nstart = 2.7), list(K = 2, nstart = 2, max_iter = 2.5, stop_criterion = Inf),
                 list(K = 3, nstart = 1, stop_criterion = 1e-10, seed = 1.7), list(K = 2, nstart = 2, stop_criterion = 0))
   for (a in cases) {
-    expect_identical(fimix_run(function() do.call(aw_assess_fimix, c(list(m), a))),
+    expect_identical(fimix_as_seminrExtras(fimix_run(function() do.call(aw_assess_fimix, c(list(m), a)))),
                      fimix_run(function() do.call(seminrExtras::assess_fimix, c(list(m), a))), label = deparse(a))
   }
 })
 
-test_that("aw_assess_fimix_compare() is seminrExtras::assess_fimix_compare() bit for bit", {
+test_that("aw_assess_fimix_compare() is seminrExtras::assess_fimix_compare() bit for bit, but for MDL5", {
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
   m <- fimix_mobi()
   for (a in list(list(K_range = 2:3), list(K_range = c(3, 2)), list(K_range = c(2, 6), max_iter = 70))) {
-    expect_identical(fimix_run(function() do.call(aw_assess_fimix_compare, c(list(m, nstart = 2), a))),
+    expect_identical(fimix_as_seminrExtras(fimix_run(function() do.call(aw_assess_fimix_compare, c(list(m, nstart = 2), a)))),
                      fimix_run(function() do.call(seminrExtras::assess_fimix_compare, c(list(m, nstart = 2), a))),
                      label = deparse(a))
   }

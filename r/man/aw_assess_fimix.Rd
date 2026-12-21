@@ -34,9 +34,10 @@ returns it; \code{NULL}, with a warning, when no start converged.
 \description{
 Runs FIMIX-PLS (finite mixture partial least squares; Hahn, Johnson,
 Herrmann and Huber, 2002) on a model estimated by \code{seminr}, as
-\code{seminrExtras::assess_fimix()} does, with the same arguments, defaults and
-result, bit for bit (class \code{fimix_analysis}). Each random start's EM
-algorithm runs as compiled native code.
+\code{seminrExtras::assess_fimix()} 1.0.4 does, with the same arguments,
+defaults and result, bit for bit (class \code{fimix_analysis}), except the MDL5
+criterion (see Details). Each EM iteration's regressions and densities run
+as compiled native code.
 }
 \details{
 The structural model's construct scores are treated as a mixture of \code{K}
@@ -50,8 +51,12 @@ renormalized; a start stops when the log-likelihood changes by less than
 \code{stop_criterion}. The solution with the highest log-likelihood among the
 starts that converged is returned; a start whose weighted regression is
 singular is given up. \code{info_criteria} holds lnL, AIC, AIC3, AIC4, BIC,
-CAIC, HQ, MDL5 and the normed entropy EN as \code{seminrExtras} computes them;
-its MDL5 penalises each parameter by log(N) / 2 (ADR-0010).
+CAIC, HQ, MDL5 and the normed entropy EN. MDL5 is the minimum description
+length with factor 5 of the FIMIX-PLS literature,
+\code{-2 * lnL + 5 * n_parameters * log(N)}, matching published SmartPLS 4 output;
+\code{seminrExtras} 1.0.4 penalises each parameter by \code{log(N) / 2} instead, a
+tenth of that, which is the only value in which the results differ
+(ADR-0010, decision 6).
 
 Load \code{seminrExtras} for its \code{print()}, \code{summary()} and \code{plot()} methods.
 }

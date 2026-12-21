@@ -275,7 +275,7 @@ aw_fimix_impl <- function(seminr_model, K, nstart, max_iter, stop_criterion, see
   EN <- 1 - (-sum(pp * log(pp))) / (N * log(K))
   ic <- c(lnL = ll, AIC = -2 * ll + 2 * npar, AIC3 = -2 * ll + 3 * npar, AIC4 = -2 * ll + 4 * npar,
           BIC = -2 * ll + log(N) * npar, CAIC = -2 * ll + (log(N) + 1) * npar,
-          HQ = -2 * ll + 2 * log(log(N)) * npar, MDL5 = -2 * ll + npar * log(N) / 2, EN = EN)
+          HQ = -2 * ll + 2 * log(log(N)) * npar, MDL5 = -2 * ll + 5 * npar * log(N), EN = EN)
   out <- list(K = K, segment_proportions = stats::setNames(best$pk, segn),
               segment_sizes = stats::setNames(tabulate(assign, K), segn), posterior = post,
               segment_assignment = assign, segment_paths = paths, segment_intercepts = ints,
@@ -290,9 +290,10 @@ aw_fimix_impl <- function(seminr_model, K, nstart, max_iter, stop_criterion, see
 #'
 #' Runs FIMIX-PLS (finite mixture partial least squares; Hahn, Johnson,
 #' Herrmann and Huber, 2002) on a model estimated by `seminr`, as
-#' `seminrExtras::assess_fimix()` does, with the same arguments, defaults and
-#' result, bit for bit (class `fimix_analysis`). Each random start's EM
-#' algorithm runs as compiled native code.
+#' `seminrExtras::assess_fimix()` 1.0.4 does, with the same arguments,
+#' defaults and result, bit for bit (class `fimix_analysis`), except the MDL5
+#' criterion (see Details). Each EM iteration's regressions and densities run
+#' as compiled native code.
 #'
 #' The structural model's construct scores are treated as a mixture of `K`
 #' segments, each with its own intercepts, path coefficients and residual
@@ -305,8 +306,12 @@ aw_fimix_impl <- function(seminr_model, K, nstart, max_iter, stop_criterion, see
 #' `stop_criterion`. The solution with the highest log-likelihood among the
 #' starts that converged is returned; a start whose weighted regression is
 #' singular is given up. `info_criteria` holds lnL, AIC, AIC3, AIC4, BIC,
-#' CAIC, HQ, MDL5 and the normed entropy EN as `seminrExtras` computes them;
-#' its MDL5 penalises each parameter by log(N) / 2 (ADR-0010).
+#' CAIC, HQ, MDL5 and the normed entropy EN. MDL5 is the minimum description
+#' length with factor 5 of the FIMIX-PLS literature,
+#' `-2 * lnL + 5 * n_parameters * log(N)`, matching published SmartPLS 4 output;
+#' `seminrExtras` 1.0.4 penalises each parameter by `log(N) / 2` instead, a
+#' tenth of that, which is the only value in which the results differ
+#' (ADR-0010, decision 6).
 #'
 #' Load `seminrExtras` for its `print()`, `summary()` and `plot()` methods.
 #'
@@ -359,13 +364,13 @@ aw_assess_fimix <- function(seminr_model, K = 2, nstart = 10, max_iter = 5000, s
 #' FIMIX-PLS for several numbers of segments
 #'
 #' Runs [aw_assess_fimix()] for each number of segments in `K_range`, as
-#' `seminrExtras::assess_fimix_compare()` does, and returns the same object
-#' bit for bit (class `fimix_comparison`): the solutions that converged and a
-#' table of the information criteria, one row per K (`NA` where no start
-#' converged). Each K starts from `set.seed(seed)`. Sarstedt, Becker, Ringle
-#' and Schwaiger (2011) found AIC3 and CAIC indicating the same number of
-#' segments a good sign, and AIC4 the best single criterion; EN shows how
-#' clearly the segments separate, not how many there are.
+#' `seminrExtras::assess_fimix_compare()` 1.0.4 does, and returns the same
+#' object bit for bit (class `fimix_comparison`), except MDL5 (see
+#' [aw_assess_fimix()]): the solutions that converged and a table of the
+#' information criteria, one row per K (`NA` where no start converged). Each
+#' K starts from `set.seed(seed)`. Sarstedt, Becker, Ringle and Schwaiger
+#' (2011) recommend considering AIC3 and CAIC jointly; EN shows how clearly
+#' the segments separate, not how many there are.
 #'
 #' @inheritParams aw_assess_fimix
 #' @param K_range The numbers of segments to compare, whole numbers of at

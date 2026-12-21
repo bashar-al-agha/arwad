@@ -4,8 +4,10 @@
 # 123) for two to five segments, on two models: the PLS-SEM Primer's
 # corporate-reputation model (Mode B drivers, missing values replaced by the
 # mean) and the ECSI model of seminrExtras' help page. The objects, warnings
-# and random-number state must be identical; the run times are informal (one
-# run each, development laptop), not a benchmark.
+# and random-number state must be identical, once Arwad's MDL5 (the
+# literature's, 5 log(N) per parameter) is replaced by seminrExtras' (log(N) / 2
+# per parameter; ADR-0010 decision 6); the run times are informal (one run
+# each, development laptop), not a benchmark.
 # Run from the repository root: Rscript research/fimix/validate-seminrExtras.R
 # (uses seminrExtras from D:/_caches/R-lib/seminrExtras when present). It writes
 # research/fimix/validate-seminrExtras.log.
@@ -59,6 +61,17 @@ run <- function(f) {
   list(value = v, warnings = w, state = .Random.seed, seconds = proc.time()[["elapsed"]] - t0)
 }
 
+# seminrExtras' MDL5 in place of Arwad's, in every solution and the table.
+as_seminrExtras <- function(cmp) {
+  se <- function(f) {
+    f$info_criteria[["MDL5"]] <- -2 * f$log_likelihood + f$n_parameters * log(f$n_obs) / 2
+    f
+  }
+  cmp$solutions <- lapply(cmp$solutions, se)
+  for (s in cmp$solutions) cmp$fit_table$MDL5[cmp$fit_table$K == s$K] <- s$info_criteria[["MDL5"]]
+  cmp
+}
+
 # Builds the compiled step once, untimed.
 invisible(aw_assess_fimix(ecsi, K = 2, nstart = 1))
 
@@ -67,11 +80,14 @@ for (nm in c("corporate reputation", "ECSI")) {
   m <- if (nm == "ECSI") ecsi else corp
   r <- run(function() assess_fimix_compare(m, K_range = 2:5))
   a <- run(function() aw_assess_fimix_compare(m, K_range = 2:5))
-  same <- identical(a[c("value", "warnings", "state")], r[c("value", "warnings", "state")])
+  a2 <- a
+  a2$value <- as_seminrExtras(a$value)
+  same <- identical(a2[c("value", "warnings", "state")], r[c("value", "warnings", "state")])
   ok <- ok && same
-  cat(sprintf("\n%s (N = %d), K = 2 to 5, ten starts each: identical %s; seminrExtras %.1f s, Arwad %.1f s (informal)\n",
+  cat(sprintf("\n%s (N = %d), K = 2 to 5, ten starts each: identical but for MDL5 %s; seminrExtras %.1f s, Arwad %.1f s (informal)\n",
               nm, nrow(m$construct_scores), same, r$seconds, a$seconds))
   print(format(a$value$fit_table, digits = 6), row.names = FALSE)
+  cat("MDL5 in seminrExtras (log(N) / 2 per parameter):", format(r$value$fit_table$MDL5, digits = 6), "\n")
   cat("Segment sizes:\n")
   for (s in a$value$solutions) cat(sprintf("  K = %d: %s\n", s$K, paste(s$segment_sizes, collapse = ", ")))
 }

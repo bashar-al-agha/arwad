@@ -34,13 +34,13 @@ An object of class \code{fimix_comparison} with \code{solutions} (named
 }
 \description{
 Runs \code{\link[=aw_assess_fimix]{aw_assess_fimix()}} for each number of segments in \code{K_range}, as
-\code{seminrExtras::assess_fimix_compare()} does, and returns the same object
-bit for bit (class \code{fimix_comparison}): the solutions that converged and a
-table of the information criteria, one row per K (\code{NA} where no start
-converged). Each K starts from \code{set.seed(seed)}. Sarstedt, Becker, Ringle
-and Schwaiger (2011) found AIC3 and CAIC indicating the same number of
-segments a good sign, and AIC4 the best single criterion; EN shows how
-clearly the segments separate, not how many there are.
+\code{seminrExtras::assess_fimix_compare()} 1.0.4 does, and returns the same
+object bit for bit (class \code{fimix_comparison}), except MDL5 (see
+\code{\link[=aw_assess_fimix]{aw_assess_fimix()}}): the solutions that converged and a table of the
+information criteria, one row per K (\code{NA} where no start converged). Each
+K starts from \code{set.seed(seed)}. Sarstedt, Becker, Ringle and Schwaiger
+(2011) recommend considering AIC3 and CAIC jointly; EN shows how clearly
+the segments separate, not how many there are.
 }
 \references{
 Sarstedt, M., Becker, J.-M., Ringle, C. M., & Schwaiger, M.
