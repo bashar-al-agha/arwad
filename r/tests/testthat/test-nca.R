@@ -41,10 +41,16 @@ test_that("aw_assess_nca() is seminrExtras::assess_nca() on the test models (CR-
     for (t in unique(m$smMatrix[, "target"])) {
       r <- nca_run(function() seminrExtras::assess_nca(m, target = t, test.rep = tr, seed = k))
       a <- nca_run(function() aw_assess_nca(m, target = t, test.rep = tr, seed = k))
+      n <- n + 1L
+      # seminrExtras can stop inside a permutation (ADR-0014, decision 4);
+      # Arwad returns the analysis.
+      if (inherits(r$value, "nca_error")) {
+        expect_s3_class(a$value, "nca_analysis")
+        next
+      }
       a <- nca_as_reference(a, r)
       if (inherits(a$value, "nca_analysis")) a$value <- nca_gate_p(a$value, r$value, tr)
       expect_identical(a, r, label = paste(names(fits)[k], t))
-      n <- n + 1L
     }
   }
   expect_gte(n, 500L)
