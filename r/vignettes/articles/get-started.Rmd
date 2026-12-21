@@ -1,0 +1,98 @@
+---
+title: "Install Arwad and compile your first function"
+description: >
+  Install the arwad package, point it at the Goose compiler, check the toolchain,
+  compile a function and run an engine.
+---
+
+Arwad is an R package today. Install it, tell it where the Goose compiler is, and the functions you choose run as native code; everything else stays in R.
+
+## What you need
+
+- R 4.2 or later
+- The C compiler R uses for packages: Rtools on Windows, the Xcode command-line tools on macOS, gcc on Linux
+- Goose v2026.3 or later, from the [Goose releases](https://github.com/aardappel/goose/releases) (Apache-2.0)
+
+Without Goose, every function still runs, in GNU R; Arwad tells you so.
+
+## 1. Install the package
+
+From GitHub, with the `remotes` package:
+
+```r
+install.packages("remotes")
+remotes::install_github("bashar-al-agha/arwad", subdir = "r")
+```
+
+## 2. Point Arwad at Goose
+
+Download Goose for your system and unpack it. Then give Arwad the path to the `goose` executable, for this session or permanently in `~/.Renviron`:
+
+```r
+Sys.setenv(ARWAD_GOOSE = "/path/to/goose")
+# or, in ~/.Renviron:  ARWAD_GOOSE=/path/to/goose
+```
+
+## 3. Check the toolchain
+
+```r
+library(arwad)
+aw_toolchain()$ok
+#> [1] TRUE
+```
+
+If it says `FALSE`, `aw_toolchain()` also gives the reason: usually Goose or the C compiler was not found.
+
+## 4. Compile a function
+
+Any R function written in the compilable subset (loops, vectors, matrices, R's random-number generators, `solve()`, `.lm.fit()` and more):
+
+```r
+collatz <- function(n) {
+  steps <- 0L
+  while (n != 1) {
+    if (n %% 2 == 0) n <- n / 2 else n <- 3 * n + 1
+    steps <- steps + 1L
+  }
+  steps
+}
+g <- aw_compile(collatz)
+g(27)      # the first call builds native code: about 1 s
+#> [1] 111
+aw_explain(g)  # native or GNU R for each argument signature, and why
+aw_source(g)   # the generated Goose
+```
+
+A function outside the subset comes back unchanged, with the reason:
+
+```r
+attr(aw_compile(function(x) paste(x, "!")), "arwad_fallback")
+#> [1] "call to `paste` is not in subset v0: paste(x, \"!\")"
+```
+
+The accepted subset, with its implementation status, is specified in [`spec/subset-v0.md`](https://github.com/bashar-al-agha/arwad/blob/main/spec/subset-v0.md).
+
+## 5. Use an engine
+
+The engines are ready-made compiled functions. For example, a PLS-SEM bootstrap that is a drop-in replacement for `seminr::bootstrap_model()`:
+
+```r
+library(seminr)
+mm <- constructs(
+  composite("Image", multi_items("IMAG", 1:5)),
+  composite("Value", multi_items("PERV", 1:2)),
+  composite("Satisfaction", multi_items("CUSA", 1:3)))
+sm <- relationships(
+  paths(from = "Image", to = c("Value", "Satisfaction")),
+  paths(from = "Value", to = "Satisfaction"))
+model <- estimate_pls(mobi, mm, sm)
+boot <- aw_boot_pls(model, nboot = 10000, seed = 123)
+summary(boot)
+```
+
+## Where next
+
+- [A PLS-SEM study with Arwad, step by step](pls-sem.html): bootstrap, BC and BCa intervals, indirect effects, predictive power, what to report
+- [Reference](../reference/index.html): every function, with its help page
+- [Verified results](about.html#verified-results): how fast, measured how
+- [Report an issue](https://github.com/bashar-al-agha/arwad/issues) on GitHub

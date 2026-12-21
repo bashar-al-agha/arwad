@@ -7,6 +7,7 @@
 </h1>
 
 <p align="center">
+  <a href="https://arwad.dev"><img alt="Website: arwad.dev" src="https://img.shields.io/badge/Website-arwad.dev-1E3A5F?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-1E3A5F?style=flat-square"></a>
   <a href="https://doi.org/10.5281/zenodo.23725077"><img alt="DOI 10.5281/zenodo.23725077" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23725077.svg"></a>
   <a href="docs/ROADMAP.md"><img alt="Status: Phase 2, three engines" src="https://img.shields.io/badge/Status-Phase%202%2C%20three%20engines-1E3A5F?style=flat-square"></a>
@@ -50,7 +51,7 @@
 remotes::install_github("bashar-al-agha/arwad", subdir = "r")
 ```
 
-Compiling needs Goose v2026.3 and the C compiler R uses for packages (Rtools on Windows); `aw_toolchain()` says whether both were found. Without them every function still runs, in GNU R. A step-by-step guide is at [langwi.com/get-started](https://langwi.com/get-started).
+Compiling needs Goose v2026.3 and the C compiler R uses for packages (Rtools on Windows); `aw_toolchain()` says whether both were found. Without them every function still runs, in GNU R. A step-by-step guide is at [arwad.dev](https://arwad.dev/articles/get-started.html).
 
 ## Cite
 

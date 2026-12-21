@@ -1,0 +1,173 @@
+# Documentation website of the arwad package, published at https://arwad.dev by
+# .github/workflows/pkgdown.yml (GitHub Pages). Build locally from r/ with
+# pkgdown::build_site(); the output folder r/docs/ is not committed.
+url: https://arwad.dev
+
+template:
+  bootstrap: 5
+  light-switch: true
+  theme: a11y-light
+  theme-dark: a11y-dark
+  bslib:
+    primary: "#1E3A5F"
+    navbar-bg: "#1E3A5F"
+    base_font: {google: "IBM Plex Sans"}
+    heading_font: {google: "IBM Plex Sans"}
+    code_font: {google: "JetBrains Mono"}
+  opengraph:
+    image:
+      src: arwad-banner-light.png
+      alt: "Arwad: R, compiled. A statistical programming language."
+
+home:
+  title: "Arwad: R, compiled"
+  description: >
+    Arwad keeps R's syntax and its packages and compiles numerical work to native
+    code. Its PLS-SEM engines return the results of seminr, seminrExtras and cSEM
+    bit for bit, in a fraction of the time.
+  sidebar:
+    structure: [links, license, citation, authors, dev]
+  links:
+  - text: Benchmark report (Phase 2)
+    href: https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md
+  - text: Roadmap
+    href: https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md
+  - text: Archived releases (Zenodo)
+    href: https://doi.org/10.5281/zenodo.23725077
+
+authors:
+  Bashar Al Agha:
+    href: https://orcid.org/0009-0004-5178-2345
+
+navbar:
+  structure:
+    left: [start, reference, guides, design, news]
+    right: [search, github, lightswitch]
+  components:
+    start:
+      text: Get started
+      href: articles/get-started.html
+    guides:
+      text: Guides
+      menu:
+      - text: Install Arwad and compile your first function
+        href: articles/get-started.html
+      - text: A PLS-SEM study with Arwad, step by step
+        href: articles/pls-sem.html
+      - text: About Arwad, results and roadmap
+        href: articles/about.html
+    design:
+      text: Design
+      menu:
+      - text: What compiles (the R subset)
+        href: https://github.com/bashar-al-agha/arwad/blob/main/spec/subset-v0.md
+      - text: Architecture
+        href: https://github.com/bashar-al-agha/arwad/blob/main/docs/ARCHITECTURE.md
+      - text: How results stay R's (guarded execution)
+        href: https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0005-guarded-native-execution.md
+      - text: How benchmarks are run
+        href: https://github.com/bashar-al-agha/arwad/blob/main/docs/BENCHMARK_METHOD.md
+      - text: Design decisions (ADRs)
+        href: https://github.com/bashar-al-agha/arwad/tree/main/docs/adr
+      - text: Roadmap
+        href: https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md
+    github:
+      icon: fa-github
+      href: https://github.com/bashar-al-agha/arwad
+      aria-label: Arwad on GitHub
+
+footer:
+  structure:
+    left: [developed_by, privacy]
+    right: [built_on]
+  components:
+    privacy: "[Privacy](https://arwad.dev/articles/privacy.html)"
+    built_on: >
+      Arwad builds on [Goose](https://github.com/aardappel/goose) by Wouter van
+      Oortmerssen and on [R](https://www.r-project.org/) by the R Core Team, and is
+      affiliated with neither. Site built with
+      [pkgdown](https://pkgdown.r-lib.org/).
+
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - articles/get-started
+  - articles/pls-sem
+  - articles/about
+- title: Site
+  contents:
+  - articles/privacy
+
+reference:
+- title: Compile your own R functions
+  desc: >
+    Turn a function written in the compilable subset of R into native code;
+    whatever the native code does not model runs in GNU R.
+  contents:
+  - aw_compile
+  - aw_explain
+  - aw_source
+  - aw_toolchain
+  - aw_cache_clear
+- title: "PLS-SEM: bootstrap and confidence intervals"
+  desc: >
+    A drop-in replacement for `seminr::bootstrap_model()` and the bias-corrected
+    (BC) and BCa intervals the PLS-SEM Primer asks for.
+  contents:
+  - aw_boot_pls
+  - aw_pls_ci
+- title: "PLS-SEM: predictive power"
+  desc: PLSpredict, Q²predict and CVPAT, bit for bit with `seminr` and `seminrExtras`.
+  contents:
+  - aw_predict_pls
+  - aw_q2_predict
+  - aw_assess_cvpat
+  - aw_assess_cvpat_compare
+- title: "PLS-SEM: group comparison"
+  desc: >
+    Measurement invariance (MICOM), then the permutation test and the bootstrap
+    PLS-MGA. Development version: not in release 0.2.0.
+  contents:
+  - aw_test_micom
+  - aw_test_mga_perm
+  - aw_estimate_pls_mga
+- title: "PLS-SEM: robustness checks"
+  desc: >
+    Unobserved heterogeneity (FIMIX-PLS), the measurement model's mode (CTA-PLS)
+    and endogeneity (Gaussian copula). Development version: not in release 0.2.0.
+  contents:
+  - aw_assess_fimix
+  - aw_assess_fimix_compare
+  - aw_assess_cta
+  - aw_assess_copula
+- title: "PLS-SEM: importance and necessity"
+  desc: >
+    IPMA, necessary condition analysis on construct scores, and their combination
+    (cIPMA). Development version: not in release 0.2.0.
+  contents:
+  - aw_assess_ipma
+  - aw_assess_nca
+  - aw_assess_cipma
+- title: Conclusion checks (experimental)
+  desc: >
+    How far a research conclusion survives measurement problems: item omissions,
+    correlated errors, invalid indicators and miscoded ordinal ratings.
+    Experimental: read each help page's limitations before use. Development
+    version: not in release 0.2.0.
+  contents:
+  - aw_measurement_robustness
+  - aw_latent_robustness
+  - aw_path_robustness
+  - aw_ordinal_audit
+  - aw_ordinal_items
+  - aw_ordinal_bounds
+- title: Regression engines
+  desc: Compiled OLS and GLM fits and case-resampling bootstraps, identical to R's.
+  contents:
+  - aw_glm_fit
+  - aw_boot_glm
+  - aw_boot_ols
+- title: Package
+  contents:
+  - arwad-package

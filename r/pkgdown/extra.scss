@@ -1,0 +1,37 @@
+// Arwad's colours on top of Bootstrap 5 (bslib): navy #1E3A5F, gold #A16207, and
+// lighter tints for dark mode, the same tokens as the project's earlier pages.
+
+.arwad-banner { width: 100%; height: auto; margin-bottom: 1rem; }
+.arwad-banner-dark { display: none; }
+
+.arwad-lead { font-size: 1.2rem; }
+
+.arwad-actions a {
+  display: inline-block;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid #1E3A5F;
+  border-radius: 0.375rem;
+  text-decoration: none;
+  font-weight: 500;
+}
+.arwad-actions a.arwad-primary { background: #1E3A5F; color: #FFFFFF; }
+
+.arwad-figure { color: #A16207; font-weight: 700; }
+
+// The version number next to the package name sits on the navy navbar in both modes.
+.navbar .nav-text.text-muted { color: #CBD5E1 !important; }
+
+[data-bs-theme="dark"] {
+  --bs-body-bg: #0B1120;
+  --bs-link-color: #93C5FD;
+  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-hover-color: #BFDBFE;
+  --bs-link-hover-color-rgb: 191, 219, 254;
+
+  .arwad-banner-light { display: none; }
+  .arwad-banner-dark { display: block; }
+  .arwad-actions a { border-color: #93C5FD; }
+  .arwad-actions a.arwad-primary { background: #93C5FD; color: #0B1120; }
+  .arwad-figure { color: #FCD34D; }
+}

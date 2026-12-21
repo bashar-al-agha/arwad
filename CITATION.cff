@@ -21,6 +21,7 @@ identifiers:
     value: "10.5281/zenodo.23725078"
     description: "Version 0.1.0"
 repository-code: "https://github.com/bashar-al-agha/arwad"
+url: "https://arwad.dev"
 license: Apache-2.0
 version: "0.2.0"
 date-released: "2026-11-24"

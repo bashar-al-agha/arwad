@@ -1,0 +1,26 @@
+---
+title: "Privacy"
+description: What arwad.dev collects, and what it does not.
+---
+
+Very little. arwad.dev is a set of static pages with no accounts, no forms, no cookies, no analytics and no advertising.
+
+## Hosting
+
+The site is served by GitHub Pages. Like any web server, GitHub processes your IP address and browser details to deliver the pages and to keep the service secure; see the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+Fonts, styles and scripts are served from arwad.dev itself: no page loads anything from another site.
+
+## In your browser
+
+If you choose the light or dark theme with the switch in the menu bar, the choice is kept in your browser's local storage, so the next page opens in the same theme. It never leaves your device.
+
+## Links to other sites
+
+Links to GitHub, Zenodo, ORCID and LinkedIn take you to services with their own privacy policies.
+
+## Questions
+
+Ask through the [issue tracker](https://github.com/bashar-al-agha/arwad/issues) of the Arwad repository or through [LinkedIn](https://www.linkedin.com/in/dr-bashar-al-agha).
+
+Last updated 21 December 2026.

@@ -14,7 +14,7 @@ Description: Compiles R functions written in a statistical subset of the
     re-runs the call. Functions outside the subset are returned unchanged
     with the reason recorded.
 License: Apache License (== 2.0)
-URL: https://github.com/bashar-al-agha/arwad
+URL: https://arwad.dev, https://github.com/bashar-al-agha/arwad
 BugReports: https://github.com/bashar-al-agha/arwad/issues
 Depends:
     R (>= 4.2.0)

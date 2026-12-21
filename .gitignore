@@ -41,3 +41,6 @@ Thumbs.db
 # Build outputs of the proof of concept (regenerate with poc/build.sh)
 poc/*.o
 poc/tmp.def
+
+# pkgdown site, built by .github/workflows/pkgdown.yml (published at https://arwad.dev)
+r/docs/

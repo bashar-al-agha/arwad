@@ -1,0 +1,281 @@
+---
+title: "About Arwad"
+description: >
+  The idea behind Arwad, how it works, what compiles today, the verified
+  benchmark results, the roadmap and the CRAN census.
+---
+
+A statistical programming language that keeps R's syntax and its package ecosystem, and compiles numerical work to native code with deterministic, garbage-collection-free memory.
+
+Phase 2: statistical engines · Apache License 2.0 · Built on Goose v2026.3 · [Repository](https://github.com/bashar-al-agha/arwad)
+
+## The idea
+
+R is the working language of statistics: CRAN alone hosts 25,504 packages (census of 24 October 2026). Its interpreter was designed for interactive analysis. Every value lives on a garbage-collected heap, modifying an object can copy it whole, and loops are slow unless rewritten in C or C++.
+
+[Goose](https://github.com/aardappel/goose) (Apache-2.0, by Wouter van Oortmerssen) is a new systems language with **no heap at all**: values live inline on data stacks that the compiler assigns, leaving a scope is the free, and the compiler emits one plain C file.
+
+Arwad joins the two. People keep writing R. The parts of a program that do numerical work (resampling loops, iterative estimators, matrix kernels) are compiled through Goose into native code whose memory footprint is known before it runs.
+
+### Why "Arwad"
+
+Arwad is Syria's only inhabited island: the ancient Phoenician city of Arados, whose sailors carried the alphabet across the Mediterranean. Like Java and Kotlin, this language is named after an island. Its working title until 24 October 2026 was R-Goose.
+
+### All of CRAN is a design requirement
+
+Arwad is compatible with every CRAN package from its first release because its dynamic tier *is* GNU R, and acceleration is added underneath. The standalone runtime planned for Phase 4 must re-earn that compatibility package by package, measured nightly and published.
+
+## How it works
+
+Two tiers. R's object model stays in R; numerical kernels go to Goose, which is an excellent target for fixed-type vectors, matrices, loops and resampling, and an unsuitable host for closures and environments.
+
+| Tier | Runs | Implementation |
+|---|---|---|
+| Dynamic tier | Everything R allows: closures, environments, lazy evaluation, S3/S4, `eval`, every CRAN package | Phases 1–3: GNU R itself, with Arwad shipped as an R package. Phase 4 onward: a new R runtime under Arwad's licence, with an R C-API compatibility layer |
+| Static tier | Type- and shape-specialised numerical code | R function → typed IR → Goose → C → native code, called from R through `export fn` with zero-copy slices |
+
+From the Arwad [architecture document](https://github.com/bashar-al-agha/arwad/blob/main/docs/ARCHITECTURE.md).
+
+### The path of one function
+
+1. **R source.** Unchanged. R's own parser reads it, so Arwad parses exactly what R parses.
+2. **Types and shapes.** Inferred for the argument types seen at the call, one signature at a time, keeping R's semantics: 1-based indexing, recycling, `NA`.
+3. **Goose.** One module per unit, with `export fn` entry points that take slices.
+4. **C → native.** Built with the C compiler R uses for packages; linear algebra calls the same BLAS and LAPACK as R.
+5. **.Call from R.** Inputs are read without copying; outputs are allocated by R and filled in place.
+
+Execution is guarded: whenever the native code meets a case it does not model, the call is re-run in GNU R, so results, errors and warnings stay GNU R's ([ADR-0005](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0005-guarded-native-execution.md)). A function outside the supported subset comes back unchanged, with the reason recorded.
+
+## What compiles today
+
+Phase 1, the compiler slice, is complete. `aw_compile()` covers:
+
+- Scalars and vectors with R's recycling, loops, indexing and logical masks
+- `mean()`, `min()`, `max()` and `c()`
+- Matrices, with `%*%`, `crossprod()` and `solve()` through R's own BLAS and LAPACK
+- `runif()`, `rnorm()`, `sample()` and `sample.int()` from R's own generators: bit-identical random streams, and the seed restored on fallback
+
+Phase 2 added least squares through R's own QR, `drop()`, vector sub-assignment, `colMeans()`, `cov()` and `cor()`, assigning a matrix row or column, and `dnorm()`, whose values come from R's own C function. The accepted R subset, with its implementation status, is specified in [`spec/subset-v0.md`](https://github.com/bashar-al-agha/arwad/blob/main/spec/subset-v0.md).
+
+### Inspect what happened
+
+```r
+g <- aw_compile(collatz)
+# native or GNU R for each argument signature, and why
+aw_explain(g)
+# the generated Goose
+aw_source(g)
+
+# A function outside the subset comes back unchanged,
+# with the reason:
+attr(aw_compile(function(x) paste(x, "!")), "arwad_fallback")
+#> [1] "call to `paste` is not in subset v0: paste(x, \"!\")"
+```
+
+## Verified results
+
+Arwad states a speed-up only with a reproducible benchmark and its raw data. These are preliminary figures from one laptop (Intel Core i7-7600U, Windows 11, R 4.6.0, GCC 14.3.0 from Rtools45); Linux, macOS and other compilers are still to be timed.
+
+### Phase 1: `aw_compile()` against R's byte code
+
+| Case | Work | Identical to R | First call (s) | R (ms) | arwad (ms) | Speed-up |
+|---|---|---|---|---|---|---|
+| `sum_sq` | `s + x[i]^2` over 10⁶ doubles | yes | 1.03 | 51.13 | 4.698 | 10.9× |
+| `cumsum_loop` | running sum into `out[i]`, 10⁶ | yes | 1.01 | 94.65 | 8.488 | 11.2× |
+| `prime_count` | trial division up to 200,000 (integer `%%`, `while`, `break`) | yes | 1.08 | 1,791 | 93.68 | 19.1× |
+| `nested_loops` | `s + 1 / (i * j)`, 2,001,000 iterations | yes | 1.04 | 92.63 | 2.837 | 32.7× |
+| `trapezoid` | trapezoid rule for `exp(-x^2)`, 10⁶ points | yes | 1.08 | 174.4 | 73.13 | 2.4× |
+| `clamp_one_call` | one call of a three-way `if` on scalars | yes | 1.00 | 0.0039 | 0.0084 | 0.46× (2.2× slower) |
+
+Medians from `bench::mark()`, latest run, code as committed. Source: [bench/phase1/REPORT.md](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase1/REPORT.md) and [raw timings](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase1/slice1_timing.csv).
+
+Where R interprets every iteration, compiled code wins by an order of magnitude. Where the work is inside a library function, as with `exp()` in `trapezoid`, the gain shrinks. Small functions called once are slower, because each call still passes through R. Across three runs the loop speed-ups ranged from 11× to 40×, while R's own time for `sum_sq` moved from 175 to 58 to 51 ms, so read these figures as orders of magnitude, not precise ratios.
+
+### Phase 2, first engine: a compiled regression bootstrap
+
+| How the bootstrap is written | Median time | `aw_boot_ols()` is |
+|---|---|---|
+| `aw_boot_ols()`, compiled by Arwad | **60.5 ms** | — |
+| `.lm.fit()` loop, the fastest hand-optimised R | 115.5 ms | 1.9 times faster |
+| The same algorithm run by GNU R | 449.9 ms | 7.4× faster |
+| `lm()` loop, as most researchers write it | 2,645 ms | **43.7 times faster** |
+
+2,000 case-resampling replicates of OLS coefficients, n = 200 rows, k = 5 columns, the same seed for every contender. Source: [bench/phase2/REPORT.md](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).
+
+The engine draws R's own random-number stream and fits every replicate with R's own LINPACK QR, the routine behind `lm()`, so its results are bit-identical to R's. It is validated on 55 designs.
+
+### Phase 2, second engine: a compiled logistic-regression bootstrap
+
+| How the bootstrap is written | Median time | `aw_boot_glm()` is |
+|---|---|---|
+| `aw_boot_glm()`, compiled by Arwad | **382.4 ms** | — |
+| `glm.fit()` loop, the fastest hand-optimised R | 1,241 ms | 3.25 times faster |
+| `glm()` loop, as most researchers write it | 4,123 ms | **10.8 times faster** |
+| The same algorithm run by GNU R | 4,695 ms | 12.3× faster |
+
+1,000 case-resampling replicates of a logistic regression, n = 200 rows, k = 5 columns, the same seed for every contender. Source: [bench/phase2/REPORT.md](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).
+
+Each iteration solves its weighted least-squares step with R's own QR, as `glm.fit()` does, so the engine returns identical coefficients, warnings included. It covers binomial, Poisson and Gaussian models and is validated on 165 fits: 55 designs for each family.
+
+### Phase 2, third engine: a compiled PLS-SEM bootstrap
+
+| How the bootstrap is run | Time | Arwad is |
+|---|---|---|
+| `aw_boot_pls(cores = 4)`, 10,000 resamples | **12.5 s** | — |
+| `seminr::bootstrap_model()` on the same four cores, 10,000 resamples | 241.4 s (its fastest of three runs) | **19.3 times faster** |
+| `aw_boot_pls()` on one core, 10,000 resamples | 27.3 s | 8.8 times faster than `seminr` on four cores |
+| 1,000 resamples, both on one core | 2,457 ms against 45,870 ms | 18.67× faster |
+
+Bootstrap of the European Customer Satisfaction Index model (7 constructs, 24 indicators, n = 250) on one laptop with 2 cores and 4 threads, the same seed for every contender; version 0.0.0.9013, 28 October 2026. Source: [bench/phase2/REPORT.md](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).
+
+Path coefficients, total effects, loadings and weights are bit-identical to `seminr`'s for any number of cores, and HTMT ratios agree to within four units in the last place (about three in four are identical). The engine returns `seminr`'s own result object, so `summary()` works unchanged. `seminr`'s time varied widely between runs on this laptop, so the comparison takes its fastest run against Arwad's median. Validated on 159 models, all of them run natively.
+
+Formative (Mode B) constructs run natively too: for the Primer's extended corporate reputation model, whose four driver constructs are formative, 10,000 resamples took 25.7 s on four cores against 370.1 s for `seminr` on the same cores, 14.4 times faster (one round). So do reflective constructs, by consistent PLS: for the ECSI model with every construct reflective, 10,000 resamples took 20.0 s on four cores against 169.8 s for `seminr` 2.6.0 on the same cores, 8.5 times faster (one round), with the same resamples left out as inadmissible. Two-stage interaction terms (moderation) run natively as well, each resample estimated twice as `seminr` does: for the Primer's corporate reputation model with switching costs as moderator, 10,000 resamples took 57.6 s on four cores against 390.1 s for `seminr` 2.6.0 on the same cores (its fastest of three rounds against Arwad's median), 6.8 times faster; the gain is smaller than without the term because every resample is estimated twice. The engine follows the installed `seminr`, 2.5.0 or 2.6.0, whose consistent PLS differ. Models it does not cover yet (product-indicator and orthogonal interaction terms, interaction terms next to reflective constructs, higher-order constructs) are passed to `seminr` itself.
+
+PLSpredict, the cross-validated prediction the Primer requires, runs on the same engine: `aw_predict_pls()` draws the folds `seminr::predict_pls()` draws, from the same random-number stream, and returns its result bit for bit (all 79 models of composites in the tests, on Linux, macOS and Windows). With 10 folds and 10 repetitions on the Primer's extended corporate reputation model it took 0.48 s against 5.87 s for `seminr` (its fastest run), 12.2 times faster; leave-one-out cross-validation took 1.83 s against 12.78 s, 7.0 times faster (three rounds each, 24 November 2026). CVPAT, the cross-validated predictive ability test the Primer applies first, runs on it too: `aw_assess_cvpat()` returns the tables of `seminrExtras::assess_cvpat()` bit for bit, t-values and p-values included, and with 2,000 bootstrap resamples took 1.18 s against 10.02 s, 8.5 times faster. Two-thirds of that time is the bootstrap, whose 13.8 million random draws must follow R's stream one by one to give the same p-values. `aw_q2_predict()` gives Q²predict. Models with reflective constructs, which `seminr` 2.6.0 predicts with a different method, go to `seminr` and `seminrExtras`.
+
+The analyses added in the development version (MICOM, multigroup analysis, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA) are checked for agreement in every test run, but have not been benchmarked yet, so no speed is claimed for them here.
+
+### Phase 0: OLS and case bootstrap, R against hand-written Goose
+
+| Result | Value |
+|---|---|
+| Agreement with GNU R | within 8.5e-15 (standalone) and 3.7e-15 (single fit called from R); bootstrap standard deviations within 2.8e-15 |
+| 10,000-replicate bootstrap, called from R through `.Call` (gcc -O2) | **2.50 s vs 3.98 s** for R's fastest loop (`.lm.fit`): **1.59× faster** |
+| Memory R allocates per 100 replicates | **0.4 MB** with Goose vs **18.4 MB** with the R loop (about 46× less) |
+| 10,000,000-step scalar loop | ≈ 20× faster than R |
+| Same bootstrap with the non-optimising TinyCC back end | 2.9× *slower* than R: the optimising back end matters |
+
+n = 1,000 rows, k = 10 coefficients, B = 10,000 replicates. Source: [bench/phase0/REPORT.md](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase0/REPORT.md) (verdict: proceed).
+
+## Guarantees and limits
+
+- Results, errors and warnings are GNU R's. The equivalence corpus, 206 functions, is checked bit for bit (`identical(..., num.eq = FALSE)`), including `NA`, `NaN`, `-0` and visibility, by continuous integration on Linux, macOS and Windows.
+- No GNU R source code (GPL) is copied into the repository: behaviour is re-implemented from documentation and black-box tests.
+
+### Known costs
+
+- The first call for each argument signature builds a native library: about 1 s on the Phase 0 laptop, after a one-off setup of about 8 s. Later calls and sessions reuse the cache.
+- Each call pays a dispatch cost of about 4.5 µs, so a function as small as a three-way `if` is slower than in R. The gain is in loops.
+- Arguments are evaluated on entry rather than lazily, and a running compiled loop cannot be interrupted.
+
+## Roadmap
+
+Every phase ends on a measured exit criterion, never an assumed one.
+
+| Phase | Deliverable | Exit criterion | Status |
+|---|---|---|---|
+| 0 Foundations | Goose toolchain, hand-written OLS and bootstrap kernels, benchmark and equivalence harnesses | A reproducible benchmark report against GNU R, with whatever result it shows | Done, 24 Oct 2026 |
+| 1 Compiler slice | `arwad::aw_compile()` for the subset in `spec/subset-v0.md` | 200 test functions compile and match GNU R within 1e-9 relative error | Done, 27 Oct 2026 |
+| 2 Statistical engines | OLS/GLM, PLS-SEM with bootstrap, DEA, panel FE/RE, ARIMA/GARCH likelihoods, meta-analysis | Each engine matches its reference package on 50 datasets | In progress |
+| 3 Parallel and WebAssembly | Share-nothing parallel resampling; browser build | 5,000-replicate bootstrap in the browser; methods paper submitted | Planned |
+| 4 Standalone runtime | Arwad executable with its own evaluator and R C-API layer | At least 50% of CRAN passes its own examples and tests | Planned |
+| 5 Full ecosystem | S4, Rcpp, graphics devices, Fortran, the long tail | At least 95%, then 99%, of CRAN | Planned |
+
+Source: [docs/ROADMAP.md](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md).
+
+### Phase 2 engines and their references
+
+| Engine | Reference | Status |
+|---|---|---|
+| OLS, WLS, GLM (IRLS) | `stats::lm`, `stats::glm` | OLS and GLM done; WLS next |
+| PLS-SEM path algorithm with 10,000-replicate bootstrap and bias-corrected percentile intervals | `seminr` | Done |
+| PLS-SEM analyses that re-estimate the model many times: PLSpredict and CVPAT, MICOM and multigroup analysis, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA | `seminr`, `seminrExtras`, `cSEM` | Done in the development version |
+| DEA (CCR and BCC; input and output orientation) | `Benchmarking` | Planned |
+| Panel fixed and random effects; Hausman test | `plm` | Planned |
+| ARIMA likelihood; GARCH(1,1) family | `stats::arima`, `rugarch` | Planned |
+| Meta-analysis: fixed effect and random effects (REML) | `metafor` | Planned |
+
+Each engine is validated against its reference package on at least 50 datasets.
+
+### Where the engines will be used
+
+Phase 3 adds a WebAssembly build of the static tier and a browser demo: load a CSV file and run a 5,000-replicate bootstrap locally. [PalmyraDoor](https://palmyradoor.tech/en/), a research portal, is being built to put these engines behind a point-and-click interface for researchers who do not write code. Nothing there runs yet; it opens when the engines pass their equivalence tests.
+
+## CRAN census
+
+Counts of CRAN packages by compilation need, C++ linkage and licence family, read from the live CRAN package database with R 4.6.0 on 24 October 2026. Later runs give later figures; each dated output is kept.
+
+| CRAN, 24 October 2026 | Packages | Share |
+|---|--:|--:|
+| All packages | 25,504 | 100.0% |
+| With compiled code | 5,581 | 21.9% |
+| Pure R (no compiled code) | 19,923 | 78.1% |
+| Linking to Rcpp | 3,378 | 13.2% |
+| Linking to RcppArmadillo | 1,370 | 5.4% |
+| Linking to cpp11 | 114 | 0.4% |
+| Licence mentions GPL | 16,521 | 64.8% |
+| Licence mentions MIT | 7,331 | 28.7% |
+
+Source: `research/cran_census_2026-10-24.csv`. Licence families overlap, so their shares need not sum to 100%.
+
+| Package | Reverse dependencies on CRAN |
+|---|--:|
+| `dplyr` | 5,076 |
+| `ggplot2` | 4,997 |
+| `rlang` | 3,995 |
+| `Rcpp` | 3,419 |
+| `tibble` | 2,533 |
+| `tidyr` | 2,515 |
+| `stringr` | 2,272 |
+| `magrittr` | 2,269 |
+| `MASS` | 2,177 |
+| `purrr` | 2,139 |
+
+The ten packages with the most reverse dependencies on 24 October 2026. Source: `research/cran_top_reverse_deps_2026-10-24.csv`.
+
+- [cran_census_2026-10-24.csv](https://github.com/bashar-al-agha/arwad/blob/main/research/cran_census_2026-10-24.csv)
+- [cran_top_reverse_deps_2026-10-24.csv](https://github.com/bashar-al-agha/arwad/blob/main/research/cran_top_reverse_deps_2026-10-24.csv)
+- [How Arwad uses it](https://github.com/bashar-al-agha/arwad/blob/main/docs/COMPATIBILITY.md)
+
+Reproduce with `Rscript scripts/cran_census.R` from the repository.
+
+## Ground rules
+
+1. **No unmeasured claims.** A speed-up is stated only with a reproducible benchmark and its raw data ([benchmark method](https://github.com/bashar-al-agha/arwad/blob/main/docs/BENCHMARK_METHOD.md)).
+2. **Numerical equivalence first.** Compiled results are checked against GNU R, by default within 1e-9 relative error, with bit-identical random-number streams ([ADR-0004](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0004-numerical-equivalence-gate.md)); the PLS-SEM drop-ins are checked bit for bit.
+3. **Clean room.** No GNU R source code (GPL) is copied into the repository; behaviour is re-implemented from documentation and black-box tests ([IP and licensing](https://github.com/bashar-al-agha/arwad/blob/main/docs/IP_AND_LICENSING.md)).
+4. **Credit where due.** Goose is the work of Wouter van Oortmerssen; R is the work of the R Core Team. Arwad builds on both and is affiliated with neither.
+
+## Milestones
+
+- **21 Dec 2026. The rest of a PLS-SEM study, in the development version.** MICOM, the permutation test and PLS-MGA for group comparisons, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA, each checked against its reference package ([what Arwad covers](../index.html#what-arwad-covers)), and experimental checks of how far a conclusion survives measurement problems.
+- **24 Nov 2026. [Arwad 0.2.0 is archived on Zenodo, with CVPAT 8.5 times faster than `seminrExtras`](https://doi.org/10.5281/zenodo.24496190).** The second citable release adds the PLS-SEM analyses the Primer asks for, each with the result of `seminr` or `seminrExtras`, bit for bit: consistent PLS, BCa intervals, moderation, PLSpredict, and CVPAT and Q²predict. PLSpredict, measured again on the same day, took 0.48 s against 5.87 s for `seminr`, 12.2 times faster (11.5 times on 3 November). [Release notes](https://github.com/bashar-al-agha/arwad/releases/tag/v0.2.0).
+- **3 Nov 2026. [PLSpredict, compiled: 11.5 times faster than `seminr`, the same result](pls-sem.html#predictive-power-plspredict).** It draws the folds `seminr::predict_pls()` draws and returns its result bit for bit, on Linux, macOS and Windows. From this version on Arwad is licensed under the Apache License 2.0, which adds a patent licence from every contributor and keeps the project's name its own; v0.1.0 and earlier versions stay under the MIT licence.
+- **2 Nov 2026. [Moderation benchmark: the Primer's model 6.8 times faster than `seminr`](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** 10,000 resamples of the Primer's corporate reputation model with switching costs as moderator took 57.6 s on four cores against 390.1 s for `seminr` 2.6.0 on the same cores (its fastest of three rounds against Arwad's median). The figure first given, 4.0 and 3.1 times faster, came from a single round in which the four workers were unusually slow.
+- **29 Oct 2026. [Moderation in PLS-SEM, native](pls-sem.html#moderation-interaction-terms).** Two-stage interaction terms (moderation, `seminr`'s default) and quadratic terms run natively, bit for bit with `seminr::bootstrap_model()` on 34 test models; BCa intervals work for them too.
+- **29 Oct 2026. [A PLS-SEM study with Arwad, step by step](pls-sem.html).** A guide through a whole study, with what you should see after each step.
+- **29 Oct 2026. [BCa intervals for PLS-SEM, with a compiled jackknife](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0007-pls-sem-confidence-intervals.md).** The jackknife for the ECSI model takes 0.43 s, against 4.7 s with `seminr`, and its leave-one-out estimates equal `seminr`'s bit for bit.
+- **29 Oct 2026. [Consistent PLS runs natively, matched to `seminr` 2.6.0: 8.5 times faster](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** Arwad follows whichever `seminr` version is installed, bit for bit, and its CI tests both. Found on the way: `bootstrap_model()` estimates every resample with `maxIt = 300`, whatever the model was estimated with.
+- **28 Oct 2026. [Arwad 0.1.0, the first citable release, is archived on Zenodo](https://doi.org/10.5281/zenodo.23725078).** The compiler, the OLS, GLM and PLS-SEM engines and the bias-corrected confidence intervals. [Release notes](https://github.com/bashar-al-agha/arwad/releases/tag/v0.1.0).
+- **28 Oct 2026. [Bias-corrected confidence intervals for PLS-SEM: `aw_pls_ci()`](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0007-pls-sem-confidence-intervals.md).** Percentile limits equal `seminr`'s on all 80 test models, bit for bit; the bias correction is the one R's `boot` package applies.
+- **28 Oct 2026. [Formative constructs run natively: the Primer's extended model 14.4 times faster than `seminr`](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** Mode B weights are reproduced bit for bit; HTMT agrees with `seminr` to within four units in the last place.
+- **28 Oct 2026. [The compiler keeps column statistics: PLS-SEM bootstrap 19.3 times faster than `seminr`](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0006-pls-sem-engine.md).** 10,000 resamples take 12.5 s on four cores against 241.4 s for `seminr`.
+- **28 Oct 2026. [Matrix columns compile, and fallbacks are announced](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0005-guarded-native-execution.md).** A function that runs in GNU R instead of native code now says so, with the reason.
+- **27 Oct 2026. [PLS-SEM engine: `aw_boot_pls()`](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0006-pls-sem-engine.md).** A drop-in replacement for `seminr::bootstrap_model()`, bit-identical to it on 53 models.
+- **27 Oct 2026. [GLM engine: `aw_glm_fit()` and `aw_boot_glm()`](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** Logistic, Poisson and Gaussian models, identical to `glm.fit()` on 165 fits, warnings included.
+- **27 Oct 2026. [Phase 1 complete](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md).** A 201-function equivalence corpus compiled and matched GNU R bit for bit on Linux, macOS and Windows, with no memory errors under AddressSanitizer.
+
+The full history is in the [changelog](../news/index.html) and on [GitHub](https://github.com/bashar-al-agha/arwad/commits/main).
+
+## Licence and citation
+
+[Apache License 2.0](https://github.com/bashar-al-agha/arwad/blob/main/LICENSE) © 2026 Bashar Al Agha; redistributions keep the [NOTICE](https://github.com/bashar-al-agha/arwad/blob/main/NOTICE) file. Versions up to 0.1.0.9004, the v0.1.0 release included, were published under the MIT licence and remain available under it. See [TRADEMARKS.md](https://github.com/bashar-al-agha/arwad/blob/main/TRADEMARKS.md) for use of the project name. Contributions are welcome under the [contributing guide](https://github.com/bashar-al-agha/arwad/blob/main/CONTRIBUTING.md).
+
+To cite the software, give the version you used and its DOI:
+
+> Al Agha, B. (2026). *Arwad: R, compiled* (Version 0.2.0) [Computer software]. Zenodo. <https://doi.org/10.5281/zenodo.24496190>
+
+[10.5281/zenodo.23725077](https://doi.org/10.5281/zenodo.23725077) always points to the newest release. GitHub's *Cite this repository* button gives the same details from [`CITATION.cff`](https://github.com/bashar-al-agha/arwad/blob/main/CITATION.cff).
+
+### Project lead
+
+**Dr. Bashar Al Agha**, SRM Institute of Science and Technology.
+
+- [ORCID 0009-0004-5178-2345](https://orcid.org/0009-0004-5178-2345)
+- [LinkedIn](https://www.linkedin.com/in/dr-bashar-al-agha)
+- [GitHub](https://github.com/bashar-al-agha)
+
+### Built on
+
+[Goose](https://github.com/aardappel/goose) by Wouter van Oortmerssen (Apache-2.0) and [R](https://www.r-project.org/) by the R Core Team. Arwad is affiliated with neither.

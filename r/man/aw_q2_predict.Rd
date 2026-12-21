@@ -2,7 +2,7 @@
 % Please edit documentation in R/predict.R
 \name{aw_q2_predict}
 \alias{aw_q2_predict}
-\title{Cross-validated \eqn{Q^2_{\text{predict}}} for PLSpredict}
+\title{Cross-validated Q²predict for PLSpredict}
 \usage{
 aw_q2_predict(
   x,

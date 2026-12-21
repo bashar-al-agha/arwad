@@ -396,7 +396,7 @@ aw_q2_compute <- function(res_pls, res_ia, items) {
   stats::setNames(q2, items)
 }
 
-#' Cross-validated \eqn{Q^2_{\text{predict}}} for PLSpredict
+#' Cross-validated Q²predict for PLSpredict
 #'
 #' Computes \eqn{Q^2_{\text{predict}}} for each predicted endogenous indicator
 #' as defined by Shmueli et al. (2016, 2019) and Hair, Hult, Ringle and
