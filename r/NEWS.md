@@ -1,3 +1,19 @@
+# arwad 0.2.0.9000
+
+* New `aw_estimate_pls_mga()`: PLS multigroup analysis (PLS-MGA; Henseler,
+  Ringle & Sinkovics, 2009), a compiled replacement for
+  `seminr::estimate_pls_mga()` with its arguments and defaults. Each group is
+  estimated as `seminr` estimates it and bootstrapped with the compiled
+  engine of `aw_boot_pls()`, and the comparison of the two bootstrap
+  distributions is compiled; the result and the random-number state after the
+  call are identical to `seminr` 2.6.0's on the PLS-SEM test models. When
+  resamples are left out, both groups use their first `min(B1, B2)`
+  bootstrap estimates, as `seminr` does (ADR-0009). Unlike `seminr` 2.6.0,
+  which stops with an internal error in these cases, a model with a single
+  path gets its table, and a group whose bootstrap keeps no resample ends
+  with a message that says so. MICOM, which the PLS-SEM protocol requires
+  before any multigroup analysis, comes next.
+
 # arwad 0.2.0
 
 Second citable release (24 November 2026), archived on Zenodo:
