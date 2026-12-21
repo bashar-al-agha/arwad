@@ -6,7 +6,7 @@
 
 ## Independent checks
 
-[`check-path.R`](check-path.R) tests the geometry and optimization of the installed package against independent computations (run 22 December 2026):
+[`check-path.R`](check-path.R) tests the geometry and optimization of the installed package against independent computations (run 21 December 2026):
 
 - **Extrema.** On 200 random correlation rectangles, the analytic endpoints of the mediator, direct and indirect coefficients equal a numerical optimization of the projection itself (`solve()` at each corner, `optimize()` over the XM correlation) to 7.1e-15.
 - **Compatibility.** On 500 random triples, the attainable correlation triples at 3,000 endpoints keep a correlation matrix positive semidefinite (smallest determinant -2.0e-11, rounding).
