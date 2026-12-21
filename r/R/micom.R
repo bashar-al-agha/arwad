@@ -98,14 +98,15 @@ aw_micom_group <- function(pls_model, lay, rows, quiet) {
   if (all(is.finite(w))) w else NULL
 }
 
-# The kernel's weights (spec with wonly = 1) for the samples in the columns of
-# idx, one row each; when the run fails, each sample is tried on its own, and
-# attribute "failed" marks those the kernel could not estimate.
-aw_micom_kernel <- function(spec, idx) {
+# The kernel's rows (`width` columns: the weights for wonly = 1) for the
+# samples in the columns of idx, one row each; when the run fails, each sample
+# is tried on its own, and attribute "failed" marks those the kernel could not
+# estimate.
+aw_micom_kernel <- function(spec, idx, width = length(spec$items)) {
   out <- aw_pls_run(spec, idx)
   failed <- logical(ncol(idx))
   if (is.null(out)) {
-    out <- matrix(NA_real_, ncol(idx), length(spec$items))
+    out <- matrix(NA_real_, ncol(idx), width)
     for (u in seq_len(ncol(idx))) {
       r <- aw_pls_run(spec, idx[, u, drop = FALSE])
       if (is.null(r)) failed[u] <- TRUE else out[u, ] <- r
@@ -208,26 +209,32 @@ aw_micom_ptest <- function(obs, perm, kind, alpha) {
 # The checks, the observed statistics, the permutations and the tables.
 # native = FALSE estimates every permutation with seminr (the plain-R path,
 # which the tests compare with the compiled one).
-aw_micom_impl <- function(pls_model, condition, nperm, alpha, seed, native) {
-  if (!requireNamespace("seminr", quietly = TRUE)) stop("aw_test_micom() needs the seminr package")
+# The checks shared by aw_test_micom() and aw_test_mga_perm() (`fun`, for
+# the messages). Interaction terms are allowed when `interactions` is TRUE.
+aw_mg_check <- function(pls_model, condition, nperm, alpha, seed, fun, interactions) {
+  if (!requireNamespace("seminr", quietly = TRUE)) stop(fun, " needs the seminr package")
   if (!inherits(pls_model, "pls_model") || !is.data.frame(pls_model$rawdata)) {
     stop("'pls_model' must be a model estimated by seminr::estimate_pls()")
   }
-  if (isTRUE(pls_model$hoc)) {
-    stop("aw_test_micom() does not support higher-order constructs; test the invariance of their lower-order constructs")
-  }
-  if (length(Filter(function(e) inherits(e, "interaction"), pls_model$measurement_model))) {
-    stop("aw_test_micom() does not support interaction terms; test the invariance of the model without them")
+  if (isTRUE(pls_model$hoc)) stop(fun, " does not support higher-order constructs")
+  if (!interactions && length(Filter(function(e) inherits(e, "interaction"), pls_model$measurement_model))) {
+    stop(fun, " does not support interaction terms; test the invariance of the model without them")
   }
   s <- pls_model$settings
   if (!is.list(s) || !all(c("missing", "missing_value", "maxIt", "stopCriterion") %in% names(s))) {
     stop("'pls_model' lacks the settings seminr::estimate_pls() stores with a model")
   }
   items <- as.vector(pls_model$mmVariables)
-  if (!all(items %in% names(pls_model$rawdata))) stop("Every indicator of the model must be a column of its data")
-  X <- pls_model$rawdata[, items, drop = FALSE]
+  obs <- items[items %in% names(pls_model$rawdata)]
+  # Only the single indicator of a two-stage interaction term (the term's name
+  # and "_intxn") is computed rather than taken from the data.
+  absent <- setdiff(items, obs)
+  if (length(absent) && (!interactions || !all(endsWith(absent, "_intxn")))) {
+    stop("Every indicator of the model must be a column of its data")
+  }
+  X <- pls_model$rawdata[, obs, drop = FALSE]
   if (!all(vapply(X, is.numeric, NA)) || anyNA(X) || !all(is.finite(as.matrix(X)))) {
-    stop(paste("aw_test_micom() needs complete numeric data in the model's indicators;",
+    stop(paste(fun, "needs complete numeric data in the model's indicators;",
                "replace or remove the missing values, then estimate the model again"))
   }
   n <- nrow(pls_model$rawdata)
@@ -246,16 +253,58 @@ aw_micom_impl <- function(pls_model, condition, nperm, alpha, seed, native) {
                           abs(seed) + nperm <= .Machine$integer.max)) {
     stop("'seed' must be NULL or one number, with seed + nperm a valid seed")
   }
-  lay <- aw_micom_layout(pls_model)
-  K <- length(lay$cons)
+  obs
+}
+
+# Stops when an indicator has one value for all cases of an observed group
+# (the columns of X are the indicators `items`).
+aw_mg_flat <- function(X, items, condition) {
   for (g in 1:2) {
     rows <- if (g == 1L) condition else !condition
-    flat <- lay$items[apply(lay$X[rows, , drop = FALSE], 2L, function(v) all(v == v[1L]))]
+    flat <- items[apply(X[rows, , drop = FALSE], 2L, function(v) all(v == v[1L]))]
     if (length(flat)) {
       stop(sprintf("Group %d cannot be estimated: %s %s the same value for all its cases", g,
                    paste(flat, collapse = ", "), if (length(flat) == 1L) "has" else "have"), call. = FALSE)
     }
   }
+}
+
+# The permutations of MICOM and the permutation MGA, as aw_boot_pls() draws
+# its resamples: the seed from the caller's stream when not given; run u is
+# condition[sample.int(n)] (the same as sample(condition)) after
+# set.seed(seed + u); the caller's state is restored afterwards, also on an
+# error. `each(runs, conds)` receives the runs in blocks of at most about
+# four million cells, one permuted condition per column. Returns the seed.
+aw_mg_permutations <- function(condition, nperm, seed, each) {
+  if (is.null(seed)) seed <- sample.int(100000, 1)
+  had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  if (had) old <- get(".Random.seed", envir = globalenv())
+  on.exit(if (had) {
+    assign(".Random.seed", old, envir = globalenv())
+  } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+    rm(".Random.seed", envir = globalenv())
+  })
+  n <- length(condition)
+  R <- as.integer(nperm)
+  chunk <- max(1L, min(R, as.integer(4e6 %/% n)))
+  for (start in seq(1L, R, by = chunk)) {
+    runs <- start:min(R, start + chunk - 1L)
+    conds <- matrix(FALSE, n, length(runs))
+    for (i in seq_along(runs)) {
+      set.seed(seed + runs[i])
+      conds[, i] <- condition[sample.int(n)]
+    }
+    each(runs, conds)
+  }
+  seed
+}
+
+aw_micom_impl <- function(pls_model, condition, nperm, alpha, seed, native) {
+  aw_mg_check(pls_model, condition, nperm, alpha, seed, "aw_test_micom()", FALSE)
+  n <- nrow(pls_model$rawdata)
+  lay <- aw_micom_layout(pls_model)
+  K <- length(lay$cons)
+  aw_mg_flat(lay$X, lay$items, condition)
   # The pooled sample and the observed groups, with seminr on both paths; its
   # errors and warnings reach the caller.
   obs <- lapply(list(rep(TRUE, n), condition, !condition), function(rows) {
@@ -284,31 +333,11 @@ aw_micom_impl <- function(pls_model, condition, nperm, alpha, seed, native) {
   if (native && is.null(spec)) {
     message("aw_test_micom(): the compiled engine cannot estimate this model, so seminr estimates every permuted group; this takes longer.")
   }
-  # The permutations, as aw_boot_pls() draws its resamples: the seed from the
-  # caller's stream when not given; run u is condition[sample.int(n)] (the
-  # same as sample(condition)) after set.seed(seed + u); the caller's state is
-  # restored afterwards.
-  if (is.null(seed)) seed <- sample.int(100000, 1)
-  had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-  if (had) old <- get(".Random.seed", envir = globalenv())
-  on.exit(if (had) {
-    assign(".Random.seed", old, envir = globalenv())
-  } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-    rm(".Random.seed", envir = globalenv())
-  })
   R <- as.integer(nperm)
   Cp <- matrix(NA_real_, R, K)
   Mp <- Vp <- matrix(0, R, K)
   all_native <- !is.null(spec)
-  # Index matrices of at most about four million cases at a time.
-  chunk <- max(1L, min(R, as.integer(4e6 %/% n)))
-  for (start in seq(1L, R, by = chunk)) {
-    runs <- start:min(R, start + chunk - 1L)
-    conds <- matrix(FALSE, n, length(runs))
-    for (i in seq_along(runs)) {
-      set.seed(seed + runs[i])
-      conds[, i] <- condition[sample.int(n)]
-    }
+  seed <- aw_mg_permutations(condition, nperm, seed, function(runs, conds) {
     # Permutations with an indicator constant within a group are left out of
     # Step 2 without estimation, on both paths.
     est <- which(!aw_micom_degenerate(lay$X, conds))
@@ -317,18 +346,18 @@ aw_micom_impl <- function(pls_model, condition, nperm, alpha, seed, native) {
         w <- aw_micom_plain(pls_model, lay, conds[, est, drop = FALSE])
       } else {
         w <- aw_micom_native(spec, pls_model, lay, conds[, est, drop = FALSE])
-        if (w$seminr > 0L) all_native <- FALSE
+        if (w$seminr > 0L) all_native <<- FALSE
       }
       for (i in seq_along(est)) {
-        if (w$ok[i]) Cp[runs[est[i]], ] <- aw_micom_c(lay, w$w1[i, ], w$w2[i, ])
+        if (w$ok[i]) Cp[runs[est[i]], ] <<- aw_micom_c(lay, w$w1[i, ], w$w2[i, ])
       }
     }
     for (i in seq_along(runs)) {
       mo <- aw_micom_moments(lay, conds[, i])
-      Mp[runs[i], ] <- mo[seq_len(K)]
-      Vp[runs[i], ] <- mo[K + seq_len(K)]
+      Mp[runs[i], ] <<- mo[seq_len(K)]
+      Vp[runs[i], ] <<- mo[K + seq_len(K)]
     }
-  }
+  })
   t2 <- vapply(seq_len(K), function(j) aw_micom_ptest(c_obs[j], Cp[, j], "lower", alpha), numeric(4))
   t3m <- vapply(seq_len(K), function(j) aw_micom_ptest(m_obs[j], Mp[, j], "two", alpha), numeric(4))
   t3v <- vapply(seq_len(K), function(j) aw_micom_ptest(m_obs[K + j], Vp[, j], "two", alpha), numeric(4))

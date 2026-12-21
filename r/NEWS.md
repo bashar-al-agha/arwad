@@ -31,6 +31,19 @@
   which 0.7.1 no longer does. ADR-0009 lists the differences. `cSEM` joins
   Suggests, for the agreement tests.
 
+* New `aw_test_mga_perm()`: the permutation test of Chin & Dibbern (2010)
+  for the path coefficients of two groups, which the PLS-SEM protocol
+  requires after MICOM. As in `cSEM::testMGD()`, the permuted groups are
+  drawn from the data with each group's indicators standardized within the
+  group, and the two-sided p-value is `(k + 1) / (R + 1)` (Phipson & Smyth,
+  2010); 5,000 permutations by default, with `aw_boot_pls()`'s random-number
+  contract. Both groups and every permutation are estimated as `seminr`
+  estimates them (consistent PLS and two-stage interaction terms included),
+  the permutations with the compiled PLS-SEM engine; on the Primer's
+  corporate-reputation model, 5,000 permutations took about 5 seconds on the
+  development laptop (not a formal benchmark). MICOM and the permutation test
+  now share their checks and their permutation code.
+
 * Experimental `aw_measurement_robustness()` checks whether prespecified
   score correlations clear a minimum effect across item omissions and
   correlated measurement errors. It reports the first unsupported error

@@ -1,0 +1,23 @@
+aw_test_mga_perm() against cSEM::testMGD(.approach_mgd = "Chin"), run 2026-12-21 12:32 
+R 4.6.0; arwad 0.2.0.9000; seminr 2.6.0; cSEM 0.7.1
+Cases: 336 (group 1: 124, group 2: 212)
+
+[1] "sample"
+1. Replay of cSEM's 1000 label permutations (1000 captured): all estimated natively: TRUE
+   largest |difference| of the permutation values: 6.05e-15; p-values equal: TRUE
+        path   p_arwad    p_cSEM
+ CUSA ~ COMP 0.4055944 0.4055944
+ CUSA ~ LIKE 0.3526474 0.3526474
+ CUSL ~ COMP 0.1858142 0.1858142
+ CUSL ~ LIKE 0.1838162 0.1838162
+ CUSL ~ CUSA 0.1038961 0.1038961
+
+2. Own permutations, 2000 each: aw_test_mga_perm() 5.4 s (native TRUE), cSEM 193.0 s
+        path diff_arwad  diff_cSEM   p_arwad    p_cSEM      bound   ok
+ CUSA ~ COMP  0.1189558  0.1189558 0.4037981 0.3933033 0.06243003 TRUE
+ CUSA ~ LIKE -0.1243147 -0.1243147 0.3613193 0.3383308 0.06082545 TRUE
+ CUSL ~ COMP  0.1626188  0.1626188 0.2008996 0.1789105 0.05011308 TRUE
+ CUSL ~ LIKE -0.1634530 -0.1634530 0.1969015 0.2013993 0.05101567 TRUE
+ CUSL ~ CUSA  0.1414114  0.1414114 0.1239380 0.1219390 0.04203546 TRUE
+
+RESULT: PASS 
