@@ -72,7 +72,11 @@ test_that("the normality tests are nortest's", {
     m <- arwad:::aw_normality(x)
     cv <- suppressWarnings(nortest::cvm.test(x))
     ad <- suppressWarnings(nortest::ad.test(x))
-    expect_identical(unname(m[c("CvM", "CvM_p", "AD", "AD_p")]), unname(c(cv$statistic, cv$p.value, ad$statistic, ad$p.value)))
+    # Identical on x86-64; on 64-bit ARM (no long double) the Anderson-Darling
+    # sum rounds 1e-14 apart from nortest's. Not a drop-in (ADR-0012): the gate
+    # is a relative 1e-12.
+    expect_equal(unname(m[c("CvM", "CvM_p", "AD", "AD_p")]), unname(c(cv$statistic, cv$p.value, ad$statistic, ad$p.value)),
+                 tolerance = 1e-12)
   }
 })
 
