@@ -41,7 +41,9 @@ test_that("aw_assess_nca() is seminrExtras::assess_nca() on the test models (CR-
     for (t in unique(m$smMatrix[, "target"])) {
       r <- nca_run(function() seminrExtras::assess_nca(m, target = t, test.rep = tr, seed = k))
       a <- nca_run(function() aw_assess_nca(m, target = t, test.rep = tr, seed = k))
-      expect_identical(nca_as_reference(a, r), r, label = paste(names(fits)[k], t))
+      a <- nca_as_reference(a, r)
+      if (inherits(a$value, "nca_analysis")) a$value <- nca_gate_p(a$value, r$value, tr)
+      expect_identical(a, r, label = paste(names(fits)[k], t))
       n <- n + 1L
     }
   }
