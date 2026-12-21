@@ -80,10 +80,11 @@ example an indicator that is constant within it) is left out of Step 2;
 \code{kept} reports the numbers used.
 
 The model needs complete data in its indicators; higher-order constructs and
-interaction terms are not supported. Results can differ from
-\code{cSEM::testMICOM()}, which applies the weights to unstandardized data in
-Step 2 and, for data not sorted by group, compares other cases in Step 3
-(\code{docs/adr/0009-micom-and-mga.md}).
+interaction terms are not supported. Step 2 can differ from
+\code{cSEM::testMICOM()}, which applies the weights to unstandardized data, so
+that its \code{c} changes with the units of the indicators; before version
+0.7.1, \code{cSEM} also compared other cases in Step 3 when the data were not
+sorted by group (\code{docs/adr/0009-micom-and-mga.md}).
 }
 \examples{
 \dontshow{if (requireNamespace("seminr", quietly = TRUE)) withAutoprint(\{ # examplesIf}

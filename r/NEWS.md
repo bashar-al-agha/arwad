@@ -24,10 +24,11 @@
   corporate-reputation model, 5,000 permutations took 6 to 8 seconds on the
   development laptop (not a formal benchmark). The
   permutations follow `aw_boot_pls()`'s random-number contract. A reflective
-  construct enters as the Mode A composite of its indicators. Results differ
-  from `cSEM::testMICOM()` 0.6.1 where `cSEM` applies the weights to
-  unstandardized data (Step 2) and, for data not sorted by group, compares
-  other cases (Step 3); ADR-0009 lists the differences. `cSEM` joins
+  construct enters as the Mode A composite of its indicators. Step 2 differs
+  from `cSEM::testMICOM()`, which applies the weights to unstandardized data
+  (its `c` changes with the units of the indicators); `cSEM` 0.6.1 also
+  compared other cases in Step 3 when the data were not sorted by group,
+  which 0.7.1 no longer does. ADR-0009 lists the differences. `cSEM` joins
   Suggests, for the agreement tests.
 
 * Experimental `aw_measurement_robustness()` checks whether prespecified

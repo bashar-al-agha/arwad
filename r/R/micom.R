@@ -396,10 +396,11 @@ aw_micom_impl <- function(pls_model, condition, nperm, alpha, seed, native) {
 #' `kept` reports the numbers used.
 #'
 #' The model needs complete data in its indicators; higher-order constructs and
-#' interaction terms are not supported. Results can differ from
-#' `cSEM::testMICOM()`, which applies the weights to unstandardized data in
-#' Step 2 and, for data not sorted by group, compares other cases in Step 3
-#' (`docs/adr/0009-micom-and-mga.md`).
+#' interaction terms are not supported. Step 2 can differ from
+#' `cSEM::testMICOM()`, which applies the weights to unstandardized data, so
+#' that its `c` changes with the units of the indicators; before version
+#' 0.7.1, `cSEM` also compared other cases in Step 3 when the data were not
+#' sorted by group (`docs/adr/0009-micom-and-mga.md`).
 #'
 #' @param pls_model A model estimated by `seminr::estimate_pls()` on the cases
 #'   of both groups.
