@@ -5,7 +5,8 @@
 # necessary predictors follow from them, and everything else is compared bit
 # for bit.
 nca_gate_p <- function(a, r, test.rep) {
-  if (is.null(a) || is.null(r) || is.null(a$significance) || is.null(r$significance) || test.rep <= 0) return(a)
+  if (!inherits(a, "nca_analysis") || !inherits(r, "nca_analysis")) return(a)
+  if (is.null(a$significance) || is.null(r$significance) || test.rep <= 0) return(a)
   pa <- unclass(a$significance)
   pr <- unclass(r$significance)
   if (!identical(dim(pa), dim(pr)) || !"cr_fdh" %in% colnames(pr)) return(a)
