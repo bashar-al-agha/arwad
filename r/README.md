@@ -47,3 +47,22 @@ attr(aw_compile(function(x) paste(x, "!")), "arwad_fallback")
 - The first call for each argument signature builds a native library (about 1 s on the Phase 0 laptop, after a one-off setup of about 8 s that learns R's compiler commands and builds the Goose runtime); later calls and later sessions reuse it from the cache in `tools::R_user_dir("arwad", "cache")`. Set `options(arwad.build = "shlib")` to build through `R CMD SHLIB` instead.
 - Each call pays a dispatch cost of about 4.5 µs, so a function as small as a three-way `if` is slower than in R; the gain is in loops (11–33× against R's byte code in [the report](../bench/phase1/REPORT.md)).
 - Arguments are evaluated on entry rather than lazily, and a running compiled loop cannot be interrupted.
+
+## Experimental ordinal association audit
+
+Use one prespecified pair of ordered items with one row per eligible record.
+Include missing answers as ordinary `NA`. Higher levels must mean higher values.
+
+```r
+x <- ordered(rep(1:5, each = 100))
+y <- x
+y[1:10] <- NA
+z <- aw_ordinal_items(x, y, errors = 5)
+z[c("n", "missing", "diagnostic_outer", "diagnosis", "certified_errors")]
+```
+
+For counts use `aw_ordinal_audit(diag(100, 5), missing = 10, errors = 5)`.
+The target is latent Kendall tau under continuous margins, fixed ordered
+coarsening and independent identically distributed eligible records.
+Support the error allowance with external checks. See
+`?aw_ordinal_audit` for interpretation and limitations.

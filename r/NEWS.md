@@ -26,6 +26,13 @@
   pairs supporting each bound and flags incompatible candidates. This
   method assumes a congeneric measurement model for the valid items.
 
+* Experimental ordinal association diagnostics. Given one pair of ordered
+  items, `aw_ordinal_bounds()` bounds latent Kendall tau. `aw_ordinal_audit()`
+  accounts for a known number of missing records and a specified maximum
+  number of potentially miscoded records. `aw_ordinal_items()` accepts
+  aligned ordered factors. The functions use base R and leave PLS estimation
+  and compilation unchanged.
+
 # arwad 0.2.0
 
 Second citable release (24 November 2026), archived on Zenodo:

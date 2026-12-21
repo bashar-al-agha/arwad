@@ -68,6 +68,15 @@ invalid items are unknown. [Numerical checks and limitations](../research/measur
 include an independent linear program, simulations and a questionnaire
 example. No priority or superiority claim is attached to these prototypes.
 
+The experimental ordinal audit (`aw_ordinal_bounds()`, `aw_ordinal_audit()`,
+`aw_ordinal_items()`) asks the same question of one prespecified pair of
+ordered survey items: does a conclusion about latent Kendall tau survive a
+known number of missing records and a stated allowance for miscoded ones?
+See the [derivation and assumptions](../research/ordinal/VALIDITY.md); the
+tests include 554 cases against an independent implementation. Independent
+methods review and the [prospective validation study](../research/ordinal/NEXT-STUDY.md)
+remain open.
+
 ## Phase 3: Parallel and WebAssembly (2–4 months)
 
 - Share-nothing parallel resampling through Goose worker programs.
