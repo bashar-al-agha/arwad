@@ -14,6 +14,18 @@
   with a message that says so. MICOM, which the PLS-SEM protocol requires
   before any multigroup analysis, comes next.
 
+* Experimental `aw_measurement_robustness()` checks whether prespecified
+  score correlations clear a minimum effect across item omissions and
+  correlated measurement errors. It reports the first unsupported error
+  level and the limiting omission for each budget. Choose Gaussian scores
+  or bounded numeric ratings. The conclusions depend on external reliability
+  floors and concern marginal associations only.
+
+* Experimental `aw_latent_robustness()` bounds a directed two-factor
+  correlation when some indicators may be invalid. It reports the item
+  pairs supporting each bound and flags incompatible candidates. This
+  method assumes a congeneric measurement model for the valid items.
+
 # arwad 0.2.0
 
 Second citable release (24 November 2026), archived on Zenodo:

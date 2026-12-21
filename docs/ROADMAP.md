@@ -50,6 +50,24 @@ Data frames enter the static tier as column sets of known types.
 
 **Exit:** every engine passes equivalence; benchmark report published internally; preprint drafted.
 
+## Measurement robustness research
+
+The experimental R function `aw_measurement_robustness()` evaluates one
+prespecified claim across item omissions and correlated errors. The
+[statistical design](../research/measurement/design.md) defines the
+estimand, assumptions and joint error control. See the
+[validation record](../research/measurement/README.md) for reproducible
+examples, calibration and limitations. Independent methods review and
+broader comparisons with fitted measurement models remain open.
+
+The companion `aw_latent_robustness()` replaces the external reliability
+assumption with a two-factor congeneric model for the valid indicators.
+Its [derivation](../research/measurement/latent-design.md) shows how
+item pairs constrain the factor correlation when the identities of
+invalid items are unknown. [Numerical checks and limitations](../research/measurement/latent-results.md)
+include an independent linear program, simulations and a questionnaire
+example. No priority or superiority claim is attached to these prototypes.
+
 ## Phase 3: Parallel and WebAssembly (2–4 months)
 
 - Share-nothing parallel resampling through Goose worker programs.

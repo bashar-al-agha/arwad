@@ -25,6 +25,7 @@ Imports:
     utils
 Suggests:
     boot,
+    lpSolve,
     seminr,
     seminrExtras,
     testthat (>= 3.0.0)
