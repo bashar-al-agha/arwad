@@ -1026,6 +1026,7 @@ aw_gen <- function(cx, e, want = TRUE) {
     "!" = , "sqrt" = , "exp" = , "log" = , "abs" = , "floor" = , "ceiling" = ,
     "is.na" = cx_unary(cx, nm, aw_gen(cx, a[[1L]]), e),
     "runif" = , "rnorm" = cx_random(cx, nm, a, e),
+    "dnorm" = cx_dnorm(cx, a, e),
     "sample" = , "sample.int" = cx_sample(cx, nm, a, e),
     "$" = {
       fld <- as.character(a[[2L]])
@@ -1135,6 +1136,7 @@ aw_rt_externs <- c(
   'extern "ceil" fn aw_c_ceiling(x: f64) -> f64;',
   'extern "Rf_runif" fn aw_r_runif(a: f64, b: f64) -> f64;',
   'extern "Rf_rnorm" fn aw_r_rnorm(mu: f64, sigma: f64) -> f64;',
+  'extern "Rf_dnorm4" fn aw_r_dnorm4(x: f64, mu: f64, sigma: f64, give_log: i32) -> f64;',
   'extern "R_unif_index" fn aw_r_unif_index(dn: f64) -> f64;'
 )
 

@@ -118,3 +118,14 @@ test_that("seq_len() of a negative number gives R's error", {
   expect_error(g(-1L), class = "error")
   expect_error(g(-1L), conditionMessage(tryCatch(seq_len(-1L), error = identity)), fixed = TRUE)
 })
+
+test_that("dnorm() leaves NA arguments and NaN results to GNU R", {
+  skip_if_no_toolchain()
+  f <- function(x, s) dnorm(x, 0, s, log = TRUE)
+  g <- aw_compile(f)
+  expect_identical(g(c(1, 2), 1), f(c(1, 2), 1))
+  expect_identical(g(c(1, NA, NaN), 1), f(c(1, NA, NaN), 1))
+  expect_warning(got <- g(1, -1), "NaNs produced")
+  expect_identical(got, suppressWarnings(f(1, -1)))
+  expect_identical(sum(aw_stats(g)$bailouts), 2L)
+})

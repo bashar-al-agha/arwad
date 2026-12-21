@@ -44,6 +44,25 @@
   development laptop (not a formal benchmark). MICOM and the permutation test
   now share their checks and their permutation code.
 
+* New `aw_assess_fimix()` and `aw_assess_fimix_compare()`: FIMIX-PLS (Hahn,
+  Johnson, Herrmann & Huber, 2002), the check for unobserved heterogeneity
+  that the PLS-SEM protocol runs routinely, as drop-ins for
+  `seminrExtras::assess_fimix()` and `assess_fimix_compare()` 1.0.4: the same
+  arguments, defaults, warnings and random-number state, and the same
+  `fimix_analysis` and `fimix_comparison` objects, bit for bit on the 159
+  PLS-SEM test models. Each EM iteration's regressions and normal densities
+  run as compiled code; the exponentials stay R's vector code, because on
+  Windows R's vector `exp()` rounds some arguments near 0 differently from
+  the C library's (ADR-0010). Where `seminrExtras` stops inside its own code
+  (`max_iter = 0`, `stop_criterion = NA`), Arwad refuses the argument with a
+  message. `seminrExtras`' MDL5 criterion penalises each parameter by
+  log(N) / 2, unlike the factor-5 MDL of the FIMIX-PLS literature; Arwad
+  keeps its value for now (ADR-0010, decision 6).
+
+* The compiler handles `dnorm(x, mean, sd, log)`, through the C function
+  R's own `dnorm()` calls, so compiled normal densities equal R's on every
+  platform (corpus part 6).
+
 * Experimental `aw_measurement_robustness()` checks whether prespecified
   score correlations clear a minimum effect across item omissions and
   correlated measurement errors. It reports the first unsupported error

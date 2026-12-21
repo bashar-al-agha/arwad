@@ -12,5 +12,5 @@
 #' `R CMD SHLIB` instead of calling R's compiler directly).
 #'
 #' @keywords internal
-#' @importFrom stats .lm.fit cor cov
+#' @importFrom stats .lm.fit cor cov dnorm
 "_PACKAGE"
