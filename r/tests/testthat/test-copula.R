@@ -68,7 +68,8 @@ test_that("the copula correction removes the endogeneity bias that OLS keeps (si
 test_that("the normality tests are nortest's", {
   skip_if_not_installed("nortest")
   set.seed(2)
-  for (x in list(stats::rnorm(250), stats::runif(80), stats::rt(500, 3), stats::rchisq(300, 4), stats::rexp(250))) {
+  # The last sample has a far outlier: log(1 - p) would be -Inf there.
+  for (x in list(stats::rnorm(250), stats::runif(80), stats::rt(500, 3), stats::rchisq(300, 4), stats::rexp(250), c(stats::rnorm(200), 60))) {
     m <- arwad:::aw_normality(x)
     cv <- suppressWarnings(nortest::cvm.test(x))
     ad <- suppressWarnings(nortest::ad.test(x))

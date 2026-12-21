@@ -72,7 +72,10 @@ aw_normality <- function(x) {
         else if (w < 0.051) 1 - exp(-5.903 + 179.546 * w - 1515.29 * w^2)
         else if (w < 0.092) exp(0.886 - 31.62 * w + 10.897 * w^2)
         else exp(1.111 - 34.242 * w + 12.832 * w^2)
-  a2 <- -n - mean((2 * i - 1) * (log(p) + log(1 - rev(p))))
+  # The logs of the normal probabilities on the log scale, as nortest takes
+  # them (finite for far outliers, where log(1 - p) is -Inf).
+  z <- (x - mean(x)) / stats::sd(x)
+  a2 <- -n - mean((2 * i - 1) * (stats::pnorm(z, log.p = TRUE) + rev(stats::pnorm(-z, log.p = TRUE))))
   a <- a2 * (1 + 0.75 / n + 2.25 / n^2)
   pa <- if (a < 0.2) 1 - exp(-13.436 + 101.14 * a - 223.73 * a^2)
         else if (a < 0.34) 1 - exp(-8.318 + 42.796 * a - 59.938 * a^2)

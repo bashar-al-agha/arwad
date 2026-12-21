@@ -137,15 +137,14 @@ test_that("checks, messages and warnings are seminrExtras'", {
   }
 })
 
-# Platform diagnostics (temporary): which way of forming the 0-100 construct
-# scores, and of the Anderson-Darling sum, equals the reference on this
-# platform. On x86-64 all agree; a failure's message names the variants that
-# match where they do not (64-bit ARM: no long double, fused BLAS).
-test_that("diagnostic: score products and sums as the references form them", {
+# Platform diagnostic (temporary): which way of forming the 0-100 construct
+# scores equals seminrExtras' on this platform, on a case that differs on
+# 64-bit ARM. On x86-64 all agree; a failure's message names the variants
+# that match there.
+test_that("diagnostic: score products as seminrExtras forms them", {
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
-  m <- aw_pls_fit_models()[["mobi_ecsi_core"]]
-  r <- seminrExtras::assess_ipma(m, target = "Value")
+  m <- aw_pls_fit_models()[["corp_rep_simple"]]
   keep <- m$constructs
   mm <- m$mmMatrix
   W <- m$outer_weights
@@ -157,31 +156,28 @@ test_that("diagnostic: score products and sums as the references form them", {
     gemm = function(R, w) drop(R %*% matrix(w, ncol = 1L)) / sum(w),
     crossprod = function(R, w) drop(crossprod(t(R), w)) / sum(w),
     rowsums = function(R, w) rowSums(R * rep(w, each = nrow(R))) / sum(w),
+    sweep = function(R, w) rowSums(sweep(R, 2L, w, `*`)) / sum(w),
     tw = function(R, w) drop(t(w %*% t(R))) / sum(w),
-    wn = function(R, w) drop(R %*% (w / sum(w))))
-  hit <- vapply(form, function(f) {
-    S <- vapply(keep, function(j) {
-      it <- items(j)
-      f((as.matrix(X[, it, drop = FALSE]) - 1) / 6 * 100, W[it, j])
-    }, numeric(nrow(X)))
-    sds <- apply(S, 2L, stats::sd)
-    Bu <- B
-    for (i in seq_along(keep)) for (j in seq_along(keep)) Bu[i, j] <- B[i, j] * sds[j] / sds[i]
-    Tu <- solve(diag(length(keep)) - Bu) - diag(1, length(keep))
-    identical(unname(Tu[names(r$importance_unstd), "Value"]), unname(r$importance_unstd))
-  }, NA)
-  expect_identical(hit[["gemv"]], TRUE, label = paste("IPMA score variants matching:", paste(names(hit)[hit], collapse = ",")))
-  skip_if_not_installed("nortest")
-  set.seed(2)
-  x <- stats::rnorm(250)
-  ad <- nortest::ad.test(x)$statistic
-  xs <- sort(x)
-  n <- length(xs)
-  p <- stats::pnorm((xs - mean(xs)) / stats::sd(xs))
-  i <- seq_len(n)
-  h <- (2 * i - 1) * (log(p) + log(1 - rev(p)))
-  v <- c(mean = -n - mean(h), sum = -n - sum(h) / n,
-         alt = -n - sum((2 * i - 1) * log(p) + (2 * n + 1 - 2 * i) * log(1 - p)) / n)
-  ok <- unname(v) == unname(ad)
-  expect_identical(ok[1], TRUE, label = paste("AD variants matching nortest:", paste(names(v)[ok], collapse = ",")))
+    wn = function(R, w) drop(R %*% (w / sum(w))),
+    loop = function(R, w) {
+      s <- R[, 1L] * w[1L]
+      for (l in seq_along(w)[-1L]) s <- s + R[, l] * w[l]
+      s / sum(w)
+    })
+  for (lims in list(c(1, 7), c(0, 10))) {
+    r <- seminrExtras::assess_ipma(m, target = "CUSL", scale_min = lims[1], scale_max = lims[2])
+    hit <- vapply(form, function(f) {
+      S <- vapply(keep, function(j) {
+        it <- items(j)
+        f((as.matrix(X[, it, drop = FALSE]) - lims[1]) / (lims[2] - lims[1]) * 100, W[it, j])
+      }, numeric(nrow(X)))
+      sds <- apply(S, 2L, stats::sd)
+      Bu <- B
+      for (i in seq_along(keep)) for (j in seq_along(keep)) Bu[i, j] <- B[i, j] * sds[j] / sds[i]
+      Tu <- solve(diag(length(keep)) - Bu) - diag(1, length(keep))
+      identical(unname(Tu[names(r$importance_unstd), "CUSL"]), unname(r$importance_unstd))
+    }, NA)
+    expect_identical(hit[["gemv"]], TRUE,
+                     label = paste0("scale ", lims[1], "-", lims[2], ": IPMA score variants matching: ", paste(names(hit)[hit], collapse = ",")))
+  }
 })
