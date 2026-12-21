@@ -1,0 +1,14 @@
+aw_assess_cta() against seminrExtras::assess_cta(), run 2026-12-21 18:24 
+R 4.6.0; arwad 0.2.0.9000; seminr 2.6.0; seminrExtras 1.0.4
+
+corporate reputation model (N = 344): identical TRUE; Arwad 1.26 s, seminrExtras 20.11 s
+  tested: QUAL (140 tetrads, 4 significant); PERF (10 tetrads, 0 significant); CSOR (10 tetrads, 0 significant); COMP (2 tetrads, 1 significant); LIKE (2 tetrads, 0 significant); CUSL (2 tetrads, 0 significant) 
+  skipped: ATTR, CUSA 
+  messages: Skipping 'ATTR': 3 indicator(s), no suitable donor found for borrowing. | Borrowing 1 indicator(s) from 'CUSL' for 'COMP'. | Borrowing 1 indicator(s) from 'CUSL' for 'LIKE'. | Skipping 'CUSA': only 1 indicator(s); CTA-PLS requires >= 2 for borrowing. | Borrowing 1 indicator(s) from 'COMP' for 'CUSL'. 
+
+ECSI model (N = 250): identical TRUE; Arwad 0.57 s, seminrExtras 8.68 s
+  tested: Image (10 tetrads, 0 significant); Expectation (2 tetrads, 0 significant); Value (1 tetrads, 0 significant); Satisfaction (2 tetrads, 1 significant); Loyalty (2 tetrads, 0 significant) 
+  skipped: none 
+  messages: Borrowing 1 indicator(s) from 'Image' for 'Expectation'. | Borrowing 2 indicator(s) from 'Satisfaction' for 'Value'. | Borrowing 1 indicator(s) from 'Image' for 'Satisfaction'. | Borrowing 1 indicator(s) from 'Image' for 'Loyalty'. 
+
+VERDICT: PASS 

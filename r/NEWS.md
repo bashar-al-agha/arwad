@@ -60,6 +60,25 @@
   `-2 * lnL + 5 * n_parameters * log(N)`; `seminrExtras` 1.0.4 penalises each
   parameter by log(N) / 2 instead, a tenth of that (ADR-0010, decision 6).
 
+* New `aw_assess_cta()`: CTA-PLS, confirmatory tetrad analysis (Gudergan,
+  Ringle, Wende & Will, 2008), which tests whether a construct's indicators
+  are consistent with a reflective measurement model, as a drop-in for
+  `seminrExtras::assess_cta()` 1.0.4: the same arguments, defaults, messages,
+  warnings and random-number state, and the same `cta_analysis` object, bit
+  for bit on the 159 PLS-SEM test models, including the borrowing of
+  indicators by constructs with two or three and the re-estimation of the
+  model in every replicate when a higher-order construct is tested. The
+  bootstrap of the indicator covariances is compiled: with the defaults
+  (5,000 replicates), 1.3 s instead of 20.1 s on the Primer's
+  corporate-reputation model (development laptop, one run, not a benchmark).
+  Unlike `seminrExtras` 1.0.4, which labels them "Mode B (formative)", Arwad
+  treats the common factors of `seminr::reflective()` as reflective (they may
+  borrow and lend indicators) and labels Mode A higher-order constructs
+  "Mode A (reflective) [HOC]" (ADR-0011, decision 6; reported upstream).
+  Where `seminrExtras` stops inside its own code, or returns results that
+  are no test (`alpha` outside 0 to 1), Arwad refuses the argument with a
+  message.
+
 * The compiler handles `dnorm(x, mean, sd, log)`, through the C function
   R's own `dnorm()` calls, so compiled normal densities equal R's on every
   platform (corpus part 6).
