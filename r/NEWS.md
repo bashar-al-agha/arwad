@@ -60,6 +60,13 @@
   `-2 * lnL + 5 * n_parameters * log(N)`; `seminrExtras` 1.0.4 penalises each
   parameter by log(N) / 2 instead, a tenth of that (ADR-0010, decision 6).
 
+* New `aw_assess_nca()`: necessary condition analysis (Dul, 2016) on
+  PLS-SEM construct scores, a drop-in for `seminrExtras::assess_nca()`
+  1.0.4: CE-FDH and CR-FDH ceilings, the permutation test, bottleneck tables
+  and necessary predictors, bit for bit on the 509 targets of the 159
+  PLS-SEM test models except the last bits of the CR-FDH effect sizes
+  (equal within 1e-13; ADR-0014). The step toward cIPMA.
+
 * New `aw_assess_ipma()`: importance-performance map analysis (Ringle &
   Sarstedt, 2016), a drop-in for `seminrExtras::assess_ipma()` 1.0.4 with
   the same `cipma_analysis` object, messages and warnings, bit for bit on
