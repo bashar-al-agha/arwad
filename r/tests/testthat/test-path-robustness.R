@@ -5,27 +5,27 @@ test_that("two-sided cycles recover signed correlations with unequal loadings", 
     p <- outer(a, a) * ifelse(outer(group, group, "=="), 1, rho)
     dimnames(p) <- list(letters[1:6], letters[1:6])
     diag(p) <- 1
-    box <- aw_path_pair(p, p, group)
+    box <- arwad:::aw_path_pair(p, p, group)
     expect_true(box[1L] <= rho && box[2L] >= rho)
     expect_lt(diff(box), 3e-12)
-    wide <- aw_path_pair(p - 0.15, p + 0.15, group)
+    wide <- arwad:::aw_path_pair(p - 0.15, p + 0.15, group)
     expect_true(wide[1L] <= box[1L] && wide[2L] >= box[2L])
   }
 })
 
 test_that("correlation geometry rejects impossible triangles", {
   bad <- rbind(c(0.8, 0.9), c(-0.9, -0.8), c(0.8, 0.9))
-  expect_null(aw_path_psd(bad))
-  narrowed <- aw_path_psd(rbind(c(0.8, 0.9), c(0.8, 0.9), c(-1, 1)))
+  expect_null(arwad:::aw_path_psd(bad))
+  narrowed <- arwad:::aw_path_psd(rbind(c(0.8, 0.9), c(0.8, 0.9), c(-1, 1)))
   expect_lt(abs(narrowed[3L, 1L] - 0.28), 2e-11)
 })
 
 test_that("path ranges include interior extrema and do not invent finite precision", {
   # For a in [0, .8], u=.4 and t=.5, the product peaks at a=.5.
-  result <- aw_path_effects(rbind(c(0, 0.8), c(0.5, 0.5), c(0.4, 0.4)))
+  result <- arwad:::aw_path_effects(rbind(c(0, 0.8), c(0.5, 0.5), c(0.4, 0.4)))
   expect_lt(abs(result["indirect", "upper"] - 0.1), 1e-14)
   expect_lt(abs(result["direct", "lower"] - 0.4), 1e-14)
-  singular <- aw_path_effects(rbind(c(-1, 0.5), c(0, 0.5), c(-0.6, 0.1)))
+  singular <- arwad:::aw_path_effects(rbind(c(-1, 0.5), c(0, 0.5), c(-0.6, 0.1)))
   expect_identical(unname(singular["direct", ]), c(-Inf, Inf))
   expect_identical(unname(singular["total", ]), c(0, 0.5))
 })
