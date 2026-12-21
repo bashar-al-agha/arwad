@@ -60,7 +60,7 @@ mm <- constructs(composite("Image", multi_items("IMAG", 1:5)),
 sm <- relationships(paths(from = "Image", to = c("Value", "Satisfaction")),
                     paths(from = "Value", to = "Satisfaction"))
 model <- estimate_pls(mobi, mm, sm)
-aw_estimate_pls_mga(model, mobi$CUEX1 < 8, nboot = 200, seed = 123)
+aw_estimate_pls_mga(model, mobi$CUEX1 < 8, nboot = 100, seed = 123, cores = 1)
 \dontshow{\}) # examplesIf}
 }
 \references{
