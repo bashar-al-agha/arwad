@@ -60,6 +60,11 @@
   `-2 * lnL + 5 * n_parameters * log(N)`; `seminrExtras` 1.0.4 penalises each
   parameter by log(N) / 2 instead, a tenth of that (ADR-0010, decision 6).
 
+* New `aw_assess_cipma()`: the combined importance-performance map analysis
+  (cIPMA; Hauff et al., 2024), IPMA with NCA of the same constructs, a
+  drop-in for `seminrExtras::assess_cipma()` 1.0.4 ("Top priority",
+  "Bottleneck risk", "Important driver", "Low priority").
+
 * New `aw_assess_nca()`: necessary condition analysis (Dul, 2016) on
   PLS-SEM construct scores, a drop-in for `seminrExtras::assess_nca()`
   1.0.4: CE-FDH and CR-FDH ceilings, the permutation test, bottleneck tables

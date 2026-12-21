@@ -181,3 +181,29 @@ test_that("diagnostic: score products as seminrExtras forms them", {
                      label = paste0("scale ", lims[1], "-", lims[2], ": IPMA score variants matching: ", paste(names(hit)[hit], collapse = ",")))
   }
 })
+
+test_that("aw_assess_cipma() is seminrExtras::assess_cipma() (NCA's CR-FDH d within 1e-13)", {
+  skip_if_not_installed("seminr")
+  skip_if_not_installed("seminrExtras")
+  fits <- c(aw_pls_fit_models(), aw_pls_fit_interaction_models())
+  same <- 0L
+  for (k in seq(1L, length(fits), by = 3L)) {
+    m <- fits[[k]]
+    for (t in unique(m$smMatrix[, "target"])) {
+      tr <- if (k %% 2L == 0L) 10 else 0
+      r <- ipma_run(function() seminrExtras::assess_cipma(m, target = t, nca_test.rep = tr, seed = k))
+      a <- ipma_run(function() aw_assess_cipma(m, target = t, nca_test.rep = tr, seed = k))
+      if (inherits(r$value, "ipma_error")) next
+      ea <- unclass(a$value$nca$effect_sizes)
+      er <- unclass(r$value$nca$effect_sizes)
+      if (max(abs(ea[, "cr_fdh"] - er[, "cr_fdh"])) <= 1e-13) a$value$nca$effect_sizes[, "cr_fdh"] <- er[, "cr_fdh"]
+      expect_identical(a, r, label = paste(names(fits)[k], t))
+      same <- same + 1L
+    }
+  }
+  expect_gte(same, 150L)
+  m <- ipma_mobi()
+  a <- aw_assess_cipma(m, target = "Loyalty", scale_min = 1, scale_max = 10, nca_test.rep = 50)
+  expect_identical(a$classification$Priority, c("Top priority", "Bottleneck risk", "Low priority", "Top priority"))
+  expect_identical(a$classification$Necessary, a$constructs %in% a$nca$necessary_predictors)
+})
