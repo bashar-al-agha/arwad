@@ -25,6 +25,7 @@ Imports:
     utils
 Suggests:
     boot,
+    cSEM,
     datasets,
     lpSolve,
     seminr,

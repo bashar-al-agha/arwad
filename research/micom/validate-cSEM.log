@@ -1,0 +1,63 @@
+aw_test_micom() against cSEM::testMICOM(), run 2026-12-21 11:32 
+R4.6.0; arwad 0.2.0.9000; seminr 2.6.0; cSEM 0.6.1
+Cases: 336 (group 1: 124, group 2: 212); 2000 permutations each
+
+Model with LIKE as Mode A: aw_test_micom() 4.2 s (native TRUE), cSEM::testMICOM() 59.8 s
+ construct          statistic      arwad       cSEM p_arwad p_cSEM    abs_diff
+      COMP                  c  0.9930301  0.9930301  0.1905 0.1815 0.00000e+00
+      LIKE                  c  0.9997291  0.9997291  0.7395 0.7520 0.00000e+00
+      CUSA                  c  1.0000000  1.0000000  1.0000 1.0000 0.00000e+00
+      CUSL                  c  0.9998661  0.9998661  0.7275 0.7460 2.22045e-16
+      COMP    mean difference  0.0528135  0.0528135  0.6390 0.6285 2.77556e-17
+      LIKE    mean difference -0.0508013 -0.0508013  0.6490 0.6450 0.00000e+00
+      CUSA    mean difference -0.1079033 -0.1079033  0.3510 0.3315 0.00000e+00
+      CUSL    mean difference -0.0725991 -0.0725991  0.5210 0.5305 1.11022e-16
+      COMP log variance ratio  0.1509405  0.1509405  0.3165 0.3115 1.36002e-15
+      LIKE log variance ratio  0.0308520  0.0308520  0.8105 0.8160 2.28983e-16
+      CUSA log variance ratio  0.2191485  0.2191485  0.2570 0.2700 3.33067e-15
+      CUSL log variance ratio -0.0784275 -0.0784275  0.6855 0.6790 3.33067e-16
+   p_bound p_ok
+ 0.0497185 TRUE
+ 0.0555791 TRUE
+ 0.0005000 TRUE
+ 0.0562063 TRUE
+ 0.0614407 TRUE
+ 0.0609504 TRUE
+ 0.0604731 TRUE
+ 0.0636616 TRUE
+ 0.0592066 TRUE
+ 0.0497949 TRUE
+ 0.0562233 TRUE
+ 0.0593945 TRUE
+Largest |difference| of the statistics: 3.33e-15; p-values within their bounds: TRUE
+
+Model with LIKE as Mode B: aw_test_micom() 3.7 s (native TRUE), cSEM::testMICOM() 65.7 s
+ construct          statistic       arwad        cSEM p_arwad p_cSEM
+      COMP                  c  0.99304304  0.99304304  0.1905 0.1820
+      LIKE                  c  0.98626578  0.98626578  0.5940 0.6175
+      CUSA                  c  1.00000000  1.00000000  1.0000 1.0000
+      CUSL                  c  0.99983596  0.99983596  0.6905 0.7095
+      COMP    mean difference  0.05281524  0.05281524  0.6390 0.6285
+      LIKE    mean difference -0.05439100 -0.05439100  0.6280 0.6140
+      CUSA    mean difference -0.10790333 -0.10790333  0.3510 0.3315
+      CUSL    mean difference -0.07276373 -0.07276373  0.5195 0.5305
+      COMP log variance ratio  0.15093679  0.15093679  0.3165 0.3115
+      LIKE log variance ratio -0.00283955 -0.00283955  0.9830 0.9850
+      CUSA log variance ratio  0.21914850  0.21914850  0.2570 0.2700
+      CUSL log variance ratio -0.07849285 -0.07849285  0.6850 0.6790
+    abs_diff   p_bound p_ok
+ 1.11022e-16 0.0497440 TRUE
+ 1.11022e-16 0.0623148 TRUE
+ 0.00000e+00 0.0005000 TRUE
+ 0.00000e+00 0.0584655 TRUE
+ 2.08167e-17 0.0614407 TRUE
+ 5.55112e-17 0.0618657 TRUE
+ 0.00000e+00 0.0604731 TRUE
+ 5.55112e-17 0.0636664 TRUE
+ 5.55112e-16 0.0592066 TRUE
+ 4.43222e-16 0.0163715 TRUE
+ 3.33067e-15 0.0562233 TRUE
+ 1.58207e-15 0.0594068 TRUE
+Largest |difference| of the statistics: 3.33e-15; p-values within their bounds: TRUE
+
+RESULT: PASS 

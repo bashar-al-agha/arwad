@@ -11,8 +11,24 @@
   bootstrap estimates, as `seminr` does (ADR-0009). Unlike `seminr` 2.6.0,
   which stops with an internal error in these cases, a model with a single
   path gets its table, and a group whose bootstrap keeps no resample ends
-  with a message that says so. MICOM, which the PLS-SEM protocol requires
-  before any multigroup analysis, comes next.
+  with a message that says so.
+
+* New `aw_test_micom()`: measurement invariance of composites (MICOM;
+  Henseler, Ringle & Sarstedt, 2016), which the PLS-SEM protocol requires
+  before any multigroup analysis. For two groups it reports Step 2
+  (compositional invariance) and Step 3 (equal composite means and
+  variances) as permutation tests, 5,000 permutations by default, and a
+  verdict per construct: full, partial or no invariance. The pooled sample,
+  both groups and every permutation are estimated as `seminr` estimates them,
+  the permutations with the compiled PLS-SEM engine; on the Primer's
+  corporate-reputation model, 5,000 permutations took 6 to 8 seconds on the
+  development laptop (not a formal benchmark). The
+  permutations follow `aw_boot_pls()`'s random-number contract. A reflective
+  construct enters as the Mode A composite of its indicators. Results differ
+  from `cSEM::testMICOM()` 0.6.1 where `cSEM` applies the weights to
+  unstandardized data (Step 2) and, for data not sorted by group, compares
+  other cases (Step 3); ADR-0009 lists the differences. `cSEM` joins
+  Suggests, for the agreement tests.
 
 * Experimental `aw_measurement_robustness()` checks whether prespecified
   score correlations clear a minimum effect across item omissions and

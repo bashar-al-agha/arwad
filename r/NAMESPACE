@@ -3,6 +3,7 @@
 S3method(print,arwad_function)
 S3method(print,aw_latent_robustness)
 S3method(print,aw_measurement_robustness)
+S3method(print,aw_micom)
 S3method(print,aw_pls_ci)
 export(aw_assess_cvpat)
 export(aw_assess_cvpat_compare)
@@ -23,6 +24,7 @@ export(aw_pls_ci)
 export(aw_predict_pls)
 export(aw_q2_predict)
 export(aw_source)
+export(aw_test_micom)
 export(aw_toolchain)
 importFrom(stats,
   .lm.fit,
