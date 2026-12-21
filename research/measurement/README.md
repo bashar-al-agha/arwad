@@ -4,6 +4,10 @@ For a claim about two underlying factors with unknown invalid indicators,
 see [the companion latent analysis](latent-results.md). It requires a
 congeneric measurement model and provides a different estimand.
 
+For a three-factor linear model, see [direct and indirect association
+intervals](path-results.md). The [path derivation](path-design.md) explains
+the common invalid-item budget and when a regression becomes unbounded.
+
 This experimental feature checks a joint claim about fixed scores. Its output describes which item omissions and correlated score errors would make the evidence insufficient under stated reliability assumptions. [Statistical model and derivation](design.md) · [R function](../../r/R/measurement.R) · [Tests](../../r/tests/testthat/test-measurement.R).
 
 ## Run the simulated example (about one minute)

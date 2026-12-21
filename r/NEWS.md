@@ -126,6 +126,12 @@
   pairs supporting each bound and flags incompatible candidates. This
   method assumes a congeneric measurement model for the valid items.
 
+* Experimental `aw_path_robustness()` gives joint outer intervals for
+  standardized direct, indirect and total associations in a three-factor
+  model. All paths use the same proposed invalid items. The result
+  identifies the exclusions behind each endpoint and flags potentially
+  singular regressions.
+
 * Experimental ordinal association diagnostics. Given one pair of ordered
   items, `aw_ordinal_bounds()` bounds latent Kendall tau. `aw_ordinal_audit()`
   accounts for a known number of missing records and a specified maximum

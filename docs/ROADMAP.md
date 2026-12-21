@@ -68,6 +68,13 @@ invalid items are unknown. [Numerical checks and limitations](../research/measur
 include an independent linear program, simulations and a questionnaire
 example. No priority or superiority claim is attached to these prototypes.
 
+`aw_path_robustness()` now extends the analysis to three factors.
+The [path derivation](../research/measurement/path-design.md) describes
+the signed bounds, correlation geometry and joint treatment of invalid
+items. The [validation record](../research/measurement/path-results.md)
+includes analytic checks and simulated path recovery. Independent methods
+review and calibration under other data designs remain open.
+
 The experimental ordinal audit (`aw_ordinal_bounds()`, `aw_ordinal_audit()`,
 `aw_ordinal_items()`) asks the same question of one prespecified pair of
 ordered survey items: does a conclusion about latent Kendall tau survive a

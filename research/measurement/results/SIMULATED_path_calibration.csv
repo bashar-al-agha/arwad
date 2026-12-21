@@ -1,0 +1,11 @@
+"design","n","budget","truth","covers_design","draws","joint_coverage","indeterminate","correct_sign","wrong_sign","wrong_lo95","wrong_hi95","unresolved","unbounded"
+"negative_contaminated",1000,0,-0.3,FALSE,100,44,51,49,0,0,0.0362166926451765,0,0
+"null_clean",1000,0,0,TRUE,100,100,0,0,0,0,0.0362166926451765,100,0
+"null_contaminated",1000,0,0,FALSE,100,0,100,0,0,0,0.0362166926451765,0,0
+"positive_clean",1000,0,0.3,TRUE,100,100,0,100,0,0,0.0362166926451765,0,0
+"positive_contaminated",1000,0,0.3,FALSE,100,97,0,100,0,0,0.0362166926451765,0,0
+"negative_contaminated",1000,1,-0.3,TRUE,100,100,0,100,0,0,0.0362166926451765,0,0
+"null_clean",1000,1,0,TRUE,100,100,0,0,0,0,0.0362166926451765,100,0
+"null_contaminated",1000,1,0,TRUE,100,100,0,0,0,0,0.0362166926451765,100,0
+"positive_clean",1000,1,0.3,TRUE,100,100,0,100,0,0,0.0362166926451765,0,0
+"positive_contaminated",1000,1,0.3,TRUE,100,100,0,100,0,0,0.0362166926451765,0,0
