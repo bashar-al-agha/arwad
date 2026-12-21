@@ -166,18 +166,34 @@ aw_copula_impl <- function(model, endogenous, discrete, nboot, seed, alpha, nati
   # PLS's rho_A, so a resample whose consistent-PLS estimate is undefined or
   # inadmissible is kept (weights only from the engine; seminr's warning is
   # muffled).
-  spec <- if (native && aw_toolchain()$ok) tryCatch(aw_pls_spec(model), error = function(e) NULL)
+  # The PLS-SEM engine's kernel estimates the resamples of the models it
+  # takes: compiled when native (and the toolchain is there), else the same
+  # kernel in R, so both give the same draws on every platform. A resample
+  # with a constant indicator cannot be standardized; it is left out before
+  # the kernel sees it. Other models are re-estimated with seminr.
+  spec <- tryCatch(aw_pls_spec(model), error = function(e) NULL)
   if (!is.null(spec) && is.null(spec$stage1)) {
     spec$wonly <- 1L
     cons <- model$constructs
     blocks <- lapply(seq_along(cons), function(j) which(spec$blk == j))
-    W <- aw_micom_kernel(spec, idx, length(spec$items))
-    for (b in seq_len(nboot)) {
-      if (attr(W, "failed")[b] || !all(is.finite(W[b, ]))) next
+    usable <- vapply(seq_len(nboot), function(b) all(apply(spec$X[idx[, b], , drop = FALSE], 2L, stats::var) > 0), NA)
+    W <- matrix(NA_real_, nboot, length(spec$items))
+    if (any(usable)) {
+      run <- if (native && aw_toolchain()$ok) {
+        aw_micom_kernel(spec, idx[, usable, drop = FALSE], length(spec$items))
+      } else {
+        aw_pls_call(aw_pls_kernel, spec, idx[, usable, drop = FALSE])
+      }
+      W[usable, ] <- run
+    }
+    for (b in which(usable)) {
+      if (!all(is.finite(W[b, ]))) next
       S <- aw_copula_scores(spec, blocks, cons, idx[, b], W[b, ])
       boot[b, ] <- unlist(lapply(eqs, function(e) aw_copula_fit(S, e)))
     }
+    engine <- if (native && aw_toolchain()$ok) "compiled" else "R"
   } else {
+    engine <- "seminr"
     st <- model$settings
     for (b in seq_len(nboot)) {
       bm <- tryCatch(withCallingHandlers(suppressMessages(seminr::estimate_pls(
@@ -219,7 +235,7 @@ aw_copula_impl <- function(model, endogenous, discrete, nboot, seed, alpha, nati
   }
   colnames(boot) <- labels
   out <- list(coefficients = coef, wald = do.call(rbind, wald), normality = norm, bootstrap = boot, nboot = nboot, boots = sum(ok),
-              seed = seed, alpha = alpha, native = !is.null(spec) && is.null(spec$stage1))
+              seed = seed, alpha = alpha, native = engine == "compiled")
   class(out) <- "aw_copula"
   out
 }

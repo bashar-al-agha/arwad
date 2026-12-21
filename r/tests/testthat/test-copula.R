@@ -76,26 +76,31 @@ test_that("the normality tests are nortest's", {
   }
 })
 
-test_that("the bootstrap re-estimates the model on aw_boot_pls()'s resamples, compiled or with seminr", {
+test_that("the bootstrap re-estimates the model on aw_boot_pls()'s resamples, compiled or in R", {
   skip_if_not_installed("seminr")
   m <- copula_mobi()
   endo <- c("Image -> Satisfaction", "Satisfaction -> Loyalty")
   a <- aw_assess_copula(m, endo, nboot = 40, seed = 7)
   p <- arwad:::aw_copula_impl(m, endo, NULL, 40L, 7, 0.05, native = FALSE)
   expect_identical(p$native, FALSE)
-  # The compiled engine's weights equal seminr's, so the resamples agree.
-  if (a$native) expect_identical(a$bootstrap, p$bootstrap)
+  # The engine's kernel, compiled or in R, gives the same draws.
+  expect_identical(a$bootstrap, p$bootstrap)
   expect_identical(a$coefficients$Estimate, p$coefficients$Estimate)
-  # Resample 3 rebuilt: set.seed(seed + 3), sample.int(n, replace = TRUE).
+  # Resample 3 rebuilt: set.seed(seed + 3), sample.int(n, replace = TRUE),
+  # the kernel's weights, scores from the resample's standardized indicators.
   set.seed(7 + 3)
   rows <- sample.int(250L, replace = TRUE)
-  bm <- suppressMessages(seminr::estimate_pls(m$rawdata[rows, ], m$measurement_model, m$structural_model))
+  spec <- arwad:::aw_pls_spec(m)
+  spec$wonly <- 1L
+  w <- arwad:::aw_pls_call(arwad:::aw_pls_kernel, spec, matrix(rows))
+  blocks <- lapply(seq_along(m$constructs), function(j) which(spec$blk == j))
+  S <- arwad:::aw_copula_scores(spec, blocks, m$constructs, rows, w[1, ])
   eqs <- arwad:::aw_copula_equations(m, endo, NULL)
   eqs <- lapply(eqs, function(e) {
     e$levels <- ""
     e
   })
-  expect_identical(unname(p$bootstrap[3, ]), unlist(lapply(eqs, function(e) arwad:::aw_copula_fit(bm$construct_scores, e)), use.names = FALSE))
+  expect_identical(unname(p$bootstrap[3, ]), unlist(lapply(eqs, function(e) arwad:::aw_copula_fit(S, e)), use.names = FALSE))
   # Reported statistics from the draws.
   B <- a$bootstrap
   cf <- a$coefficients
@@ -118,7 +123,7 @@ test_that("other models: Mode B, a common factor, relationships() input, a discr
     a <- aw_assess_copula(m, seminr::relationships(seminr::paths(from = c("Image", "Value"), to = "Satisfaction")),
                           nboot = 30, seed = 3)
     p <- arwad:::aw_copula_impl(m, c("Image -> Satisfaction", "Value -> Satisfaction"), NULL, 30L, 3, 0.05, native = FALSE)
-    if (a$native) expect_identical(a$bootstrap, p$bootstrap)
+    expect_identical(a$bootstrap, p$bootstrap)
     expect_identical(a$coefficients$Estimate, p$coefficients$Estimate)
     expect_identical(sum(grepl("copula", a$coefficients$Path)), 2L)
   }
@@ -156,9 +161,13 @@ test_that("the compiled engine runs the resamples and the caller's random-number
   endo <- c("Image -> Satisfaction", "Value -> Satisfaction")
   set.seed(99)
   s <- .Random.seed
+  before <- utils::capture.output(info <- aw_explain(arwad:::aw_pls_unit()))
+  b0 <- sum(info$bailouts)
   a <- aw_assess_copula(m, endo, nboot = 30, seed = 5)
   expect_identical(.Random.seed, s)
   expect_true(a$native)
+  utils::capture.output(info <- aw_explain(arwad:::aw_pls_unit()))
+  expect_identical(sum(info$bailouts), b0)
   expect_identical(a$bootstrap, arwad:::aw_copula_impl(m, endo, NULL, 30L, 5, 0.05, native = FALSE)$bootstrap)
   # Two copula terms in one equation: the joint Wald test, by hand.
   cp <- which(grepl("copula", a$coefficients$Path))
@@ -205,8 +214,18 @@ test_that("a resample that lacks a category of a discrete regressor is left out"
   m <- suppressMessages(seminr::estimate_pls(d, mm, seminr::relationships(
     seminr::paths(from = c("Image", "Control"), to = "Satisfaction"))))
   # The category of three cases: a resample with fewer than two distinct of
-  # them has no covariance matrix of copula transforms there.
+  # them has no covariance matrix of copula transforms there, and one with
+  # none has a constant indicator, left out before the engine sees it (no
+  # bailout of the compiled kernel).
+  b0 <- if (aw_toolchain()$ok) {
+    utils::capture.output(info <- aw_explain(arwad:::aw_pls_unit()))
+    sum(info$bailouts)
+  }
   a <- aw_assess_copula(m, "Image -> Satisfaction", discrete = "Control", nboot = 40, seed = 1)
+  if (aw_toolchain()$ok) {
+    utils::capture.output(info <- aw_explain(arwad:::aw_pls_unit()))
+    expect_identical(sum(info$bailouts), b0)
+  }
   expect_lt(a$boots, a$nboot)
   expect_gte(a$boots, 2L)
   expect_identical(sum(stats::complete.cases(a$bootstrap)), a$boots)
