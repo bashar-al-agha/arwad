@@ -11,28 +11,28 @@ test_that("worst null handles asymmetric floors and strictly positive targets", 
   }
   for (d in c(0, 0.1, 0.4, 0.99)) {
     for (target in c(0, 0.1, 0.3, 0.6)) {
-      got <- aw_mr_envelope(d, 0.93, 0.36, target)
+      got <- arwad:::aw_mr_envelope(d, 0.93, 0.36, target)
       expect_lt(abs(got - oracle(d, 0.93, 0.36, target)), 3e-8)
-      expect_identical(got, aw_mr_envelope(d, 0.36, 0.93, target))
+      expect_identical(got, arwad:::aw_mr_envelope(d, 0.36, 0.93, target))
     }
   }
   both_floors <- 0.3 * sqrt(0.93 * 0.36) + 0.4 * sqrt(0.07 * 0.64)
-  expect_gt(aw_mr_envelope(0.4, 0.93, 0.36, 0.3), both_floors)
-  expect_identical(aw_mr_envelope(1, 1, 0.6, 0.2), 0.2)
-  expect_identical(aw_mr_boundary(0.2, 0.8, 0.8, 0.2), -Inf)
-  expect_identical(aw_mr_boundary(0.5, 1, 0.8, 0.2), Inf)
-  expect_identical(aw_mr_boundary(0.5, 0.5, 0.5, 0), 1)
-  d <- aw_mr_boundary(0.36, 0.93, 0.36, 0.3)
-  expect_lt(abs(aw_mr_envelope(d, 0.93, 0.36, 0.3) - 0.36), 1e-11)
+  expect_gt(arwad:::aw_mr_envelope(0.4, 0.93, 0.36, 0.3), both_floors)
+  expect_identical(arwad:::aw_mr_envelope(1, 1, 0.6, 0.2), 0.2)
+  expect_identical(arwad:::aw_mr_boundary(0.2, 0.8, 0.8, 0.2), -Inf)
+  expect_identical(arwad:::aw_mr_boundary(0.5, 1, 0.8, 0.2), Inf)
+  expect_identical(arwad:::aw_mr_boundary(0.5, 0.5, 0.5, 0), 1)
+  d <- arwad:::aw_mr_boundary(0.36, 0.93, 0.36, 0.3)
+  expect_lt(abs(arwad:::aw_mr_envelope(d, 0.93, 0.36, 0.3) - 0.36), 1e-11)
 })
 
 test_that("common floor inversion distinguishes impossibility from no restriction", {
-  expect_true(is.na(aw_mr_floor(0.1, 0.3, 0.1)))
-  expect_identical(aw_mr_floor(0.2, 0.1, 0.1), 0)
-  expect_identical(aw_mr_floor(0.3, 0.3, 0.1), 0)
+  expect_true(is.na(arwad:::aw_mr_floor(0.1, 0.3, 0.1)))
+  expect_identical(arwad:::aw_mr_floor(0.2, 0.1, 0.1), 0)
+  expect_identical(arwad:::aw_mr_floor(0.3, 0.3, 0.1), 0)
   for (f in c(0.05, 0.4, 0.65, 0.95)) {
-    threshold <- aw_mr_floor(0.17, 0.40, 0.08)
-    expect_identical(f > threshold, 0.17 > aw_mr_envelope(0.40, f, f, 0.08))
+    threshold <- arwad:::aw_mr_floor(0.17, 0.40, 0.08)
+    expect_identical(f > threshold, 0.17 > arwad:::aw_mr_envelope(0.40, f, f, 0.08))
   }
 })
 
@@ -40,7 +40,7 @@ test_that("Gaussian inversion agrees with a noncentral t mixture", {
   # A cross-loading pair previously triggered a divergent-integral error.
   # Reference from independent quadrature over a chi-square mixture of
   # noncentral t survival probabilities (research/measurement/check-tail.py).
-  tiny <- aw_mr_tail(0.66990489357427485, 0.55158571770002207, 1200L)
+  tiny <- arwad:::aw_mr_tail(0.66990489357427485, 0.55158571770002207, 1200L)
   # Relative accuracy (the value is about 3e-11; integrate() is told abs.tol = 1e-14).
   expect_lt(abs(tiny / 2.978403374700187e-11 - 1), 1e-6)
   # Conditional on the length of centered X, R has a noncentral t transform.
@@ -57,21 +57,21 @@ test_that("Gaussian inversion agrees with a noncentral t mixture", {
     x <- case[1L]
     rho <- case[2L]
     n <- case[3L]
-    expect_lt(abs(aw_mr_tail(x, rho, n) - ref(x, rho, n)), 1e-8)
+    expect_lt(abs(arwad:::aw_mr_tail(x, rho, n) - ref(x, rho, n)), 1e-8)
   }
   for (n in c(4, 30, 350, 5000)) {
     crit <- stats::qt(0.975, n - 2)
     r <- crit / sqrt(crit^2 + n - 2)
-    expect_lt(abs(aw_mr_gaussian(r, n, 0.025)), 1e-8)
+    expect_lt(abs(arwad:::aw_mr_gaussian(r, n, 0.025)), 1e-8)
   }
-  expect_error(aw_mr_gaussian(1, 80, 0.05), "nonsingular")
+  expect_error(arwad:::aw_mr_gaussian(1, 80, 0.05), "nonsingular")
 })
 
 test_that("bounded evidence has expectation one at an exact discrete null", {
   # Bernoulli marginals with correlation 1/2. Enumerate all 4^4 samples.
   outcomes <- expand.grid(rep(list(1:4), 4))
   prob <- c(3, 1, 1, 3) / 8
-  pairs <- aw_mr_matchings(4L)
+  pairs <- arwad:::aw_mr_matchings(4L)
   total <- 0
   for (i in seq_len(nrow(outcomes))) {
     s <- as.integer(outcomes[i, ])
@@ -79,12 +79,12 @@ test_that("bounded evidence has expectation one at an exact discrete null", {
     y <- c(0, 1, 0, 1)[s]
     dx <- matrix(x[pairs[, 1]] - x[pairs[, 2]], 2)
     dy <- matrix(y[pairs[, 1]] - y[pairs[, 2]], 2)
-    log_e <- aw_mr_log_e(0.5, dx * dy, (dx^2 + dy^2) / 2)
+    log_e <- arwad:::aw_mr_log_e(0.5, dx * dy, (dx^2 + dy^2) / 2)
     total <- total + prod(prob[s]) * exp(log_e)
   }
   expect_lt(abs(total - 1), 1e-12)
   for (n in c(4L, 5L, 18L, 19L)) {
-    p <- aw_mr_matchings(n)
+    p <- arwad:::aw_mr_matchings(n)
     group <- rep(seq_len(min(8, n - 1L + n %% 2L)), each = n %/% 2L)
     expect_true(all(p >= 1 & p <= n))
     expect_false(anyDuplicated(data.frame(a = pmin(p[, 1], p[, 2]),

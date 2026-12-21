@@ -4,15 +4,15 @@ test_that("unequal population loadings cancel with one invalid item", {
   p <- outer(a, a) * ifelse(outer(group, group, "=="), 1, 0.48)
   dimnames(p) <- list(letters[1:8], letters[1:8])
   diag(p) <- 1
-  fit <- aw_lr_cycle(p, group, 0)
+  fit <- arwad:::aw_lr_cycle(p, group, 0)
   expect_lt(abs(fit$lower - 0.48), 2e-12)
   expect_gt(fit$lower, max(p[1:4, 5:8]))
   p[1L, 5:8] <- p[5:8, 1L] <- 0.9
-  clean <- aw_lr_cycle(p[-1L, -1L], group[-1L], 0)
+  clean <- arwad:::aw_lr_cycle(p[-1L, -1L], group[-1L], 0)
   expect_lt(abs(clean$lower - 0.48), 2e-12)
-  expect_identical(aw_lr_cycle(p, group, 0)$status, "cycle_conflict")
+  expect_identical(arwad:::aw_lr_cycle(p, group, 0)$status, "cycle_conflict")
   p[2L, 3L] <- p[3L, 2L] <- -0.1
-  expect_identical(aw_lr_cycle(p, group, 0)$status, "within_conflict")
+  expect_identical(arwad:::aw_lr_cycle(p, group, 0)$status, "within_conflict")
 })
 
 test_that("bounded inference is invariant to row order and item keys", {
@@ -34,7 +34,10 @@ test_that("bounded inference is invariant to row order and item keys", {
   expect_true(all(diff(a$frontier$lower) <= 0))
   expect_true(all(run(d, error = 0.10)$frontier$lower <= a$frontier$lower))
   d[b$Y] <- 6 - d[b$Y]
-  expect_identical(a$limits, run(d, -1)$limits)
+  # Reversed keys centre 6 - x instead of x, so a sum can round differently in
+  # the last bit; macOS arm64 has no long double and shows it (1 ulp, Dec 2026).
+  # This is a symmetry check, not a bit-for-bit equivalence (ADR-0004/0008).
+  expect_equal(a$limits, run(d, -1)$limits, tolerance = 1e-12)
   expect_false(any(run(d)$frontier$supported))
   expect_output(print(a), "directed factor correlation")
 })
@@ -103,7 +106,7 @@ test_that("the cycle bound equals an independent linear program (lpSolve)", {
     }
     diag(p) <- 1
     dimnames(p) <- list(paste0("i", seq_len(m)), paste0("i", seq_len(m)))
-    fit <- aw_lr_cycle(p, g, d)
+    fit <- arwad:::aw_lr_cycle(p, g, d)
     want <- reference(p, g, d)
     expect_identical(is.na(fit$lower), is.na(want), label = paste("case", i, "defined"))
     if (!is.na(want)) expect_lt(abs(fit$lower - want), 1e-8, label = paste("case", i, "bound"))
@@ -136,7 +139,7 @@ test_that("the bounded evidence equals exhaustive enumeration of the matchings",
         vapply(c(0.1, 0.25, 0.5, 0.75, 0.95), function(b) prod(1 + b * (w - h / 2) / (1 + h / 2)), numeric(1))
       }, numeric(5))
       ref <- log(mean(exp(rowMeans(log(products)))))
-      expect_lt(abs(aw_lr_evidence(h, aw_lr_pairs(x, y)) - ref), 1e-12, label = paste("m", m, "h", h))
+      expect_lt(abs(arwad:::aw_lr_evidence(h, arwad:::aw_lr_pairs(x, y)) - ref), 1e-12, label = paste("m", m, "h", h))
     }
   }
 })
@@ -170,7 +173,7 @@ test_that("a bounded cycle never returns a correlation bound above one", {
   g <- c(1L, 2L, 1L, 2L)
   p <- matrix(1, 4, 4, dimnames = list(paste0("i", 1:4), paste0("i", 1:4)))
   p[g[row(p)] != g[col(p)]] <- 1 + 5e-11
-  fit <- aw_lr_cycle(p, g, 0)
+  fit <- arwad:::aw_lr_cycle(p, g, 0)
   expect_identical(fit$status, "bounded")
   expect_lte(fit$lower, 1)
 })
