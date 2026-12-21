@@ -28,6 +28,7 @@ Suggests:
     cSEM,
     datasets,
     lpSolve,
+    nortest,
     seminr,
     seminrExtras,
     testthat (>= 3.0.0)

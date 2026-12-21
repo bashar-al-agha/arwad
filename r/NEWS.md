@@ -60,6 +60,18 @@
   `-2 * lnL + 5 * n_parameters * log(N)`; `seminrExtras` 1.0.4 penalises each
   parameter by log(N) / 2 instead, a tenth of that (ADR-0010, decision 6).
 
+* New `aw_assess_copula()`: the Gaussian copula approach to endogeneity in
+  PLS-SEM (Park & Gupta, 2012; Hult et al., 2018) with the adjusted ECDF
+  estimator and general framework of Liengaard et al. (2025), which the
+  PLS-SEM protocol prescribes: copula control functions for the paths named
+  endogenous, accounting for the equation's other continuous regressors and
+  for discrete ones, OLS with an intercept, 5,000 bootstrap resamples by
+  default (`aw_boot_pls()`'s resamples, each re-estimated by the compiled
+  engine), a bootstrapped Wald test of the copula terms, and Cramer-von
+  Mises and Anderson-Darling tests of the regressors' non-normality (equal
+  to `nortest`'s). No R package offers it for PLS-SEM, so it follows the
+  paper (ADR-0012); a comparison with SmartPLS is open.
+
 * New `aw_assess_cta()`: CTA-PLS, confirmatory tetrad analysis (Gudergan,
   Ringle, Wende & Will, 2008), which tests whether a construct's indicators
   are consistent with a reflective measurement model, as a drop-in for
