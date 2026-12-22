@@ -134,11 +134,15 @@ reference:
   - aw_estimate_pls_mga
 - title: "PLS-SEM: robustness checks"
   desc: >
-    Unobserved heterogeneity (FIMIX-PLS), the measurement model's mode (CTA-PLS)
-    and endogeneity (Gaussian copula). Development version: not in release 0.2.0.
+    Unobserved heterogeneity (FIMIX-PLS, PLS-POS), the measurement model's mode
+    (CTA-PLS) and endogeneity (Gaussian copula). Development version: not in
+    release 0.2.0.
   contents:
   - aw_assess_fimix
   - aw_assess_fimix_compare
+  - aw_assess_pos
+  - aw_assess_pos_compare
+  - aw_pos_segments
   - aw_assess_cta
   - aw_assess_copula
 - title: "PLS-SEM: importance and necessity"

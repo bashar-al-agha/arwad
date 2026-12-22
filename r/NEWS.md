@@ -60,6 +60,23 @@
   `-2 * lnL + 5 * n_parameters * log(N)`; `seminrExtras` 1.0.4 penalises each
   parameter by log(N) / 2 instead, a tenth of that (ADR-0010, decision 6).
 
+* New `aw_assess_pos()`, `aw_assess_pos_compare()` and `aw_pos_segments()`:
+  PLS-POS, prediction-oriented segmentation (Becker, Rai, Ringle & Voelckner,
+  2013), which looks for unobserved heterogeneity without distributional
+  assumptions, as drop-ins for `seminrExtras::assess_pos()`,
+  `assess_pos_compare()` and `pos_segments()` 1.0.4: the same arguments,
+  defaults, messages, warnings and random-number state, and the same
+  `pos_analysis` and `pos_comparison` objects, bit for bit on all 153 of the
+  159 PLS-SEM test models for which `seminrExtras` finds a solution. The
+  search re-estimates the model on two segments for every case it tries to
+  move; those estimations run in the compiled PLS-SEM engine, which has a new
+  output mode for them (path coefficients and R-squared). When the last
+  segment alone cannot be estimated after a start's first reassignment,
+  `seminrExtras` stops with "subscript out of bounds"; Arwad gives that start
+  up, as it does for any other segment. Search settings of the wrong type
+  (`nstart = "2"`), which `seminrExtras` coerces or fails on, are refused with
+  a message (ADR-0015, decision 5).
+
 * New `aw_assess_cipma()`: the combined importance-performance map analysis
   (cIPMA; Hauff et al., 2024), IPMA with NCA of the same constructs, a
   drop-in for `seminrExtras::assess_cipma()` 1.0.4 ("Top priority",

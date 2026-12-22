@@ -84,7 +84,9 @@ aw_boot_ols <- function(X, y, B = 1000L) {
 # sample, and skips the rest of the estimation, which the second stage
 # does not use. wonly = 2 (the PLSpredict/CVPAT fold run) returns the
 # weights, loadings, path coefficients and status (width p + pJ + JJ + 1)
-# and skips total effects and HTMT, which prediction does not use.
+# and skips total effects and HTMT, which prediction does not use. wonly = 3
+# (the PLS-POS segment run) returns the path coefficients, each construct's
+# R-squared (0 for an exogenous one) and the status (width JJ + J + 1).
 aw_pls_kernel <- function(X, blk, pos, nb, mode, pre, maxIt, crit, idx, ix, xj, k1, c1, iv1, md1, W1, wonly) {
   # The sample size is the number of rows of idx: n for a bootstrap
   # resample, n - 1 for a leave-one-out (jackknife) sample.
@@ -97,6 +99,7 @@ aw_pls_kernel <- function(X, blk, pos, nb, mode, pre, maxIt, crit, idx, ix, xj, 
   width <- p + pJ + 3L * JJ + 3L
   if (wonly == 1L) width <- p
   if (wonly == 2L) width <- p + pJ + JJ + 1L
+  if (wonly == 3L) width <- JJ + J + 1L
   out <- matrix(0, R, width)
   Xb <- matrix(0, n, p)
   Z <- matrix(0, n, p)
@@ -365,6 +368,31 @@ aw_pls_kernel <- function(X, blk, pos, nb, mode, pre, maxIt, crit, idx, ix, xj, 
           }
         }
       }
+    }
+    if (wonly == 3L) {
+      # R-squared as seminr computes it: 1 - 1 / solve(S)[q, q], S the
+      # correlations of the construct's antecedents, in their order, and the
+      # construct itself in place q = na + 1 (with consistent PLS the
+      # corrected correlations, above).
+      if (plsc == 0L) Rc <- cor(Y)
+      for (j in seq_len(J)) {
+        for (i in seq_len(J)) out[r, (j - 1L) * J + i] <- Bm[i, j]
+        na <- 0L
+        for (i in seq_len(J)) if (pre[i, j] > 0) na <- na + 1L
+        if (na > 0L && bad == 0L) {
+          q <- na + 1L
+          Sq <- matrix(1, q, q)
+          for (i in seq_len(J)) if (pre[i, j] > 0) {
+            Sq[pre[i, j], q] <- Rc[i, j]
+            Sq[q, pre[i, j]] <- Rc[j, i]
+            for (h in seq_len(J)) if (pre[h, j] > 0) Sq[pre[i, j], pre[h, j]] <- Rc[i, h]
+          }
+          Si <- solve(Sq)
+          out[r, JJ + j] <- 1 - 1 / Si[q, q]
+        }
+      }
+      out[r, JJ + J + 1L] <- if (bad == 1L) 1 else if (adm == 0L) 2 else 0
+      next
     }
     for (k in seq_len(p)) out[r, k] <- W[k, blk[k]]
     # Loadings: covariances with the scores; for a reflective construct the

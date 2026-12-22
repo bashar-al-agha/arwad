@@ -1,0 +1,31 @@
+aw_assess_pos_compare() against seminrExtras::assess_pos_compare(), run 2026-12-22 13:19 
+R 4.6.0; arwad 0.2.0.9000; seminr 2.6.0; seminrExtras 1.0.4
+
+ECSI (N = 250), K = 2 and 3, ten starts each: identical TRUE; 21908 segment estimations in the compiled kernel; seminrExtras 305 s, Arwad 30 s (informal)
+ K  Sum_R2 Avg_R2_per_segment Converged Iterations
+ 2 3.55470            1.77735      TRUE         35
+ 3 6.35065            2.11688      TRUE         69
+K = 2: segment sizes 144, 106; the starts' objectives 3.5287 3.4525 3.5547 3.4121 3.4831 3.4339 3.2102 3.4056 3.4591 3.4828
+             Segment 1 Segment 2 full sample
+Expectation      0.059     0.564       0.257
+Satisfaction     0.573     0.692       0.590
+Loyalty          0.562     0.416       0.453
+Value            0.034     0.656       0.129
+K = 3: segment sizes 107, 102, 41; the starts' objectives 5.7188 5.7981 6.2851 5.8577 5.7554 5.8842 6.0057 6.2862 5.8313 6.3507
+             Segment 1 Segment 2 Segment 3 full sample
+Expectation      0.005     0.446     0.742       0.257
+Satisfaction     0.450     0.670     0.882       0.590
+Loyalty          0.126     0.762     0.906       0.453
+Value            0.198     0.393     0.770       0.129
+
+corporate reputation (N = 344), K = 2, ten starts each: identical TRUE; 7284 segment estimations in the compiled kernel; seminrExtras 225 s, Arwad 18 s (informal)
+ K  Sum_R2 Avg_R2_per_segment Converged Iterations
+ 2 4.80261             2.4013      TRUE         68
+K = 2: segment sizes 159, 185; the starts' objectives 4.8026 4.5605 4.6819 4.7407 4.5684 4.4232 4.7631 4.5952 4.7210 4.7688
+     Segment 1 Segment 2 full sample
+COMP     0.804     0.587       0.631
+LIKE     0.616     0.661       0.558
+CUSA     0.535     0.293       0.292
+CUSL     0.697     0.608       0.562
+
+VERDICT: PASS 
