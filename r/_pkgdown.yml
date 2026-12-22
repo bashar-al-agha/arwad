@@ -54,6 +54,8 @@ navbar:
         href: articles/get-started.html
       - text: A PLS-SEM study with Arwad, step by step
         href: articles/pls-sem.html
+      - text: Does the conclusion hold? Four checks for survey studies
+        href: articles/conclusion-checks.html
       - text: About Arwad, results and roadmap
         href: articles/about.html
     design:
@@ -94,6 +96,7 @@ articles:
   contents:
   - articles/get-started
   - articles/pls-sem
+  - articles/conclusion-checks
   - articles/about
 - title: Site
   contents:
@@ -157,8 +160,9 @@ reference:
   desc: >
     How far a research conclusion survives measurement problems: item omissions,
     correlated errors, invalid indicators and miscoded ordinal ratings.
-    Experimental: read each help page's limitations before use. Development
-    version: not in release 0.2.0.
+    [Step by step guide](../articles/conclusion-checks.html). Experimental: read
+    each help page's limitations before use. Development version: not in release
+    0.2.0.
   contents:
   - aw_measurement_robustness
   - aw_latent_robustness

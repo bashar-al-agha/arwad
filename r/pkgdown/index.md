@@ -3,7 +3,7 @@
 
 <p class="arwad-lead"><strong>Keep writing R and keep all of CRAN.</strong> Arwad compiles the numerical work to native code and returns exactly the answers R gives, bit for bit.</p>
 
-<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/about.html#verified-results">Verified results</a></p>
+<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/about.html#verified-results">Verified results</a></p>
 
 - <span class="arwad-figure">19.3×</span> faster PLS-SEM bootstrap than `seminr` on the same four cores: 10,000 resamples of the ECSI model in 12.5 s instead of 241.4 s.
 - <span class="arwad-figure">43.7×</span> faster regression bootstrap than the usual `lm()` loop.
@@ -27,6 +27,10 @@ summary(boot)$bootstrapped_paths
 
 `measurement` and `structure` are the usual `constructs()` and `relationships()`. Path coefficients, loadings, weights and total effects are identical to `bootstrap_model()`'s; models the engine does not cover yet are passed to `seminr` itself. The [step-by-step guide](articles/pls-sem.html) goes from the model to BC and BCa intervals, indirect effects, moderation, CVPAT, PLSpredict and the report.
 
+## Does the conclusion hold?
+
+**Four checks for survey studies (experimental).** Would your conclusion still stand if some answers were wrong, the scales less reliable than they look, or one question measured something else? `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()` and `aw_path_robustness()` answer from the data you already have. The [guide](articles/conclusion-checks.html) says which one fits your worry, how to run it and how to report it.
+
 ## Why Arwad
 
 **R's answers, bit for bit.** Compiled code draws from R's own random-number streams and calls R's own BLAS, LAPACK and QR. Every engine is checked against its reference package on Linux, macOS and Windows in every test run.
@@ -49,9 +53,11 @@ Each analysis is checked against its reference package; the design decision reco
 | PLSpredict, Q²predict, CVPAT | `aw_predict_pls()`, `aw_q2_predict()`, `aw_assess_cvpat()` | `seminr`, `seminrExtras` | bit for bit ([ADR-0008](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0008-pls-predict.md)) |
 | MICOM, permutation test, PLS-MGA * | `aw_test_micom()`, `aw_test_mga_perm()`, `aw_estimate_pls_mga()` | `cSEM`, `seminr` | PLS-MGA bit for bit; MICOM and the permutation test within 3.3e-15 of `cSEM` ([ADR-0009](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0009-micom-and-mga.md)) |
 | FIMIX-PLS * | `aw_assess_fimix()`, `aw_assess_fimix_compare()` | `seminrExtras` | bit for bit on 159 models; MDL5 as in the literature ([ADR-0010](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0010-fimix-pls.md)) |
+| PLS-POS * | `aw_assess_pos()`, `aw_assess_pos_compare()`, `aw_pos_segments()` | `seminrExtras` | bit for bit on 159 models; deliberate differences documented ([ADR-0015](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0015-pls-pos.md)) |
 | CTA-PLS * | `aw_assess_cta()` | `seminrExtras` | bit for bit on 159 models ([ADR-0011](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0011-cta-pls.md)) |
 | Gaussian copula (endogeneity) * | `aw_assess_copula()` | Liengaard et al. (2025); `nortest` | no R reference: follows the paper ([ADR-0012](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0012-gaussian-copula.md)) |
 | IPMA, NCA, cIPMA * | `aw_assess_ipma()`, `aw_assess_nca()`, `aw_assess_cipma()` | `seminrExtras` | bit for bit, with two documented last-bit gaps ([ADR-0013](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0013-ipma.md), [ADR-0014](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0014-nca.md)) |
+| Conclusion checks (experimental) * | `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()`, `aw_path_robustness()` | simulations and a real questionnaire | new methods, no reference package ([results](https://github.com/bashar-al-agha/arwad/tree/main/research/measurement)) |
 | Data envelopment analysis (CCR, BCC) | planned | `Benchmarking` | |
 | Panel models: fixed and random effects, Hausman test | planned | `plm` | |
 | ARIMA and GARCH likelihoods | planned | `stats::arima`, `rugarch` | |

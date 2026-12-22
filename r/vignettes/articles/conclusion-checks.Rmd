@@ -1,0 +1,180 @@
+---
+title: "Does the conclusion hold? Four checks for survey studies"
+description: >
+  Wrong answers, unreliable scales, a question that measures something else: four
+  experimental checks that say how far a survey conclusion survives them.
+---
+
+Surveys go wrong in ordinary ways. A respondent ticks the wrong box, a scale is less reliable than it looks, one question turns out to measure something else. These four checks ask the same thing each time: **if that happened in your data, would your conclusion still stand?** They use the answers you already have; nothing new has to be collected. About ten minutes.
+
+The checks are experimental. The methods were written for Arwad and have no reference package to agree with; [simulations and a real questionnaire](https://github.com/bashar-al-agha/arwad/tree/main/research/measurement) show how they behave. Read the [limits](#limits) before you report a result.
+
+## Choose the check
+
+| Your worry | Check | What you decide first |
+|---|---|---|
+| Some answers are wrong or missing | `aw_ordinal_items()` | How many respondents may be affected |
+| The scales are not very reliable, or their errors are related | `aw_measurement_robustness()` | The lowest reliability and the largest error correlation you can defend |
+| One question measures something else | `aw_latent_robustness()` | How many questions may be wrong |
+| One question is wrong, and your claim is about a mediator | `aw_path_robustness()` | How many questions may be wrong |
+
+## Before you start
+
+- The development version of Arwad, as in step 1 of [Get started](get-started.html); these checks are not in release 0.2.0. Goose is not needed for this page
+- Your data as a data frame: one row per respondent, one column per question, reverse-coded questions already turned round, and respondents who are independent of each other
+- Your limits, written in the study's design file **before** you look at a result. A limit chosen afterwards proves nothing
+
+Type each block in the R console and press **Enter** after each line.
+
+## 1. Load the package and the example
+
+The example is simulated: 600 patients rate a dental clinic from 1 to 7, with three questions each on quality, satisfaction and loyalty. For your own study, load your data under the name `survey` and go to step 2.
+
+```r
+library(arwad)
+set.seed(2026)
+n <- 600
+quality      <- rnorm(n)
+satisfaction <- 0.7 * quality + sqrt(0.51) * rnorm(n)
+loyalty      <- 0.7 * satisfaction + sqrt(0.51) * rnorm(n)
+rate <- function(z) pmin(7, pmax(1, round(4 + 1.4 * (z + 0.45 * rnorm(n)))))
+survey <- data.frame(replicate(3, rate(quality)), replicate(3, rate(satisfaction)),
+                     replicate(3, rate(loyalty)))
+names(survey) <- paste0(rep(c("QUAL", "SAT", "LOY"), each = 3), 1:3)
+head(survey, 3)
+#>   QUAL1 QUAL2 QUAL3 SAT1 SAT2 SAT3 LOY1 LOY2 LOY3
+#> 1     4     5     4    6    5    5    5    5    5
+#> 2     2     2     3    3    2    4    3    4    4
+#> 3     4     4     5    4    4    4    4    5    4
+```
+
+**Check:** nine columns with whole numbers from 1 to 7.
+
+## 2. Wrong or missing answers
+
+Do two ratings still go together if some respondents answered wrongly? Turn the ratings into ordered factors, then say how many respondents may be wrong, here 10 of the 600.
+
+```r
+answers <- lapply(survey, factor, levels = 1:7, ordered = TRUE)
+check <- aw_ordinal_items(answers$QUAL1, answers$QUAL2, errors = 10)
+check$diagnosis
+#> [1] "above"
+check$certified_errors
+#> [1] 13
+```
+
+**Check:** `"above"` means the two ratings go together even if any 10 respondents answered wrongly. `certified_errors` tells you how far this goes: 13 respondents.
+
+Leave missing answers as `NA`. The check counts them as answers that could have been anything, instead of dropping them.
+
+`"inconclusive"` means the answers cannot settle the question. This is common, because the check assumes nothing about how the ratings are distributed and so needs a strong relation or a large sample. In the example, `SAT1` and `LOY1` (correlation 0.52) are inconclusive even with `errors = 0`.
+
+## 3. Scales that are not very reliable
+
+Is the correlation between two scores still above the smallest value that matters, when the scales are imperfect and any one question is left out?
+
+```r
+blocks <- list(
+  Satisfaction = c("SAT1", "SAT2", "SAT3"),
+  Loyalty      = c("LOY1", "LOY2", "LOY3"))
+scores <- aw_measurement_robustness(
+  survey, blocks,
+  reliability = 0.7,     # lowest reliability you can defend
+  error_cor = 0.2,       # largest correlation of the two scores' errors
+  target = 0.3,          # smallest correlation that matters
+  method = "bounded",
+  bounds = c(1, 7))      # the two ends of your rating scale
+scores$frontier[, c("budget", "supported", "margin", "first_failure")]
+#>   budget supported    margin first_failure
+#> 1      0      TRUE 0.1358944     0.7529814
+#> 2      1      TRUE 0.1178982     0.6929941
+```
+
+**Check:** `supported` is `TRUE` in both rows. Row 1 uses all questions. Row 2 leaves out any one question, whichever hurts most.
+
+`first_failure` shows how much room is left. The conclusion would stop holding if the errors of the two scores were correlated at 0.69 or more, far above the 0.2 that was allowed.
+
+## 4. A question that measures something else
+
+This check needs no reliability value. It gives a lower bound for the correlation between the two constructs themselves, first trusting every question, then allowing any one of the six to be wrong.
+
+```r
+items <- aw_latent_robustness(survey, blocks, max_invalid = 1,
+                              method = "bounded", bounds = c(1, 7))
+items$frontier[, c("budget", "lower", "supported")]
+#>   budget     lower supported
+#> 1      0 0.2817376      TRUE
+#> 2      1 0.2640888      TRUE
+```
+
+**Check:** both lower bounds are above zero. Whichever question is wrong, satisfaction and loyalty still go together (95% confidence).
+
+To see why this matters, replace `LOY3` with a question that in truth measures satisfaction:
+
+```r
+wrong <- survey
+set.seed(7)
+wrong$LOY3 <- rate(satisfaction)
+aw_latent_robustness(wrong, blocks, max_invalid = 1, method = "bounded",
+                     bounds = c(1, 7))$frontier[, c("budget", "lower", "supported")]
+#>   budget     lower supported
+#> 1      0 0.4181580      TRUE
+#> 2      1 0.2640888      TRUE
+```
+
+If you trust every question, the bound rises to 0.42: the wrong question makes the relation look stronger than it is. If you allow one wrong question, the bound is 0.26 again, exactly as in the clean data.
+
+The full print also names the question whose exclusion gives the lowest bound. That tells you where the result is weakest. It does not prove that this question is wrong.
+
+## 5. The indirect effect
+
+Does the effect of `X` on `Y` through the mediator `M` keep its sign if any one of the nine questions is wrong? The three blocks must be named `X`, `M` and `Y`.
+
+```r
+paths <- aw_path_robustness(survey, list(
+  X = c("QUAL1", "QUAL2", "QUAL3"),
+  M = c("SAT1", "SAT2", "SAT3"),
+  Y = c("LOY1", "LOY2", "LOY3")), max_invalid = 1, method = "gaussian")
+subset(paths$intervals, effect == "indirect", c(budget, lower, upper, sign))
+#>   budget      lower    upper     sign
+#> 4      0 0.13845582 1.605005 positive
+#> 9      1 0.03587358 1.803138 positive
+```
+
+**Check:** `sign` is `positive` in both rows: quality still goes with loyalty through satisfaction.
+
+Read the sign, not the size. The intervals are wide because they cover every way in which a question could be wrong. `paths` on its own prints all five effects; in the example the direct effect is `unresolved`.
+
+**Which method?** `"bounded"` only assumes that the answers lie between the two ends of the scale, so it suits ratings. It is strict, and with 600 respondents it cannot settle an indirect effect. `"gaussian"` is sharper but assumes normally distributed answers, which ratings are only roughly. Choose before you look, and say which one you used.
+
+## 6. Report it
+
+One or two sentences in the robustness section or the appendix are enough:
+
+> We checked whether the conclusion depends on a single question. Allowing any one of the six indicators to be invalid, the lower 95% confidence bound for the correlation between satisfaction and loyalty was 0.26 (bounded method; function `aw_latent_robustness()`, arwad 0.2.0.9000).
+
+Give the limits you chose, the method and the version from `packageVersion("arwad")`.
+
+## Limits
+
+- **Association only.** None of these checks shows that one thing causes another
+- **Each check covers only what you allowed.** Errors shared by all questions, for example because the same person answered everything in one sitting, are covered only as far as `error_cor` allows them
+- **Steps 4 and 5 need a clean measurement idea.** Each question should measure only its own construct, and each construct needs three questions for one wrong question, four for two
+- **Independent respondents.** Patients of the same clinic or members of the same family are not independent
+- **Failing a check is not evidence against you.** It means these data cannot rule the problem out
+
+## If you see an error
+
+| Message | What to do |
+|---|---|
+| `could not find function "aw_ordinal_items"` | You have release 0.2.0. Install the development version (step 1 of [Get started](get-started.html)) |
+| `Use ordered factors with ordinary NA and unique, nonmissing levels.` | Run the line `answers <- lapply(...)` in step 2 first and use its columns |
+| `Use finite numeric items on a common set of rows. No automatic imputation.` | Some answers are missing. Keep the complete rows with `survey <- survey[complete.cases(survey), ]` and report how many you left out |
+| `bounds must be increasing finite scale endpoints covering every item.` | Give the ends of your scale, for example `bounds = c(1, 5)` |
+| `max_invalid must be a whole number leaving at least two items per block.` | A construct has too few questions for the number you allowed to be wrong |
+| `Name the three blocks X, M and Y.` | Use exactly these three names in step 5 |
+
+## Next
+
+- The help pages give every argument and the exact assumptions: [`aw_ordinal_items()`](../reference/aw_ordinal_items.html), [`aw_measurement_robustness()`](../reference/aw_measurement_robustness.html), [`aw_latent_robustness()`](../reference/aw_latent_robustness.html), [`aw_path_robustness()`](../reference/aw_path_robustness.html)
+- For the usual robustness checks of a PLS-SEM study (unobserved heterogeneity, CTA-PLS, endogeneity), see [What Arwad covers](../index.html#what-arwad-covers)

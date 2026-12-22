@@ -208,10 +208,12 @@ Cite Arwad with the version you used: Al Agha, B. (2026). *Arwad: R, compiled* [
 The development version on GitHub adds the further analyses of a PLS-SEM study, each checked against its reference package (see [What Arwad covers](../index.html#what-arwad-covers)). Their help pages have examples:
 
 - Group comparison: measurement invariance with `aw_test_micom()`, then `aw_test_mga_perm()` or `aw_estimate_pls_mga()`
-- Unobserved heterogeneity: `aw_assess_fimix()` and `aw_assess_fimix_compare()`
+- Unobserved heterogeneity: `aw_assess_fimix()` and `aw_assess_fimix_compare()`, then `aw_assess_pos()` and `aw_assess_pos_compare()`
 - The measurement model's mode: `aw_assess_cta()`
 - Endogeneity: `aw_assess_copula()`
 - Importance and necessity: `aw_assess_ipma()`, `aw_assess_nca()` and `aw_assess_cipma()`
+
+Would the conclusion still stand if some answers were wrong or one question measured something else? [Four checks for survey studies](conclusion-checks.html) answer that from the same data.
 
 ## If something goes wrong
 

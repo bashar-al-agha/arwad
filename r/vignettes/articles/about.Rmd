@@ -134,7 +134,7 @@ Formative (Mode B) constructs run natively too: for the Primer's extended corpor
 
 PLSpredict, the cross-validated prediction the Primer requires, runs on the same engine: `aw_predict_pls()` draws the folds `seminr::predict_pls()` draws, from the same random-number stream, and returns its result bit for bit (all 79 models of composites in the tests, on Linux, macOS and Windows). With 10 folds and 10 repetitions on the Primer's extended corporate reputation model it took 0.48 s against 5.87 s for `seminr` (its fastest run), 12.2 times faster; leave-one-out cross-validation took 1.83 s against 12.78 s, 7.0 times faster (three rounds each, 24 November 2026). CVPAT, the cross-validated predictive ability test the Primer applies first, runs on it too: `aw_assess_cvpat()` returns the tables of `seminrExtras::assess_cvpat()` bit for bit, t-values and p-values included, and with 2,000 bootstrap resamples took 1.18 s against 10.02 s, 8.5 times faster. Two-thirds of that time is the bootstrap, whose 13.8 million random draws must follow R's stream one by one to give the same p-values. `aw_q2_predict()` gives Q²predict. Models with reflective constructs, which `seminr` 2.6.0 predicts with a different method, go to `seminr` and `seminrExtras`.
 
-The analyses added in the development version (MICOM, multigroup analysis, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA) are checked for agreement in every test run, but have not been benchmarked yet, so no speed is claimed for them here.
+The analyses added in the development version (MICOM, multigroup analysis, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA) are checked for agreement in every test run, but have not been benchmarked yet, so no speed is claimed for them here.
 
 ### Phase 0: OLS and case bootstrap, R against hand-written Goose
 
@@ -180,7 +180,7 @@ Source: [docs/ROADMAP.md](https://github.com/bashar-al-agha/arwad/blob/main/docs
 |---|---|---|
 | OLS, WLS, GLM (IRLS) | `stats::lm`, `stats::glm` | OLS and GLM done; WLS next |
 | PLS-SEM path algorithm with 10,000-replicate bootstrap and bias-corrected percentile intervals | `seminr` | Done |
-| PLS-SEM analyses that re-estimate the model many times: PLSpredict and CVPAT, MICOM and multigroup analysis, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA | `seminr`, `seminrExtras`, `cSEM` | Done in the development version |
+| PLS-SEM analyses that re-estimate the model many times: PLSpredict and CVPAT, MICOM and multigroup analysis, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA | `seminr`, `seminrExtras`, `cSEM` | Done in the development version |
 | DEA (CCR and BCC; input and output orientation) | `Benchmarking` | Planned |
 | Panel fixed and random effects; Hausman test | `plm` | Planned |
 | ARIMA likelihood; GARCH(1,1) family | `stats::arima`, `rugarch` | Planned |
@@ -190,7 +190,7 @@ Each engine is validated against its reference package on at least 50 datasets.
 
 ### Where the engines will be used
 
-Phase 3 adds a WebAssembly build of the static tier and a browser demo: load a CSV file and run a 5,000-replicate bootstrap locally. [PalmyraDoor](https://palmyradoor.tech/en/), a research portal, is being built to put these engines behind a point-and-click interface for researchers who do not write code. Nothing there runs yet; it opens when the engines pass their equivalence tests.
+Phase 3 adds a WebAssembly build of the static tier and a browser demo: load a CSV file and run a 5,000-replicate bootstrap locally. A point-and-click interface for researchers who do not write code is planned for this website, arwad.dev. Nothing runs here yet; it opens when the engines pass their equivalence tests.
 
 ## CRAN census
 
@@ -239,6 +239,7 @@ Reproduce with `Rscript scripts/cran_census.R` from the repository.
 
 ## Milestones
 
+- **22 Dec 2026. [Does the conclusion hold? Four checks for survey studies](conclusion-checks.html).** A guide to the experimental checks: which one fits which worry, what to type, what you should see and how to report it. On the same day PLS-POS joined the development version, bit for bit with `seminrExtras` ([ADR-0015](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0015-pls-pos.md)).
 - **21 Dec 2026. The rest of a PLS-SEM study, in the development version.** MICOM, the permutation test and PLS-MGA for group comparisons, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA, each checked against its reference package ([what Arwad covers](../index.html#what-arwad-covers)), and experimental checks of how far a conclusion survives measurement problems.
 - **24 Nov 2026. [Arwad 0.2.0 is archived on Zenodo, with CVPAT 8.5 times faster than `seminrExtras`](https://doi.org/10.5281/zenodo.24496190).** The second citable release adds the PLS-SEM analyses the Primer asks for, each with the result of `seminr` or `seminrExtras`, bit for bit: consistent PLS, BCa intervals, moderation, PLSpredict, and CVPAT and Q²predict. PLSpredict, measured again on the same day, took 0.48 s against 5.87 s for `seminr`, 12.2 times faster (11.5 times on 3 November). [Release notes](https://github.com/bashar-al-agha/arwad/releases/tag/v0.2.0).
 - **3 Nov 2026. [PLSpredict, compiled: 11.5 times faster than `seminr`, the same result](pls-sem.html#predictive-power-plspredict).** It draws the folds `seminr::predict_pls()` draws and returns its result bit for bit, on Linux, macOS and Windows. From this version on Arwad is licensed under the Apache License 2.0, which adds a patent licence from every contributor and keeps the project's name its own; v0.1.0 and earlier versions stay under the MIT licence.
