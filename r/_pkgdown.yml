@@ -3,6 +3,15 @@
 # pkgdown::build_site(); the output folder r/docs/ is not committed.
 url: https://arwad.dev
 
+# The package is in the folder r/ of the repository; without this the pages'
+# "Source" links lead nowhere.
+repo:
+  url:
+    home: https://github.com/bashar-al-agha/arwad/
+    source: https://github.com/bashar-al-agha/arwad/blob/main/r/
+    issue: https://github.com/bashar-al-agha/arwad/issues/
+    user: https://github.com/
+
 template:
   bootstrap: 5
   light-switch: true
@@ -23,8 +32,8 @@ home:
   title: "Arwad: R, compiled"
   description: >
     Arwad keeps R's syntax and its packages and compiles numerical work to native
-    code. Its PLS-SEM engines return the results of seminr, seminrExtras and cSEM
-    bit for bit, in a fraction of the time.
+    code. Regression, PLS-SEM and efficiency analysis (DEA) give the results of the
+    R packages researchers already use, in a fraction of the time.
   sidebar:
     structure: [links, license, citation, authors, dev]
   links:
