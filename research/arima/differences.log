@@ -1,0 +1,34 @@
+Share of series that get a difference in percent, and the mean absolute error of the forecasts 1 to 10 ahead relative to
+always taking the right number; 600 series per line. KPSS a: lags 4(n/100)^(1/4); KPSS b: lags 3 sqrt(n)/13, as auto.arima()
+
+  n  process           a difference          error
+                       KPSS a  KPSS b  likelihood   KPSS a  KPSS b  likelihood
+ 40  AR 0.5               10      20          11    1.018   1.032       1.023
+ 40  AR 0.8               28      48          44    1.039   1.048       1.060
+ 40  AR 0.9               43      63          70    1.033   1.037       1.045
+ 40  AR 0.95              50      74          80    1.011   1.014       1.016
+ 40  ARMA 0.9, -0.5       33      50          57    1.010   1.018       1.021
+ 40  random walk          65      82          88    1.012   1.010       1.017
+ 40  sums of MA -0.4      62      78          81    1.037   1.015       1.022
+ 40  sums of MA -0.8      39      45          47    1.012   1.013       1.013
+ 40  sums of AR 0.5       70      88          91    1.004   1.002       1.004
+100  AR 0.5                8      13           6    1.007   1.009       1.006
+100  AR 0.8               23      36           8    1.018   1.031       1.017
+100  AR 0.9               42      62          27    1.030   1.052       1.040
+100  AR 0.95              64      81          59    1.010   1.011       1.008
+100  ARMA 0.9, -0.5       41      59          45    1.019   1.025       1.023
+100  random walk          83      94          89    1.012   1.005       1.011
+100  sums of MA -0.4      81      91          89    1.012   1.012       1.013
+100  sums of MA -0.8      71      78          86    1.006   1.007       1.005
+100  sums of AR 0.5       82      93          86    1.010   1.002       1.009
+200  AR 0.5               12      14           5    1.008   1.008       1.005
+200  AR 0.8               24      31           5    1.010   1.010       1.007
+200  AR 0.9               53      61           8    1.037   1.038       1.007
+200  AR 0.95              76      82          26    1.027   1.027       1.014
+200  ARMA 0.9, -0.5       46      54          12    1.022   1.028       1.008
+200  random walk          94      95          87    0.999   1.000       1.004
+200  sums of MA -0.4      95      96          87    1.001   1.002       1.002
+200  sums of MA -0.8      92      94          90    1.003   1.002       1.003
+200  sums of AR 0.5       94      97          87    1.006   1.008       1.013
+
+mean over the lines                                              1.015   1.017       1.015

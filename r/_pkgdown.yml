@@ -32,8 +32,9 @@ home:
   title: "Arwad: R, compiled"
   description: >
     Arwad keeps R's syntax and its packages and compiles numerical work to native
-    code. Regression, panel models, PLS-SEM and efficiency analysis (DEA) give the
-    results of the R packages researchers already use, in a fraction of the time.
+    code. Regression, panel models, time series, PLS-SEM and efficiency analysis
+    (DEA) give the results of the R packages researchers already use, in a fraction
+    of the time.
   sidebar:
     structure: [links, license, citation, authors, dev]
   links:
@@ -67,6 +68,8 @@ navbar:
         href: articles/dea.html
       - text: Panel data, fixed or random effects, step by step
         href: articles/panel.html
+      - text: "Time series: did the change work, and what comes next?"
+        href: articles/time-series.html
       - text: Does the conclusion hold? Four checks for survey studies
         href: articles/conclusion-checks.html
       - text: About Arwad, results and roadmap
@@ -118,6 +121,7 @@ articles:
   - articles/pls-sem
   - articles/dea
   - articles/panel
+  - articles/time-series
   - articles/conclusion-checks
   - articles/progress
   - articles/about
@@ -202,6 +206,19 @@ reference:
   - aw_boot_panel
   - aw_panel_wild
   - aw_panel_robustness
+- title: Time series
+  desc: >
+    Did a change work? Interrupted time series with tests that hold in short series.
+    What comes next? ARIMA models at the maximum of the exact likelihood, the choice
+    of the model, forecasts, and a check of whether they are any good.
+    [Step by step guide](../articles/time-series.html). Development version: not in
+    release 0.2.0.
+  contents:
+  - aw_its
+  - aw_arima
+  - aw_arima_select
+  - predict.aw_arima
+  - aw_forecast_check
 - title: Conclusion checks (experimental)
   desc: >
     How far a research conclusion survives measurement problems: item omissions,

@@ -1,0 +1,284 @@
+---
+title: "Time series with Arwad: did the change work, and what comes next?"
+description: >
+  A new rule, a price reform, a campaign: did the numbers change because of it?
+  And what will they be next year? What to type, what you should see, how sure the
+  answer is and what to write in the paper.
+---
+
+A hospital introduces a new hygiene rule, and a year later there are fewer infections. Was it the rule? Or would the numbers have fallen anyway? One series of monthly values and the date of the change can answer this, if the analysis respects that neighbouring months are alike. This guide goes from the numbers to the effect, the checks of the conclusion, a forecast and the text for the paper. About twenty minutes.
+
+## Before you start
+
+- The development version of Arwad **with Goose**, steps 1 and 2 of [Get started](get-started.html). Without Goose the same results take many minutes instead of seconds. The first call builds native code, which takes about 20 seconds, once per computer
+- Your data: one value per month, quarter or year, without gaps in the dates. A missing value is `NA`
+
+## 1. Decide before you look
+
+Write these choices in the study's design file **before** you see a result.
+
+| Decision | What to write | Why |
+|---|---|---|
+| The date of the change | The first month in which it could work | A date chosen after a look at the figure finds an effect in any series |
+| A transition | Months in which the change was only half in place | Set them to `NA` |
+| What the change does | A new level and a new trend (the default), or only a new level, `slope = FALSE` | With fewer than about eight values after the change, only the level |
+| Other influences | Things that also move the series: prices, the number of patients, another hospital without the rule | They go into `xreg` |
+
+## 2. Load the package and the example
+
+The example is made up: infections per 1,000 patient days in one hospital over six years. The new rule starts in January 2017.
+
+```r
+library(arwad)
+set.seed(2026)
+month <- 1:72
+noise <- as.numeric(arima.sim(list(ar = 0.6), 72, sd = 0.4))
+rate <- 10 + 0.02 * month + 1.2 * cos(2 * pi * month / 12) - 3 * (month >= 49) + noise
+infections <- ts(round(rate, 1), start = c(2013, 1), frequency = 12)
+window(infections, start = c(2016, 1))
+#>       Jan  Feb  Mar  Apr  May  Jun  Jul  Aug  Sep  Oct  Nov  Dec
+#> 2016 12.2 11.1 10.6  9.7  9.7  9.3  9.5  9.6 10.1 11.1 11.3 11.7
+#> 2017  8.8  8.4  7.8  6.6  6.4  5.8  6.9  7.0  7.9  8.8  9.3 10.0
+#> 2018  9.3  9.0  8.0  8.4  7.9  7.4  7.8  7.6  8.9  8.8  8.7  9.2
+```
+
+In this made-up world the rule prevents **3 infections** per 1,000 patient days. Whether the analysis finds that is the test. `ts()` tells R that these are monthly values from January 2013 on.
+
+For your own study, save the table as a CSV file, load it with `d <- read.csv("infections.csv")` and make the series with `infections <- ts(d$rate, start = c(2013, 1), frequency = 12)`.
+
+## 3. The mistake to avoid
+
+The usual way is a regression with a term for "after the change". It assumes that each month is new information. But a bad month is often followed by another one. How often does the regression report a change when there is none? Here are 1,000 series without any change:
+
+```r
+after <- as.numeric(month >= 49)
+since <- pmax(month - 49, 0)
+p <- replicate(1000, {
+  y <- arima.sim(list(ar = 0.6), 72)
+  summary(lm(y ~ month + after + since))$coefficients["after", 4]
+})
+mean(p < 0.05)
+#> [1] 0.312
+```
+
+It should be 0.05. The regression finds a "significant" change several times as often. The usual repairs help too little in short series: in our [simulations](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md) with 48 values and strong autocorrelation, Newey-West standard errors and `arima()` are also wrong far more often than they say.
+
+## 4. Did the rule work?
+
+`aw_its()` estimates how alike neighbouring months are, and takes the p-values from simulated series without a change:
+
+```r
+set.seed(1)
+fit <- aw_its(infections, start = c(2017, 1))
+fit
+#> Interrupted time series: infections, 72 values, change at January 2017
+#> Errors AR(1) (ar1 0.73), season by 6 harmonics, 1,999 simulated series
+#>
+#>                          Change   2.5% 97.5%      p
+#> Level                     -2.79  -3.75 -1.84 <0.001
+#> Slope per period          0.006 -0.077 0.088   0.87
+#> Average effect            -2.73  -3.86 -1.60 0.0015
+#> Effect at the last value  -2.67  -4.59 -0.74  0.012
+#>
+#> Any change of level or slope: p < 0.001
+#>
+#> Average effect with other models of the errors
+#>                  Change     p p, any change AICc above best
+#> independent       -2.76                              30.9 *
+#> AR(2)             -2.86 0.015          0.01           0.1
+#> MA(1)             -2.73                              11.7 *
+#> ARMA(1,1)         -2.88 0.037         0.012           0.0
+#> AR(1)(1,0,0)[12]  -2.73 0.001         0.001           2.2
+#> * fits worse and does not count for the conclusion
+#> Without one value: -2.86 to -2.66, p 0.0015 to 0.0025, any change p <0.001 to 0.002
+#>
+#> When did it change? Supported by the series (95%): January 2017
+#> Is the earlier course a line? p = 0.064 against another course
+#> Autocorrelation left in the residuals: p = 0.51
+#>
+#> The series changed: from January 2017 on, the values were on average 2.73 lower than if
+#> the earlier course had gone on (95% confidence interval -3.86 to -1.60, p = 0.0015). The
+#> conclusion is the same with the 3 other error models that fit about as well and without
+#> any single value. The series itself places the change at the same time.
+```
+
+How to read it:
+
+- **Level**: the jump in the first month. **Slope per period**: how much steeper or flatter the series is afterwards, per month
+- **Average effect**: the difference between what happened and what the earlier course would have brought, averaged over all months after the change. This is the number for the paper
+- **Any change**: one test for level and slope together
+- The last paragraph says it in words
+
+✅ The average effect is close to the true −3, and its interval contains it.
+
+```r
+plot(fit, ylab = "Infections per 1,000 patient days")
+```
+
+![Monthly infections as grey points, the fitted course as a line, and from January 2017 on the expected course without the rule as a dashed line with its interval in grey. The points after the change lie below the interval.](its-course.png){.arwad-plot}\
+
+The dashed line is the earlier course drawn further, with its 95% interval in grey: what to expect without the rule.
+
+## 5. Does the conclusion hold?
+
+The second table and the line below it repeat the analysis with choices that others might have made: other models of the autocorrelation, and the series without each single month. Only the models that fit about as well as the best one count. The verdict then says one of three things: the conclusion is the same; the estimate stays, but the evidence is not strong; or the conclusion depends on the choice. The last lines answer three more questions:
+
+- **When did it change?** The months at which the series itself places the change. If the date of the rule is not among them, something else may be the cause
+- **Is the earlier course a line?** The whole comparison rests on it. A small p-value means that the series had already changed its course before, and that drawing it further is a doubtful yardstick
+- **Autocorrelation left in the residuals**: a small p-value means that the model of the errors is too simple
+
+✅ Here the conclusion is the same with every choice.
+
+No calculation can rule out that something else happened in the same month. The best protection is a second series that the change cannot have touched, such as a hospital without the rule: put it into `xreg`.
+
+## 6. A real case: the seat-belt law
+
+In Great Britain, seat belts became compulsory in February 1983. R has the monthly numbers of drivers killed or seriously injured from 1969 to 1984. With `log = TRUE` the effects are changes in percent:
+
+```r
+set.seed(1)
+belts <- aw_its(Seatbelts[, "drivers"], start = c(1983, 2), log = TRUE)
+cat(strwrap(belts$verdict, 76), sep = "\n")
+#> The series changed: from February 1983 on, the values were on average 15.1%
+#> lower than if the earlier course had gone on (95% confidence interval
+#> -21.7% to -8.0%, p < 0.001). The conclusion is the same with the 2 other
+#> error models that fit about as well and without any single value. The
+#> series itself places the change at January 1983 to February 1983. The
+#> earlier course is not a line (p = 0.002); it changes most around November
+#> 1973. So its continuation is a doubtful yardstick: look for the reason, and
+#> put it into `xreg`. Errors ARMA(1,1) fit clearly better: use `order = c(1,
+#> 0, 1)`.
+```
+
+The effect is large and does not depend on the choices. But the output also warns: the course before the law was not a line. It changed most around November 1973, when the oil crisis began. So the price of petrol and the kilometres driven belong into the model:
+
+```r
+set.seed(1)
+belts <- aw_its(Seatbelts[, "drivers"], start = c(1983, 2), log = TRUE,
+                xreg = log(Seatbelts[, c("PetrolPrice", "kms")]))
+effect <- belts$effects["average", ]
+round(100 * (exp(c(effect$estimate, effect$lower, effect$upper)) - 1), 1)
+#> [1] -13.9 -19.1  -8.3
+effect$p.value
+#> [1] 5e-04
+belts$stable$p.value
+#> [1] 0.002
+```
+
+These are the average effect in percent with its 95% interval, its p-value, and the p-value for the question whether the earlier course is a line. The conclusion stays. An honest report also says that the earlier course is still not quite a line.
+
+## 7. What comes next? A forecast
+
+`ldeaths` has the deaths from bronchitis, emphysema and asthma in the United Kingdom for each month from 1974 to 1979. `aw_arima_select()` compares all ARIMA models up to a given size and returns the best one:
+
+```r
+model <- aw_arima_select(log(ldeaths))
+model
+#> ARIMA(2,0,0)(1,1,1)[12] with drift of log(ldeaths), 60 values after the differences
+#> Exact maximum likelihood
+#>
+#>        Estimate Std. Error      2.5%     97.5%
+#> ar1       0.353      0.142     0.074     0.632
+#> ar2      -0.338      0.137    -0.608    -0.069
+#> sar1     -0.289      0.193    -0.667     0.089
+#> sma1     -0.855      0.647    -2.123     0.413
+#> drift -0.002688   0.000419 -0.003510 -0.001867
+#>
+#> sigma^2 0.00708, log-likelihood 53.33, AIC -94.7, AICc -93.1, BIC -82.1
+#>
+#> Chosen from 192 models by AICc; the best five:
+#>  model                     worse.by
+#>  (2,0,0)(1,1,1) with drift 0.00
+#>  (2,0,0)(0,1,2) with drift 0.03
+#>  (0,0,1)(2,1,0) with drift 0.39
+#>  (2,0,0)(2,1,0) with drift 0.80
+#>  (0,0,2)(0,1,2) with drift 1.03
+#>
+#> Further differences: 0. The AICc of small models is 3.5 larger with 1.
+```
+
+- `ARIMA(2,0,0)(1,1,1)[12]` is the usual name of such a model: the numbers of autoregressive terms, differences and moving-average terms, then the same three for the season of twelve months
+- **worse by** shows how close the next best models are. Less than 2 is close: the series does not single out one model
+- The last lines say how clearly the series chose the number of differences
+
+```r
+next_year <- predict(model, 12)
+deaths <- exp(cbind(forecast = next_year$pred, lower = next_year$lower, upper = next_year$upper))
+round(deaths[c(1, 7), ])
+#>      forecast lower upper
+#> [1,]     2378  1998  2831
+#> [2,]     1378  1139  1668
+```
+
+These are January and July 1980: the forecast and its 95% interval, turned back into numbers of deaths by `exp()`.
+
+## 8. Is the forecast any good?
+
+A model that describes the past well can still forecast badly. `aw_forecast_check()` stands at each month of the second half of the series, estimates the model from the months before, forecasts the next twelve, and compares with what came. The yardstick is the simplest rule: the same as last year.
+
+```r
+aw_forecast_check(model)
+#> Forecasts of log(ldeaths) by ARIMA(2,0,0)(1,1,1)[12] with drift
+#> 25 times 1 to 12 periods ahead, the first after 36 of 72 values, each from a new estimate
+#>
+#> Mean absolute errors
+#>  ahead   model last value last season in the interval
+#>      1 0.09247    0.14424     0.11456             92%
+#>      2 0.10621    0.25166     0.11771             88%
+#>      3 0.09065    0.33015     0.09819             88%
+#>      4 0.08831    0.40248     0.09008             92%
+#>      5 0.07859    0.46228     0.08626             96%
+#>      6 0.07544    0.48168     0.08690             96%
+#>      7 0.07901    0.46325     0.08806             96%
+#>      8 0.08217    0.42203     0.08817             96%
+#>      9 0.07566    0.34678     0.08705             96%
+#>     10 0.07660    0.25859     0.08879            100%
+#>     11 0.07964    0.14980     0.09252            100%
+#>     12 0.08475    0.09484     0.09484             96%
+#>
+#> It is not shown that the model forecasts better than repeating the value of a year
+#> before: its errors are 11% smaller, which chance can explain (p = 0.25).
+#> The 95% intervals contained 95% of the values.
+```
+
+✅ The first sentence says whether the model is worth more than the simple rule. The second says how often the values fell into the 95% intervals. Clearly less than 95% means that the intervals promise too much, and the paper should say so. Here the intervals keep their promise, but the simple rule is almost as good as the model.
+
+## 9. What to report
+
+| Item | From |
+|---|---|
+| The design: number of values before and after, the date of the change and why | Step 1 |
+| The model: change of level and slope, season, first-order autoregressive errors, restricted maximum likelihood | Step 4 |
+| The test: parametric bootstrap of the t statistic, 1,999 simulated series | Step 4 |
+| The average effect with its 95% interval and p-value; level and slope | Step 4 |
+| The figure | Step 4 |
+| The checks: which choices, and whether the conclusion changes | Step 5 |
+
+Text for the paper, with your own numbers:
+
+> We evaluated the rule with an interrupted time-series analysis of 72 monthly values (48 before and 24 after January 2017). The model has a linear trend, a change of level and of slope, six pairs of harmonic terms for the season and first-order autoregressive errors, and was estimated by restricted maximum likelihood. P-values and confidence intervals come from a parametric bootstrap of the t statistic with 1,999 simulated series (Arwad). After the change, the rate was on average 2.73 infections per 1,000 patient days lower than expected from the earlier course (95% CI 1.60 to 3.86, p = 0.0015). The conclusion was the same with the other error models that fitted about as well (AR(2), ARMA(1,1), and AR(1) with a seasonal term) and without any single month. The 95% confidence set for the date of the change contained January 2017 only.
+
+## If something looks wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| "There are 2 values … after it" | Too short after the change | Wait, or use months instead of years; `slope = FALSE` needs fewer |
+| "The model has … parameters for … values" | The season takes too many terms | Set `harmonics = 1` or `2` |
+| "`start` lies between two periods" | The date does not fit the series | For months write `c(2017, 1)`, not `2017.1` |
+| "The average effect of the whole time after it is uncertain" | The series changed, but a short earlier course is drawn over a long time | Report the level at the change; collect more values before it |
+| "The evidence is not strong" | The estimate stays, but with another reasonable model chance can explain it | Report both; more values before the change help most |
+| "Errors ARMA(1,1) fit clearly better" | Another model of the autocorrelation suits the series better | Repeat the analysis with the `order` it names, and report both |
+| "The series itself places the change at another time" | The numbers changed, but not when the rule came | Check the date, and look for what else happened |
+| "The earlier course is not a line" | Something else changed the series before | Find it and put it into `xreg`, or start the series later |
+| The first call takes long | Native code is being built, once per computer | Wait about 20 seconds; without Goose everything is slow, see [Get started](get-started.html) |
+
+## How the results were checked
+
+The likelihood equals that of the multivariate normal distribution with the full covariance matrix, written out independently, within 1e-9. The estimates of `aw_its()` are those of `nlme::gls()`; those of `aw_arima()` are those of `arima()` wherever `arima()` is right, and the [comparison](https://github.com/bashar-al-agha/arwad/blob/main/research/arima/README.md) lists the series that ship with R for which it is not. The design records have the simulations: [ARIMA](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0020-arima.md) and [interrupted time series](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md). Every number on this page is printed by the code above it, and a script in the repository checks that.
+
+## References
+
+- Hyndman, R. J., & Athanasopoulos, G. (2021). *Forecasting: Principles and practice* (3rd ed.). OTexts. https://otexts.com/fpp3/
+- Lopez Bernal, J., Cummins, S., & Gasparrini, A. (2017). Interrupted time series regression for the evaluation of public health interventions: A tutorial. *International Journal of Epidemiology*, 46(1), 348-355. https://doi.org/10.1093/ije/dyw098
+- McKnight, S. D., McKean, J. W., & Huitema, B. E. (2000). A double bootstrap method to analyze linear models with autoregressive error terms. *Psychological Methods*, 5(1), 87-101. https://doi.org/10.1037/1082-989X.5.1.87
+- Turner, S. L., Forbes, A. B., Karahalios, A., Taljaard, M., & McKenzie, J. E. (2021). Evaluation of statistical methods used in the analysis of interrupted time series studies: A simulation study. *BMC Medical Research Methodology*, 21, 181. https://doi.org/10.1186/s12874-021-01364-0

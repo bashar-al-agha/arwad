@@ -30,6 +30,7 @@ Suggests:
     cSEM,
     datasets,
     lpSolve,
+    nlme,
     nortest,
     plm,
     seminr,

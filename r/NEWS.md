@@ -1,5 +1,37 @@
 # arwad 0.2.0.9000
 
+* New `aw_its()`: did a law, a price or a treatment change the course of a series?
+  Interrupted time series (segmented regression) with autoregressive errors,
+  restricted maximum likelihood, and p-values and confidence intervals from
+  simulated series. Series of 24 to 100 values without any change show how often a
+  method finds one at the 5% level: least squares in up to half of the cases,
+  Newey-West standard errors and `arima()` far too often as well, `aw_its()` in 4%
+  to 8% when its model of the autocorrelation is right. The checks test that: they
+  repeat the analysis with the other error models that fit and without each single
+  value, ask whether the series itself places the change at this date and whether
+  the earlier course was a line, and the verdict states the conclusion in words.
+  `plot()` draws the course with and without the change (ADR-0021).
+
+* New `aw_arima()`: ARIMA models with seasons, regressors and missing values at the
+  maximum of the exact likelihood, with a compiled search from many starting points.
+  Where `stats::arima()` is right the two agree. In 245 models of 27 series that ship
+  with R, `arima()` stopped with an error for 8, reported a likelihood that is not
+  that of its coefficients for 16, and stopped below the maximum for 47
+  (`research/arima/`). `predict()` includes the uncertainty of the mean and of the
+  regression coefficients (ADR-0020).
+
+* New `aw_arima_select()`: the best ARIMA model by the AICc among all orders up to
+  the limits, each estimated. It also decides by the likelihood whether to model the
+  values or their changes, instead of a unit-root test beforehand, and says when the
+  series hardly tells.
+
+* New `aw_forecast_check()`: is a forecast better than repeating the last value, or
+  last year's? It forecasts again from every point of the later part of the series,
+  each time estimated from the values before, and reports the errors, a test of the
+  difference, and how often the intervals held.
+
+* `nlme` joins Suggests, for the agreement tests.
+
 * New `aw_panel()`, `aw_panel_vcov()`, `aw_hausman()`, `aw_panel_tests()` and
   `aw_boot_panel()`: panel models with fixed effects (units, periods or both),
   random effects (Swamy & Arora, 1972), the between model and pooled least

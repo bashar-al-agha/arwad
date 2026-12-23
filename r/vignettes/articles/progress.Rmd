@@ -7,7 +7,7 @@ description: >
 
 *Updated 23 December 2026.*
 
-Arwad began on 24 October 2026. Two months later it is a compiler for R with ready-made engines for regression, panel data, PLS-SEM and efficiency analysis, checked against the R packages that researchers already use.
+Arwad began on 24 October 2026. Two months later it is a compiler for R with ready-made engines for regression, panel data, time series, PLS-SEM and efficiency analysis, checked against the R packages that researchers already use.
 
 ## Where Arwad stands
 
@@ -17,6 +17,7 @@ Arwad began on 24 October 2026. Two months later it is a compiler for R with rea
 | Regression | Bootstrap of linear models, also weighted; logistic, Poisson and Gaussian models and their bootstrap |
 | PLS-SEM | 15 analyses: the bootstrap, BC and BCa intervals, PLSpredict, Q²predict, CVPAT, MICOM, the permutation test, PLS-MGA, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA. Checked on up to 159 models |
 | Panel data | Fixed and random effects, clustered standard errors, the Hausman test and its companions, the bootstrap over units, p-values for studies with few units, and a check of the conclusion over all defensible models |
+| Time series | Interrupted time series (did a change work?), ARIMA models at the maximum of the exact likelihood, the choice of the model, forecasts, and a check of the forecasts |
 | Efficiency | Data envelopment analysis with four returns to scale and two directions, and its bootstrap |
 | Conclusion checks | Four experimental checks of whether a survey's conclusion survives wrong answers or weak scales |
 | Your own code | `aw_compile()` turns R functions into native code; 206 test functions, every one with R's results bit for bit |
@@ -28,6 +29,8 @@ What each analysis is compared with, and how closely it agrees, is in the table 
 
 These are in the development version on GitHub, not in release 0.2.0.
 
+- **Did the change work?** A new law, a price, a treatment: `aw_its()` compares the numbers after it with the course they had before, repeats the analysis with every choice a reviewer might question, and gives the conclusion in words. In simulated series of 48 values without any change, the usual regression found one in up to 48% of the cases, `aw_its()` in 5% to 6% when its model of the autocorrelation was right; its checks test that too. [Step-by-step guide](time-series.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md)
+- **What comes next?** `aw_arima_select()` compares all ARIMA models up to a size, `predict()` forecasts with the best one, and `aw_forecast_check()` says whether the forecast is better than "the same as last year". The models are estimated at the maximum of the exact likelihood, which R's own `arima()` misses for one model in five on the series that ship with R. [Step-by-step guide](time-series.html#what-comes-next-a-forecast) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0020-arima.md)
 - **Panel data: fixed or random effects.** The same firms, hospitals or countries over several years. `aw_panel()` estimates the models, `aw_panel_vcov()` gives clustered standard errors, `aw_panel_tests()` the tests that studies report, and `aw_boot_panel()` resamples whole units: 1,000 resamples of a random-effects model with 100 units take 0.04 s, against 40 s for a loop over `plm()` ([benchmark](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md)). [Step-by-step guide](panel.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md)
 - **Only 10 hospitals?** With few units the usual clustered test finds too many effects. `aw_panel_wild()` gives p-values and intervals made for this case, and says when one or two units carry the whole result. The R packages for this, `fwildclusterboot` and `summclust`, are no longer on CRAN. [Step-by-step guide](panel.html#few-hospitals) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0018-few-units.md)
 - **Does a panel conclusion hold?** `aw_panel_robustness()` estimates every model a reviewer might ask for and answers in one sentence and one figure. In simulated studies without any effect, the best of 32 models looked significant in 24% to 28% of the cases; with the correction for the choice it was 5% to 6%. [Step-by-step guide](panel.html#does-the-conclusion-hold) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0019-panel-robustness.md)
@@ -41,7 +44,7 @@ These are in the development version on GitHub, not in release 0.2.0.
 
 ## In preparation
 
-**ARIMA and GARCH,** checked against R's own `arima()` and `rugarch`.
+**GARCH:** models for prices and other series whose risk changes over time, checked against `rugarch`.
 
 ## After that
 
@@ -59,6 +62,7 @@ The whole plan, from the first tests to a runtime of its own, is in the [roadmap
 
 ## Every milestone
 
+- **23 Dec 2026. [Time series: did the change work, and what comes next?](time-series.html)** `aw_its()` tests the effect of a change at a known date with p-values from simulated series, so that they hold in short series ([ADR-0021](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md)). `aw_arima()` and `aw_arima_select()` estimate and choose ARIMA models by the exact likelihood ([ADR-0020](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0020-arima.md)). An independent calculation showed that R's `arima()` reports a wrong likelihood, or stops with an error or below the maximum, for 56 of 245 models of series that ship with R ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/arima/README.md)).
 - **23 Dec 2026. [Few hospitals](panel.html#few-hospitals), and [does the conclusion hold?](panel.html#does-the-conclusion-hold)** Two functions for the questions that reviewers ask about a panel study. `aw_panel_wild()` tests with few units; every draw of its bootstrap equals a refit of the model ([ADR-0018](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0018-few-units.md)). `aw_panel_robustness()` checks the conclusion over all defensible models, without each unit and without each year ([ADR-0019](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0019-panel-robustness.md)).
 - **23 Dec 2026. [Panel data: fixed or random effects](panel.html).** Five functions for the models, the clustered standard errors, the tests and the bootstrap over units, within 1e-9 of `plm` on 60 panels ([ADR-0017](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md)). 1,000 resamples of a random-effects model with 100 units take 0.04 s against 40 s for a loop over `plm()`; most of the gain comes from working on sums over each unit instead of its rows. Comparing digit by digit also showed that two of `plm`'s results in unbalanced panels depend on the mean of the response, and that its Hausman tests are unreliable in models with year dummies ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/panel/README.md)).
 - **23 Dec 2026. [Efficiency analysis (DEA) with confidence intervals](dea.html).** `aw_dea()` and `aw_boot_dea()` join the development version: efficiency scores, and their bias-corrected values and confidence intervals, 8.1 times faster than `Benchmarking` for 100 units. The scores agree with `Benchmarking` within 1e-9, and where the two differ by more, exact fractions confirm Arwad's ([ADR-0016](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0016-dea.md)). On the same day the regression bootstrap learnt weighted least squares.

@@ -5,7 +5,7 @@
 
 <p class="arwad-lead"><strong>Keep writing R and keep all of CRAN.</strong> Arwad compiles the numerical work to native code and returns exactly the answers R gives, bit for bit.</p>
 
-<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/panel.html">Panel data</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
+<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/panel.html">Panel data</a><a href="articles/time-series.html">Time series</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
 
 - <span class="arwad-figure">19.3×</span> faster PLS-SEM bootstrap than `seminr` on the same four cores: 10,000 resamples of the ECSI model in 12.5 s instead of 241.4 s.
 - <span class="arwad-figure">43.7×</span> faster regression bootstrap than the usual `lm()` loop.
@@ -20,12 +20,13 @@ Preliminary figures from one laptop; the method and the raw data are in the [ben
 
 *December 2026, in the development version.*
 
+- **Time series: did the change work?** A new law, a price, a treatment: `aw_its()` says whether the numbers changed because of it, with tests that hold in short series and a verdict in words. `aw_arima_select()` finds the best forecasting model, and `aw_forecast_check()` says whether its forecasts are any good. [Step-by-step guide](articles/time-series.html)
 - **Panel data: fixed or random effects.** The same firms, hospitals or countries over several years, with clustered standard errors, the tests that studies report, a fast bootstrap, and p-values that hold with only 10 or 20 units. [Step-by-step guide](articles/panel.html)
 - **Efficiency analysis (DEA) with confidence intervals.** Which hospitals, banks or schools get the most out of what they use, and how sure can we be? [Step-by-step guide](articles/dea.html)
 - **Does the conclusion hold?** One call estimates every model a reviewer might ask for and says whether a panel result stands ([guide](articles/panel.html#does-the-conclusion-hold)). Four checks do the same for surveys with wrong answers or weak scales ([guide](articles/conclusion-checks.html))
 - **The rest of a PLS-SEM study.** Group comparison, hidden groups, endogeneity, importance and necessity: ten more analyses since release 0.2.0.
 
-**In preparation:** ARIMA and GARCH. **After that:** meta-analysis. [Everything new, in preparation and planned](articles/progress.html)
+**In preparation:** GARCH, for prices and other series whose risk changes. **After that:** meta-analysis. [Everything new, in preparation and planned](articles/progress.html)
 
 ## For PLS-SEM researchers
 
@@ -72,6 +73,22 @@ aw_panel_robustness(fe, "nurses",      # does the conclusion hold?
 
 Trying several models and reporting the best one is how false findings are made: in simulated studies without any effect, the best of 32 models looked significant in 24% to 28% of the cases, not in 5%. `aw_panel_robustness()` corrects for the choice (5% to 6%) and shows all models in one figure. The [guide](articles/panel.html) goes from the table to the model, the tests, the check and the text for the paper.
 
+## For time series
+
+**Did the new law work, and what comes next?** `aw_its()` compares a series with the course it had before a change, repeats the analysis with every choice a reviewer might question, and answers in words. `aw_arima_select()` compares all ARIMA models up to a size and forecasts with the best one.
+
+```r
+belts <- aw_its(Seatbelts[, "drivers"], start = c(1983, 2), log = TRUE)
+belts                     # the effect, and whether it holds
+plot(belts)               # the course with and without the law
+
+model <- aw_arima_select(log(AirPassengers))
+predict(model, 12)
+aw_forecast_check(model)  # better than "the same as last year"?
+```
+
+Neighbouring months are alike, and the usual regression takes that for proof: in simulated series of 48 values without any change it reported an effect in up to 48% of the cases, not in 5%. `aw_its()` stayed between 5% and 6% when its model of the autocorrelation was right, and its checks test that too. The [guide](articles/time-series.html) goes from the numbers to the effect, the checks, a forecast and the text for the paper.
+
 ## Does the conclusion hold?
 
 **Four checks for survey studies (experimental).** Would your conclusion still stand if some answers were wrong, the scales less reliable than they look, or one question measured something else? `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()` and `aw_path_robustness()` answer from the data you already have. The [guide](articles/conclusion-checks.html) says which one fits your worry, how to run it and how to report it.
@@ -107,7 +124,9 @@ Each analysis is checked against its reference package; the design decision reco
 | Panel studies with few units: wild cluster bootstrap, jackknife, units that count * | `aw_panel_wild()` | refits with `lm()`; `fwildclusterboot`, `summclust` | every draw within 1e-9; the same p-values ([ADR-0018](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0018-few-units.md)) |
 | Panel conclusions over all defensible models * | `aw_panel_robustness()` | a version written out by hand; simulations | the same adjusted p-values; no reference package ([ADR-0019](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0019-panel-robustness.md)) |
 | Conclusion checks (experimental) * | `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()`, `aw_path_robustness()` | simulations and a real questionnaire | new methods, no reference package ([results](https://github.com/bashar-al-agha/arwad/tree/main/research/measurement)) |
-| ARIMA and GARCH likelihoods | in preparation | `stats::arima`, `rugarch` | |
+| Interrupted time series: did a change have an effect? * | `aw_its()` | `nlme::gls`; simulations | the same estimates; false findings in 4% to 8% of series without a change ([ADR-0021](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md)) |
+| ARIMA models, their choice and forecasts * | `aw_arima()`, `aw_arima_select()`, `predict()`, `aw_forecast_check()` | the multivariate normal distribution; `stats::arima` | likelihood within 1e-9 per value; the same results where `arima()` is right ([ADR-0020](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0020-arima.md)) |
+| GARCH models | in preparation | `rugarch` | |
 | Meta-analysis: fixed and random effects (REML) | planned | `metafor` | |
 
 \* In the development version on GitHub, not in release 0.2.0.

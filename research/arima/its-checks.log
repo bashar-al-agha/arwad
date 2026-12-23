@@ -1,0 +1,40 @@
+Shares in percent of 400 series of 48 values. The columns after `found` are shares of the series with a change found,
+the last one of those without.
+
+1. No change
+
+                                       the same     weaker    another  another   earlier    errors    nothing found:
+errors                   size   found  conclusion  evidence      one      date  no line   doubtful  same conclusion
+independent              0.00     5.8          39        61        0         9        9          4               84
+AR(1), 0.4               0.00     4.2          24        76        0         6       24          6               87
+AR(1), 0.8               0.00     8.2          42        58        0        12        6         15               90
+AR(2), 0.5 and 0.3       0.00    22.0          18        80        2        12       26         23               80
+ARMA(1,1), 0.8 and -0.4  0.00    19.0          17        79        4        21       21         11               75
+random walk              0.00     9.8          59        41        0         5       13         15               88
+
+2. A change at the supposed date, of the size that aw_its() calls detectable
+
+                                       the same     weaker    another  another   earlier    errors    nothing found:
+errors                   size   found  conclusion  evidence      one      date  no line   doubtful  same conclusion
+independent              2.22    76.0          63        37        0         2        4         10               21
+AR(1), 0.4               3.38    77.2          63        37        0         1        9         14               34
+AR(1), 0.8               7.13    84.0          57        43        0         0       15         12               47
+AR(2), 0.5 and 0.3       4.63    81.2          40        60        0         0       24         29               67
+ARMA(1,1), 0.8 and -0.4  3.23    73.2          42        58        0         0       17         13               47
+random walk              9.64    88.2          53        47        0         0       18         11               15
+
+3. A change of twice this size, three values before the supposed date
+
+                                       the same     weaker    another  another   earlier    errors    nothing found:
+errors                   size   found  conclusion  evidence      one      date  no line   doubtful  same conclusion
+independent              4.68     9.0           0       100        0        97       75          3               50
+AR(1), 0.4               7.07     0.5           0       100        0       100      100          0               91
+AR(1), 0.8              15.10     0.0         NaN       NaN      NaN       NaN      NaN        NaN              100
+
+4. A change of twice this size, three values after the supposed date
+
+                                       the same     weaker    another  another   earlier    errors    nothing found:
+errors                   size   found  conclusion  evidence      one      date  no line   doubtful  same conclusion
+independent              4.38    51.0          15        81        3        99        5         14               31
+AR(1), 0.4               6.88     8.2           3        97        0       100        6          6               74
+AR(1), 0.8              13.59     0.2           0       100        0       100      100          0               99
