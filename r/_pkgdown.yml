@@ -70,6 +70,8 @@ navbar:
         href: articles/panel.html
       - text: "Time series: did the change work, and what comes next?"
         href: articles/time-series.html
+      - text: "Volatility: did the rule calm the market, and how large is the risk?"
+        href: articles/volatility.html
       - text: Does the conclusion hold? Four checks for survey studies
         href: articles/conclusion-checks.html
       - text: About Arwad, results and roadmap
@@ -122,6 +124,7 @@ articles:
   - articles/dea
   - articles/panel
   - articles/time-series
+  - articles/volatility
   - articles/conclusion-checks
   - articles/progress
   - articles/about
@@ -219,6 +222,17 @@ reference:
   - aw_arima_select
   - predict.aw_arima
   - aw_forecast_check
+- title: Volatility
+  desc: >
+    How the risk of a series moves over time: GARCH, GJR-GARCH and EGARCH models with
+    the estimates of the published benchmark, tests of their effects that hold, the
+    risk of the next periods, and a check of the forecasts.
+    [Step by step guide](../articles/volatility.html). Development version: not in
+    release 0.2.0.
+  contents:
+  - aw_garch
+  - predict.aw_garch
+  - aw_garch_check
 - title: Conclusion checks (experimental)
   desc: >
     How far a research conclusion survives measurement problems: item omissions,

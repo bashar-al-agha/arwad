@@ -1,5 +1,24 @@
 # arwad 0.2.0.9000
 
+* New `aw_garch()`: how does the volatility of a series move, and what changes it?
+  GARCH, GJR-GARCH and EGARCH models with ARMA terms, regressors in the mean and in
+  the variance (did a rule calm the market?), the volatility in the mean (is risk
+  rewarded?), and normal or Student's t shocks. Estimates and standard errors are
+  those of the published benchmark for GARCH software. In simulated series of 500 to
+  2,000 values without an effect, the usual test with robust standard errors finds
+  one in 3% to 21% of the cases; `aw_garch()` takes its p-values and limits from
+  simulated series of the model without the effect, and is wrong in 1% to 7%. The
+  search keeps away from the false peaks of the EGARCH likelihood, and the
+  persistence of a GJR model counts the share that falls have in the shocks. The
+  checks repeat the analysis with another distribution, other orders, another mean
+  and without the largest shocks, and the verdict says in words whether the
+  conclusion holds (ADR-0022).
+
+* New `aw_garch_check()`: is a volatility forecast any good? It replays the past,
+  compares the forecasts with a constant variance and with a moving average, and
+  counts how often the values fell below the value at risk. `predict()` gives the
+  expected values of the next periods, their volatility and their limits.
+
 * New `aw_its()`: did a law, a price or a treatment change the course of a series?
   Interrupted time series (segmented regression) with autoregressive errors,
   restricted maximum likelihood, and p-values and confidence intervals from

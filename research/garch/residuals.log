@@ -1,0 +1,22 @@
+Rejections at the 5% level in percent, 500 series for each case
+
+                                                           autocorrela-               clusters of            
+                                                   values    tion, ours   Ljung-Box  volat., ours   Ljung-Box   missing
+GARCH, normal shocks                                  500           5.6         6.0           5.4         3.4         0
+                                                     2000           6.0         6.0           3.2         1.6         0
+GARCH, normal likelihood, t shocks                    500           3.6         4.0           3.8         3.0         0
+                                                     2000           6.2         6.2           4.6         4.0         0
+GARCH, normal likelihood, skewed shocks               500           3.6         3.8           4.0         3.6         0
+                                                     2000           4.6         4.6           5.2         4.4         0
+GJR with an AR(1) mean, t                             500           5.6         7.0           4.2         4.2         0
+                                                     2000           6.0         6.2           4.6         3.6         0
+GJR with AR(1) and risk in the mean, t                500           4.4         5.0           5.2         5.0         0
+                                                     2000           5.2         6.8           5.2         5.0         0
+EGARCH, t                                             500           3.6         3.8           6.0         5.6         0
+                                                     2000           4.2         4.2           6.8         6.0         0
+GARCH with an ARMA(2,1) mean                          500           2.4         3.6           5.0         3.0         0
+                                                     2000           3.4         5.2           5.0         2.6         0
+wrong: AR(1) term of 0.1 left out                     500          29.6        30.2           4.0         2.6         0
+                                                     2000          89.2        89.4           3.2         2.2         0
+wrong: only the shock of two days ago counts          500           5.6         6.2          83.4        78.0         0
+                                                     2000           5.2         5.4         100.0       100.0         0

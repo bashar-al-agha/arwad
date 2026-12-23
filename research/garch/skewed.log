@@ -1,0 +1,22 @@
+Medians of 500 series; the true asymmetry is 0.100. `noticed`: aw_garch() recommends the normal distribution.
+
+500 values
+                   skewness Student's t normal noticed
+normal                    0       0.107  0.107    0.0%
+Student's t, 5 df         0       0.100  0.100    0.8%
+Student's t, 3 df         0       0.102  0.085    1.2%
+chi-squared, 40 df     0.45       0.108  0.105    0.4%
+chi-squared, 20 df     0.63       0.113  0.109    2.8%
+chi-squared, 8 df      1.00       0.119  0.110   51.2%
+chi-squared, 4 df      1.41       0.162  0.131   99.0%
+
+2000 values
+                   skewness Student's t normal noticed
+normal                    0       0.103  0.103    0.0%
+Student's t, 5 df         0       0.103  0.102    0.0%
+Student's t, 3 df         0       0.098  0.091    0.0%
+chi-squared, 40 df     0.45       0.103  0.101    0.0%
+chi-squared, 20 df     0.63       0.109  0.103    0.0%
+chi-squared, 8 df      1.00       0.122  0.102   69.8%
+chi-squared, 4 df      1.41       0.155  0.104  100.0%
+

@@ -10,7 +10,7 @@
   <a href="https://arwad.dev"><img alt="Website: arwad.dev" src="https://img.shields.io/badge/Website-arwad.dev-1E3A5F?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-1E3A5F?style=flat-square"></a>
   <a href="https://doi.org/10.5281/zenodo.23725077"><img alt="DOI 10.5281/zenodo.23725077" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23725077.svg"></a>
-  <a href="docs/ROADMAP.md"><img alt="Status: Phase 2, four engines" src="https://img.shields.io/badge/Status-Phase%202%2C%20four%20engines-1E3A5F?style=flat-square"></a>
+  <a href="docs/ROADMAP.md"><img alt="Status: Phase 2, 7 of 8 engines" src="https://img.shields.io/badge/Status-Phase%202%2C%207%20of%208%20engines-1E3A5F?style=flat-square"></a>
   <a href="https://github.com/bashar-al-agha/arwad/actions/workflows/r-check.yml"><img alt="R-CMD-check" src="https://github.com/bashar-al-agha/arwad/actions/workflows/r-check.yml/badge.svg"></a>
   <a href="bench/phase2/REPORT.md"><img alt="Benchmark report" src="https://img.shields.io/badge/Benchmarks-Phase%202%20report-1E3A5F?style=flat-square"></a>
   <a href="https://github.com/aardappel/goose"><img alt="Built on Goose" src="https://img.shields.io/badge/Built%20on-Goose%20v2026.3-1E3A5F?style=flat-square"></a>
@@ -40,9 +40,24 @@
 </p>
 
 > [!NOTE]
-> **Status:** latest release **v0.2.0** (24 Nov 2026; first citable release v0.1.0, 28 Oct 2026) · Phase 1 complete (exit criteria met 27 Oct 2026) · Phase 2 under way: engine `aw_boot_ols()` bootstraps a regression 43.7× faster than an `lm()` loop, `aw_boot_glm()` a logistic regression 10.8× faster than a `glm()` loop, and `aw_boot_pls()` a PLS-SEM model 19.3× faster than `seminr::bootstrap_model()` on the same four cores (10,000 resamples: 12.5 s instead of 241 s; with formative (Mode B) constructs, the Primer's extended corporate reputation model 14.4× faster; with reflective constructs (consistent PLS), the ECSI model 8.5× faster than seminr 2.6.0; with a two-stage interaction term (moderation), the Primer's corporate reputation model 6.8× faster), all with bit-identical results (for PLS-SEM, HTMT within four units in the last place) ([bench/phase2/REPORT.md](bench/phase2/REPORT.md)), and `aw_pls_ci()` gives the bias-corrected percentile confidence intervals the PLS-SEM Primer asks for, and BCa intervals with a compiled jackknife ([ADR-0007](docs/adr/0007-pls-sem-confidence-intervals.md)), and `aw_predict_pls()` runs PLSpredict (10 folds × 10 repetitions) on the Primer's extended model 12.2× faster than `seminr::predict_pls()`, and `aw_assess_cvpat()` the CVPAT test 8.5× faster than `seminrExtras::assess_cvpat()`, with the same results bit for bit ([ADR-0008](docs/adr/0008-pls-predict.md)); in the development version, `aw_dea()` and `aw_boot_dea()` add data envelopment analysis and its bootstrap ([ADR-0016](docs/adr/0016-dea.md)), and `aw_panel()` and `aw_boot_panel()` panel models with fixed or random effects and their bootstrap over units ([ADR-0017](docs/adr/0017-panel-models.md)), `aw_panel_wild()` tests with few units ([ADR-0018](docs/adr/0018-few-units.md)), and `aw_panel_robustness()` checks a conclusion over all defensible models ([ADR-0019](docs/adr/0019-panel-robustness.md)); for time series, `aw_its()` tests the effect of a change in a series ([ADR-0021](docs/adr/0021-interrupted-time-series.md)), and `aw_arima()` and `aw_arima_select()` estimate and choose ARIMA models at the maximum of the exact likelihood ([ADR-0020](docs/adr/0020-arima.md)) · the `arwad` R package compiles loop-heavy R functions through Goose ([bench/phase1/REPORT.md](bench/phase1/REPORT.md)): **11–33× faster** than R's byte code on loops on one laptop (11–40× across three runs), results **bit-identical** to GNU R across a 201-function corpus on Linux, macOS and Windows; about 1 s to build each new signature, and 4.5 µs of dispatch per call · Phase 0: [bench/phase0/REPORT.md](bench/phase0/REPORT.md) · Apache License 2.0
+> **Status:** latest release **v0.2.0** (24 Nov 2026; first citable release v0.1.0, 28 Oct 2026) · Phase 1, the compiler, is complete · Phase 2, the statistical engines, is under way: 7 of 8 are done · Apache License 2.0
 >
 > **Project lead:** Dr. Bashar Al Agha · [ORCID 0009-0004-5178-2345](https://orcid.org/0009-0004-5178-2345)
+
+## What you can do with it today
+
+| Your question | Arwad | What you gain |
+|---|---|---|
+| A PLS-SEM study | `aw_boot_pls()`, `aw_pls_ci()`, `aw_predict_pls()` and the other analyses the Primer asks for ([guide](https://arwad.dev/articles/pls-sem.html)) | The objects and numbers of `seminr`. The bootstrap is 19.3× faster on the same four cores (14.4× with formative constructs, 8.5× with reflective ones, 6.8× with moderation), PLSpredict 12.2×, CVPAT 8.5× |
+| A regression with a bootstrap | `aw_boot_ols()`, `aw_boot_glm()` | The numbers of `lm()` and `glm()`, 43.7× faster than an `lm()` loop and 10.8× faster than a `glm()` loop |
+| The same firms, hospitals or countries over several years | `aw_panel()`, `aw_boot_panel()`, `aw_panel_wild()`, `aw_panel_robustness()` ([guide](https://arwad.dev/articles/panel.html)) * | 1,000 resamples of a random-effects model in 0.04 s instead of 40 s with a loop over `plm()`; p-values that hold with 10 units; an answer to "does the conclusion hold in every defensible model?" |
+| Did a law, a price or a treatment work? What comes next? | `aw_its()`, `aw_arima_select()`, `aw_forecast_check()` ([guide](https://arwad.dev/articles/time-series.html)) * | Tests that hold in short series, ARIMA models at the maximum of the exact likelihood, and a check of whether the forecasts are any good |
+| Did a rule calm the market? How large is the risk? | `aw_garch()`, `aw_garch_check()` ([guide](https://arwad.dev/articles/volatility.html)) * | GARCH models with the estimates of the published benchmark, tests of their effects that hold, and a verdict in words |
+| How efficient are hospitals, banks or schools? | `aw_dea()`, `aw_boot_dea()` ([guide](https://arwad.dev/articles/dea.html)) * | Every score proved optimal from the data; the bootstrap 8.1× faster than `Benchmarking` |
+| Does a survey's conclusion survive wrong answers or weak scales? | Four experimental checks ([guide](https://arwad.dev/articles/conclusion-checks.html)) * | New methods, tested by simulation |
+| Your own loops in R | `aw_compile()` ([start here](https://arwad.dev/articles/get-started.html)) | 11 to 33× faster than R's byte code, with R's results bit for bit on a corpus of 206 functions |
+
+\* In the development version, not in release 0.2.0. The speeds are from one laptop; the [benchmark report](bench/phase2/REPORT.md) has the method and the raw data. How each result was checked is in the [design decision records](docs/adr/).
 
 ## Install
 

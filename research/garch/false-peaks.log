@@ -1,0 +1,8 @@
+Shocks, model and length of the series; series with a false highest peak; log-likelihood above that of aw_garch() and gamma there (medians); at the estimates of aw_garch(): largest growth, series without a peak
+normal  EGARCH    500:  22 of 100; +3.0, gamma -0.10; growth 1.8, without a peak 0
+t5      GARCH     500:  61 of 100; +13.1, gamma -0.12; growth 5.7, without a peak 0
+t5      EGARCH    500:  68 of 100; +9.0, gamma -0.12; growth 1.9, without a peak 0
+skewed  GARCH     500:  55 of 100; +10.0, gamma -0.11; growth 1.3, without a peak 0
+skewed  EGARCH    500:  68 of 100; +12.3, gamma -0.11; growth 2.3, without a peak 0
+t5      EGARCH   1000:   9 of 100; +7.0, gamma -0.10; growth 1.3, without a peak 0
+skewed  EGARCH   1000:  17 of 100; +8.7, gamma -0.10; growth 1.2, without a peak 0

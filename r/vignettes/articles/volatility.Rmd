@@ -1,0 +1,279 @@
+---
+title: "Volatility with Arwad: did the rule calm the market, and how large is the risk?"
+description: >
+  Prices have calm and restless times. Did a new rule calm them? Do falls shake them more
+  than rises? How large is tomorrow's risk? What to type, what you should see, how sure
+  the answer is and what to write in the paper.
+---
+
+A government opens a buffer stock of onions to calm the price. Months later the price still changes every day. But are the changes smaller? The average change says nothing about this; the question is about their size, the volatility. And volatility has a life of its own: after a day with a large change the next days are restless too, with or without a rule. This guide goes from daily prices to the effect of the rule, the checks of the conclusion, the risk of tomorrow and the text for the paper. About twenty minutes.
+
+## Before you start
+
+- The development version of Arwad **with Goose**, steps 1 and 2 of [Get started](get-started.html). Without Goose the same results take many minutes instead of seconds. The first call builds native code, which takes about half a minute, once per computer
+- Your data: one price per day, week or month without missing values. Volatility needs long series: at least 500 values, better 1,000 or more
+
+## 1. Decide before you look
+
+Write these choices in the study's design file **before** you see a result.
+
+| Decision | What to write | Why |
+|---|---|---|
+| The series | The changes of the price in percent, `100 * diff(log(price))` | Prices themselves wander; the model describes changes |
+| The question | One of these: a rule (`vreg`), falls against rises (`model = "gjr"`), a reward for risk (`in.mean`) | Each further question is one more chance of a false finding |
+| The date of the rule | The first day on which it could work | A date chosen after a look at the figure finds an effect in any series |
+| The distribution | Student's t (`dist = "t"`) for prices | Extreme days come more often than the normal distribution allows |
+| Other influences | What else moves the volatility, for example the harvest season | They go into `vreg` too |
+
+## 2. Load the package and the example
+
+The example is made up: the daily changes of the onion price in percent on 1,200 days. The buffer stock starts on day 701.
+
+```r
+library(arwad)
+set.seed(2026)
+day <- 1:1200
+stock <- as.numeric(day >= 701)
+variance <- shock <- numeric(1200)
+variance[1] <- 4
+for (t in day[-1]) {
+  variance[t] <- 0.2 * exp(-0.6 * stock[t]) + 0.10 * shock[t - 1]^2 + 0.85 * variance[t - 1]
+  shock[t] <- sqrt(variance[t]) * rt(1, 6) / sqrt(1.5)
+}
+change <- round(0.05 + shock, 2)
+head(change, 8)
+#> [1]  0.05  1.39 -2.37  0.35  1.96 -0.85 -3.39 -3.18
+```
+
+In this made-up world the buffer stock lowers the long-run variance by **45%** (the factor is `exp(-0.6)`). Whether the analysis finds that is the test.
+
+For your own study, save the table as a CSV file, load it with `d <- read.csv("onions.csv")` and make the changes with `change <- 100 * diff(log(d$price))`. Changes start on the second day, so a variable for the rule needs the days from the second on: `stock <- as.numeric(d$date >= "2024-06-01")[-1]`.
+
+## 3. The mistake to avoid
+
+The first idea is to compare the variances before and after the rule with an F test. It assumes that every day is new information. But restless days come in groups. How often does the F test report a change of the variance when there is none? Here are 1,000 series without a rule:
+
+```r
+without_rule <- function() {
+  h <- 4
+  e <- numeric(1200)
+  z <- rt(1200, 6) / sqrt(1.5)
+  for (t in day) {
+    e[t] <- sqrt(h) * z[t]
+    h <- 0.2 + 0.10 * e[t]^2 + 0.85 * h
+  }
+  e
+}
+p <- replicate(1000, {
+  e <- without_rule()
+  var.test(e[1:700], e[701:1200])$p.value
+})
+mean(p < 0.05)
+#> [1] 0.624
+```
+
+It should be 0.05. The F test finds a "significant" change in most series without one. A GARCH model knows that restless days come in groups. But the usual tests of such models are right only in very long series: with 500 values they report a rule that does nothing in 18% to 21% of the series, in our [simulations](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0022-garch.md).
+
+## 4. Did the rule calm the price?
+
+`aw_garch()` estimates how shocks spread over the next days, and takes the p-value of the rule from simulated series without the rule:
+
+```r
+set.seed(1)
+fit <- aw_garch(change, dist = "t", vreg = cbind(stock = stock))
+fit
+#> GARCH(1,1) of change, 1,200 values, Student's t
+#> Maximum likelihood, robust standard errors;
+#> limits and p-values from 999 simulated series
+#>
+#>                Estimate Std. Error    2.5%  97.5%     p
+#> mu               0.0782     0.0388 -0.0010 0.1573 0.052
+#> omega             0.272      0.136   0.005  0.538
+#> variance:stock   -0.341      0.188  -0.750  0.067 0.091
+#> alpha1           0.1193     0.0389  0.0400 0.1986
+#> beta1            0.7855     0.0757  0.6304 0.9407
+#> shape              7.17       1.34    4.46   9.88
+#>
+#> Log-likelihood -2165.09, AIC 4342.2, BIC 4372.7
+#>
+#> The same with other choices
+#>                              AIC above best persistence stock     p
+#> this model                            0.0         0.905 -0.34 0.091
+#> normal distribution                  32.2 *       0.918 -0.35
+#> order (2, 1)                          2.0         0.905 -0.34 0.075
+#> order (1, 2)                          0.8         0.891 -0.34 0.095
+#> mean AR(1)                            0.9         0.905 -0.35 0.065
+#> without the 3 largest shocks                      0.897 -0.29  0.12
+#> * fits worse and does not count for the conclusion
+#>
+#> Volatility clusters: calm and restless times alternate (p = 0.002).
+#> The persistence is 0.905 (95% confidence interval 0.808 to 1): half of the effect of a
+#> shock on the variance is gone after 7 periods.
+#> It is not shown that `stock` changes the volatility: one unit more goes with -29% in the
+#> long-run variance (95% confidence interval -53% to +6.9%, p = 0.091). This is the same
+#> with the 3 other models that fit about as well and without the 3 largest shocks.
+#> The standardised residuals have no autocorrelation and no clusters of volatility left.
+```
+
+How to read it:
+
+- **alpha1** says how strongly a shock raises the variance of the next day, **beta1** how slowly that fades. Together they are the **persistence**
+- **variance:stock** is the effect of the rule, as a change of the logarithm of the long-run variance. The verdict gives it in percent
+- **shape** is the degrees of freedom of Student's t: below 10 means that extreme days are frequent
+- The last paragraph says it in words
+
+✅ The interval of the effect contains the true −45%.
+
+**"Not shown" does not mean "no effect".** The rule works in this made-up world, but 1,200 days are too few to show it: the interval reaches from half the variance to slightly more than before. Effects on the volatility need long series. In our simulations a rule that raised the variance by 65% was found in only 11% to 13% of the series with 500 values, and in 30% to 50% of those with 2,000. So report the interval: it says which effects are still possible.
+
+```r
+plot(fit, xlab = "Day", ylab = "Change of the price in percent")
+abline(v = 700.5, lty = 2)  # the buffer stock starts
+```
+
+![Daily changes of the price as grey lines around zero, with a black line above and one below: the limits between which 95% of the values lie according to the model. They widen in restless times and lie closer together after day 700, which a dashed line marks.](garch-limits.png){.arwad-plot}\
+
+The black lines are the limits that contain 95% of the changes according to the model. They widen after large changes and narrow again in calm times.
+
+## 5. Does the conclusion hold?
+
+The second table repeats the analysis with choices that others might have made: the other distribution, one more and one less term, another mean, and without the three largest shocks. Only models that fit about as well as the best one count. The verdict then says one of three things: the conclusion is the same; the estimate stays, but the evidence is not strong; or the conclusion depends on the choice.
+
+No calculation can rule out that something else happened on the same day. The best protection is a second series that the rule cannot have touched, such as the price of another vegetable: repeat the analysis with it. It should show no effect.
+
+## 6. A real case: do falls shake the market more than rises?
+
+R has the daily closing prices of four European stock indices from 1991 to 1998. In a GJR model a fall may raise the volatility more than a rise of the same size:
+
+```r
+returns <- 100 * diff(log(EuStockMarkets[, "SMI"]))
+set.seed(1)
+smi <- aw_garch(returns, "gjr", mean = c(1, 0), dist = "t")
+smi
+#> GJR-GARCH(1,1) of returns, 1,859 values, mean AR(1), Student's t
+#> Maximum likelihood, robust standard errors;
+#> limits and p-values from 999 simulated series
+#>
+#>        Estimate Std. Error    2.5%  97.5%     p
+#> mu       0.0962     0.0189  0.0428 0.1495 0.001
+#> ar1      0.0402     0.0244 -0.0082 0.0887 0.088
+#> omega    0.1071     0.0392  0.0128 0.2014
+#> alpha1   0.0241     0.0159  0.0000 0.0490
+#> gamma1   0.2177     0.0661  0.0802 0.3673 0.002
+#> beta1    0.7354     0.0666  0.5943 0.8765
+#> shape      6.22       1.04    4.28   8.16
+#>
+#> Log-likelihood -2303.07, AIC 4620.1, BIC 4658.8
+#>
+#> The same with other choices
+#>                              AIC above best persistence asymmetry     p
+#> this model                            0.0         0.878     0.218 0.002
+#> normal distribution                 154.3 *       0.808     0.303
+#> order (2, 1)                          2.1         0.882     0.199   0.1
+#> order (1, 2)                          2.0         0.878     0.218 0.005
+#> mean without ARMA                     0.8         0.882     0.208 0.005
+#> EGARCH                                0.6         0.899     0.118 0.005
+#> without the 3 largest shocks                      0.940     0.148 0.005
+#> first half                                        0.780     0.316
+#> second half                                       0.955     0.124
+#> * fits worse and does not count for the conclusion
+#>
+#> Volatility clusters: calm and restless times alternate (p = 0.002).
+#> The persistence is 0.878 (95% confidence interval 0.786 to 0.971): half of the effect of
+#> a shock on the variance is gone after 5 periods.
+#> A fall raises the variance more than a rise of the same size (p = 0.002). The evidence is
+#> not strong: chance can explain it with order (2, 1) (p = 0.1).
+#> In the standardised residuals there is still autocorrelation (p = 0.028): try mean = c(2,
+#> 0).
+```
+
+- **gamma1** is what a fall adds to alpha1. **asymmetry** in the second table is the same number, and the row of the EGARCH model shows its counterpart there, on another scale
+- `mean = c(1, 0)` adds the dependence of the mean on the day before. Without it the last line of the verdict asks for it
+
+## 7. How large is the risk of tomorrow?
+
+```r
+predict(smi, 5)
+#> Forecasts of returns, GJR-GARCH(1,1)
+#>
+#>      Mean Std. deviation   2.5% 97.5%
+#> 1 0.15767          1.716 -3.271 3.587
+#> 2 0.09863          1.641 -3.184 3.381
+#> 3 0.09625          1.573 -3.050 3.242
+#> 4 0.09616          1.510 -2.924 3.116
+#> 5 0.09615          1.453 -2.809 3.002
+```
+
+These are the next five trading days: the expected change, its standard deviation and the 95% limits. Banks and traders ask for the **value at risk**: the loss that is exceeded on only one day in a hundred. It is the lower limit of the 98% interval:
+
+```r
+predict(smi, 1, level = 0.98)$forecasts$lower
+#> [1] -4.232165
+```
+
+## 8. Is the forecast any good?
+
+A model that describes the past well can still forecast badly. `aw_garch_check()` stands at each day of the second half of the series, estimates the model from the days before, forecasts the volatility of the next day, and compares with what came:
+
+```r
+aw_garch_check(smi)
+#> Volatility forecasts of returns by GJR-GARCH(1,1), Student's t
+#> 930 times one period ahead, the first after 929 of 1,859 values; estimated anew every 5 periods
+#>
+#>                      Mean loss p, against the model
+#> this model              0.9610
+#> constant variance       1.0995                0.063
+#> moving average, 0.94    0.9931                 0.34
+#>
+#> The forecasts of the volatility are not shown to be better than a constant variance (p =
+#> 0.063), and not shown to be better than a simple moving average with weight 0.94 (p =
+#> 0.34).
+#> 1.3% of the values fell below the 1% limit; 7.3% of the values fell below the 5% limit,
+#> too many (p = 0.002).
+```
+
+The first table compares the model with two simple rules. A smaller loss is better. The last lines say how often the changes fell below the value at risk: 1% and 5% are right. Clearly more means that the model promises too much safety.
+
+## 9. What to report
+
+| Item | From |
+|---|---|
+| The series: how the changes were calculated, the number of values, the period | Step 1 |
+| The model: orders, distribution, what is in the mean and in the variance | Step 4 |
+| The standard errors and the test: robust standard errors, parametric bootstrap of the t statistic under the model without the effect, 999 simulated series | Step 4 |
+| The effect with its 95% interval and p-value; the persistence | Step 4 |
+| What is left in the residuals: the last lines of the verdict | Step 4 |
+| The checks: which choices, and whether the conclusion changes | Step 5 |
+| For forecasts: the loss against simple rules and the value at risk | Step 8 |
+
+Text for the paper, with your own numbers:
+
+> We asked whether the buffer stock, which started on day 701 of 1,200, changed the volatility of the daily price changes. We used a GARCH(1,1) model with Student's t distribution and an indicator of the buffer stock in the variance, estimated by maximum likelihood with robust standard errors. P-values and confidence intervals come from a bootstrap of the t statistic with 999 simulated series (Arwad). An effect was not shown: the long-run variance was 29% lower with the buffer stock, with a 95% confidence interval from 53% lower to 7% higher (p = 0.091), so a strong effect is as compatible with the data as none. The persistence of the volatility was 0.905 (95% CI 0.808 to 1). The result was the same in the three other models that fitted about as well (one more ARCH term, one more GARCH term, an AR(1) mean) and without the three largest shocks. The standardised residuals had no autocorrelation and no clusters of volatility left.
+
+## If something looks wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| "`x` looks like prices" | The model needs changes | Use `100 * diff(log(price))` |
+| "`x` has missing values" | Days without trading are in the series | Leave them out: `x[!is.na(x)]` |
+| "It is not shown that … changes the volatility" | Chance can explain the estimate; the rule may still have worked | Report the interval. A longer series makes it narrower |
+| "It is not shown that volatility clusters" | A constant variance may be enough | Report this; a GARCH model adds little |
+| "The persistence is at its limit of 1" | Shocks seem never to fade, often because the long-run variance changed within the series | Look for the date and its reason, and put it into `vreg` |
+| "In each half of the series the persistence is lower" | The same | The same |
+| "The evidence is not strong" | The estimate stays, but with another reasonable model chance can explain it | Report both |
+| "Another model fits clearly better" | The named choice suits the series better | Use it, and report both |
+| "there is still autocorrelation … try mean = c(1, 0)" | The mean depends on the day before | Do what it says |
+| "The likelihood has no clear peak" | The model is too rich for the series | Take the simpler model it names |
+| The first call takes long | Native code is being built, once per computer | Wait about half a minute; without Goose everything is slow, see [Get started](get-started.html) |
+
+## How the results were checked
+
+The published benchmark for GARCH software is reached to all its digits, estimates and standard errors ([comparison](https://github.com/bashar-al-agha/arwad/blob/main/research/garch/README.md)). For four stock indices the estimates are those of the package tsgarch, and forecasts are those of rugarch. After every change, the likelihood of 72 models is compared with the same models written out in R, within 1e-9. How often the tests are wrong was counted in 1,000 simulated series for each of 54 cases; the [design record](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0022-garch.md) has the tables, also for the usual tests.
+
+## References
+
+- Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics*, 31(3), 307-327. https://doi.org/10.1016/0304-4076(86)90063-1
+- Bollerslev, T., & Wooldridge, J. M. (1992). Quasi-maximum likelihood estimation and inference in dynamic models with time-varying covariances. *Econometric Reviews*, 11(2), 143-172. https://doi.org/10.1080/07474939208800229
+- Glosten, L. R., Jagannathan, R., & Runkle, D. E. (1993). On the relation between the expected value and the volatility of the nominal excess return on stocks. *Journal of Finance*, 48(5), 1779-1801. https://doi.org/10.1111/j.1540-6261.1993.tb05128.x
+- Kupiec, P. H. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*, 3(2), 73-84. https://doi.org/10.3905/jod.1995.407942
+- Patton, A. J. (2011). Volatility forecast comparison using imperfect volatility proxies. *Journal of Econometrics*, 160(1), 246-256. https://doi.org/10.1016/j.jeconom.2010.03.034

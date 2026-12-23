@@ -1,0 +1,50 @@
+DEM/GBP, 1974 returns: log-likelihood -1106.607881041 
+
+             estimate   published digits  se.hessian  published digits   se.robust  published digits
+mu     -0.00619040839 -0.00619041    6.6 0.008462119 0.00846212    7.0 0.009189354 0.00918935    6.4
+omega   0.01076139784  0.01076140    6.7 0.002852712 0.00285271    6.2 0.006493186 0.00649319    6.2
+alpha1  0.15313406177  0.15313400    6.4 0.026522830 0.02652280    5.9 0.053531700 0.05353170    8.2
+beta1   0.80597367038  0.80597400    6.4 0.033552688 0.03355270    6.5 0.072461445 0.07246140    6.2
+
+
+Log-likelihood at the maximum; coef: the largest difference between the coefficients; se: the largest relative
+difference between the robust standard errors (NA: alpha1 is 0 there, at its limit, and tsgarch treats it as free).
+First with values before the series (tsgarch), then without (rugarch).
+
+ series  model   dist        arwad      tsgarch  coef    se        arwad      rugarch  coef
+    DAX  garch normal -2594.796877 -2594.796877 1e-08 1e-07 -2594.796276 -2594.796276 2e-06
+    DAX  garch      t -2495.268421 -2495.268421 1e-06 7e-07 -2495.262251 -2495.262251 1e-04
+    DAX    gjr normal -2592.769818 -2592.769818 3e-09 4e-08 -2592.769112 -2592.769124 5e-05
+    DAX    gjr      t -2492.545426 -2492.545426 6e-08 3e-07 -2492.537573 -2492.537573 5e-05
+    DAX egarch normal -2589.306466 -2589.306466 2e-04 5e-02 -2589.360206 -2589.360206 1e-06
+    DAX egarch      t -2487.623168 -2487.623168 2e-04 8e-02 -2487.628064 -2487.628066 2e-04
+    SMI  garch normal -2416.637324 -2416.637324 2e-09 4e-08 -2416.633526 -2416.633526 3e-06
+    SMI  garch      t -2318.496480 -2318.496480 3e-07 3e-07 -2318.494134 -2318.494134 5e-05
+    SMI    gjr normal -2386.402178 -2386.402177 7e-07    NA -2386.390844 -2386.390843 1e-06
+    SMI    gjr      t -2304.475111 -2304.475111 2e-07 2e-07 -2304.471319 -2304.471319 2e-04
+    SMI egarch normal -2387.962280 -2387.962280 1e-08 3e-02 -2387.974022 -2387.974022 5e-06
+    SMI egarch      t -2304.358325 -2304.358325 3e-07 3e-02 -2304.373123 -2304.373123 4e-05
+    CAC  garch normal -2790.222889 -2790.222889 2e-09 2e-07 -2790.222815 -2790.222866 3e-05
+    CAC  garch      t -2752.516454 -2752.516454 1e-07 1e-06 -2752.515722 -2752.515722 1e-04
+    CAC    gjr normal -2780.889357 -2780.889357 1e-08 2e-07 -2780.889640 -2780.889640 7e-07
+    CAC    gjr      t -2743.414485 -2743.414485 4e-06 9e-06 -2743.413897 -2743.413897 3e-04
+    CAC egarch normal -2782.235786 -2782.235786 3e-09 4e-02 -2782.242564 -2782.242564 3e-07
+    CAC egarch      t -2739.894537 -2739.894537 1e-07 3e-02 -2739.897171 -2739.897172 7e-04
+   FTSE  garch normal -2134.806749 -2134.806749 3e-09 4e-07 -2134.806453 -2134.806455 3e-05
+   FTSE  garch      t -2109.344945 -2109.344945 1e-07 4e-07 -2109.344651 -2109.344651 1e-04
+   FTSE    gjr normal -2123.243616 -2123.243616 9e-09 1e-07 -2123.244022 -2123.244022 5e-07
+   FTSE    gjr      t -2097.316306 -2097.316306 2e-06 1e-06 -2097.316216 -2097.316216 3e-04
+   FTSE egarch normal -2118.913437 -2118.913437 4e-10 3e-02 -2118.914216 -2118.914216 3e-07
+   FTSE egarch      t -2095.665943 -2095.665943 7e-07 2e-02 -2095.666190 -2095.666190 3e-04
+
+Log-likelihood of aw_garch() minus that of tsgarch: -8.6e-07 to 8.6e-12; minus that of rugarch: -8.6e-07 to 5.0e-05 
+
+Forecasts for 10 days, ARMA(1,1) mean with the volatility in it, t distribution (DAX): largest relative difference
+from rugarch between the standard deviations, largest difference between the means. rugarch takes half of the
+squared shocks of a GJR model to be falls, aw_garch() their share in the series; the last line uses one half.
+garch     9e-16  2e-16
+gjr       6e-03  1e-03
+egarch    2e-12  4e-13
+gjr, 1/2  6e-14  1e-14
+
+R 4.6.0, tsgarch 1.0.5, rugarch 1.5.6

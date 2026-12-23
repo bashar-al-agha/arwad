@@ -1,0 +1,114 @@
+
+Series without the effect: how often is one found at the 5% level, in percent?
+
+asymmetry (GJR, normal likelihood)            | normal            | t5                | skewed            
+                                              |   usual    ours   |   usual    ours   |   usual    ours   |
+  500 values                                  |     9.4     8.7   |    10.3     5.9   |    17.0     7.5   |
+  1000 values                                 |     5.4     5.4   |     6.8     5.5   |    10.8     5.1   |
+  2000 values                                 |     5.3     6.0   |     5.1     4.7   |     7.7     4.3   |
+
+asymmetry (GJR, likelihood of Student's t)    | normal            | t5                | skewed            
+                                              |   usual    ours   |   usual    ours   |   usual    ours   |
+  500 values                                  |     9.7     8.4   |     9.0     6.2   |    14.9     8.1   |
+  1000 values                                 |     5.4     5.4   |     5.1     4.5   |     9.7     3.4   |
+  2000 values                                 |     5.5     5.8   |     4.1     4.1   |     9.2     5.2   |
+
+asymmetry (EGARCH, likelihood of Student's t) | normal            | t5                | skewed            
+                                              |   usual    ours   |   usual    ours   |   usual    ours   |
+  500 values                                  |    10.3     6.8   |     9.2     4.8   |     8.1     4.7   |
+  1000 values                                 |     7.3     6.6   |     6.3     5.2   |     5.3     2.5   |
+  2000 values                                 |     6.5     6.0   |     3.7     3.1   |     5.6     1.4   |
+
+a dummy in the variance                       | normal            | t5                | skewed            
+                                              |   usual    ours   |   usual    ours   |   usual    ours   |
+  500 values                                  |    21.0     5.9   |    18.9     6.1   |    17.7     6.8   |
+  1000 values                                 |    12.0     3.1   |    11.4     3.2   |    12.2     4.1   |
+  2000 values                                 |     8.4     5.8   |     8.6     5.5   |    10.2     6.9   |
+
+the volatility in the mean                    | normal            | t5                | skewed            
+                                              |   usual    ours   |   usual    ours   |   usual    ours   |
+  500 values                                  |     9.5     2.6   |     8.0     1.7   |     7.2     1.7   |
+  1000 values                                 |     6.5     5.7   |     3.4     4.0   |     5.0     3.0   |
+  2000 values                                 |     5.2     4.7   |     5.6     5.6   |     4.3     4.6   |
+
+a dummy in the mean                           | normal            | t5                | skewed            
+                                              |   usual    ours   |   usual    ours   |   usual    ours   |
+  500 values                                  |     5.3     5.9   |     2.9     3.7   |     4.9     5.2   |
+  1000 values                                 |     4.7     4.9   |     4.5     6.0   |     3.9     5.2   |
+  2000 values                                 |     4.8     4.0   |     5.0     5.0   |     5.3     7.1   |
+
+Series with the effect: how often do the 95% limits miss the true value, and how often is the effect found by our test, in percent?
+
+asymmetry (GJR, normal likelihood)            | normal                    | t5                        | skewed                    
+                                              |   usual    ours   found   |   usual    ours   found   |   usual    ours   found   |
+  500 values                                  |     5.0     3.9    61.6   |     7.1     3.9    30.4   |    14.0    10.3    15.7   |
+  1000 values                                 |     5.3     4.6    93.3   |     6.6     5.0    62.6   |    10.5     4.1    10.3   |
+  2000 values                                 |     5.5     5.3    99.9   |     6.9     6.3    87.5   |     6.6     3.1     8.3   |
+
+asymmetry (GJR, likelihood of Student's t)    | normal                    | t5                        | skewed                    
+                                              |   usual    ours   found   |   usual    ours   found   |   usual    ours   found   |
+  500 values                                  |     5.2     4.4    63.0   |     6.5     3.8    41.1   |    10.7     6.7    13.3   |
+  1000 values                                 |     5.1     4.1    92.3   |     6.9     6.9    82.7   |     8.6     1.8    11.5   |
+  2000 values                                 |     5.6     5.2    99.9   |     4.9     4.1    99.0   |     9.9     0.7    12.7   |
+
+asymmetry (EGARCH, likelihood of Student's t) | normal                    | t5                        | skewed                    
+                                              |   usual    ours   found   |   usual    ours   found   |   usual    ours   found   |
+  500 values                                  |     6.9     5.1    72.7   |     6.7     4.1    48.7   |    10.7     4.0    50.8   |
+  1000 values                                 |     5.4     4.2    97.9   |     5.2     4.9    88.9   |    10.8     4.8    78.6   |
+  2000 values                                 |     6.2     5.3   100.0   |     5.8     4.6    99.8   |    14.1     5.9    97.0   |
+
+a dummy in the variance                       | normal                    | t5                        | skewed                    
+                                              |   usual    ours   found   |   usual    ours   found   |   usual    ours   found   |
+  500 values                                  |    18.9     4.8    13.0   |    21.6     6.6    11.0   |    20.9     7.0    12.4   |
+  1000 values                                 |    13.8     4.4    22.4   |    12.5     4.9    17.8   |    11.8     4.7    17.8   |
+  2000 values                                 |    10.1     5.3    50.3   |     9.4     4.3    29.6   |     8.5     4.0    30.8   |
+
+the volatility in the mean                    | normal                    | t5                        | skewed                    
+                                              |   usual    ours   found   |   usual    ours   found   |   usual    ours   found   |
+  500 values                                  |     8.8     1.7     2.3   |     8.0     2.4     3.0   |     7.1     2.3     2.9   |
+  1000 values                                 |     6.2     6.0    10.3   |     5.1     4.4    10.6   |     4.5     3.5    13.7   |
+  2000 values                                 |     4.6     4.1    16.6   |     3.9     4.9    21.4   |     4.2     4.9    23.3   |
+
+a dummy in the mean                           | normal                    | t5                        | skewed                    
+                                              |   usual    ours   found   |   usual    ours   found   |   usual    ours   found   |
+  500 values                                  |     5.3     5.5    24.9   |     4.2     4.5    25.5   |     4.1     4.0    23.7   |
+  1000 values                                 |     4.3     4.6    47.9   |     5.2     5.3    46.8   |     4.6     5.0    44.1   |
+  2000 values                                 |     4.8     4.8    72.7   |     6.4     8.1    79.7   |     4.2     4.6    72.1   |
+
+The same series: how often do the 95% limits miss the persistence, and how often is it estimated as 1, in percent?
+
+asymmetry (GJR, normal likelihood)            | normal                    | t5                        | skewed                    
+                                              |   usual    ours     one   |   usual    ours     one   |   usual    ours     one   |
+  500 values                                  |     5.4     3.6     1.9   |    14.0     1.5    10.2   |    26.0     4.3    10.9   |
+  1000 values                                 |     5.0     6.6     0.4   |     7.7     2.9     5.1   |    14.3     8.8     4.3   |
+  2000 values                                 |     4.6     4.8     0.0   |     5.8     5.7     1.8   |    11.2     4.1     0.8   |
+
+asymmetry (GJR, likelihood of Student's t)    | normal                    | t5                        | skewed                    
+                                              |   usual    ours     one   |   usual    ours     one   |   usual    ours     one   |
+  500 values                                  |     5.1     3.5     2.1   |    11.2     1.0     9.5   |    28.1     3.3    19.6   |
+  1000 values                                 |     5.0     6.6     0.3   |     4.8     5.6     2.7   |    19.3    17.1    13.1   |
+  2000 values                                 |     4.6     4.9     0.0   |     3.8     4.1     0.3   |    16.5    14.3     5.8   |
+
+asymmetry (EGARCH, likelihood of Student's t) | normal                    | t5                        | skewed                    
+                                              |   usual    ours     one   |   usual    ours     one   |   usual    ours     one   |
+  500 values                                  |     8.2     4.5     0.1   |     8.8     4.3     0.1   |    11.3     3.7     0.1   |
+  1000 values                                 |     5.8     5.2     0.0   |     5.1     4.3     0.0   |     6.4     3.5     0.0   |
+  2000 values                                 |     5.4     5.4     0.0   |     5.3     5.3     0.0   |     4.2     3.3     0.0   |
+
+a dummy in the variance                       | normal                    | t5                        | skewed                    
+                                              |   usual    ours     one   |   usual    ours     one   |   usual    ours     one   |
+  500 values                                  |     4.9     0.3     1.4   |     9.8     0.1     6.1   |    10.0     0.0     5.8   |
+  1000 values                                 |     3.2     4.7     0.0   |     6.2     3.7     2.1   |     4.3     3.1     1.0   |
+  2000 values                                 |     3.2     4.2     0.0   |     5.9     6.5     1.5   |     3.1     3.5     0.3   |
+
+the volatility in the mean                    | normal                    | t5                        | skewed                    
+                                              |   usual    ours     one   |   usual    ours     one   |   usual    ours     one   |
+  500 values                                  |     3.5     0.3     1.5   |    11.7     0.0     8.2   |    10.5     1.2     6.7   |
+  1000 values                                 |     3.3     4.0     0.0   |     6.9     3.8     3.5   |     5.4     3.7     1.5   |
+  2000 values                                 |     3.7     4.7     0.0   |     5.6     5.8     1.8   |     3.4     4.0     0.4   |
+
+a dummy in the mean                           | normal                    | t5                        | skewed                    
+                                              |   usual    ours     one   |   usual    ours     one   |   usual    ours     one   |
+  500 values                                  |     3.9     1.5     0.9   |    10.3     0.5     7.1   |    10.3     1.4     5.9   |
+  1000 values                                 |     3.5     3.8     0.1   |     6.9     4.1     3.7   |     4.3     4.2     1.4   |
+  2000 values                                 |     4.0     4.5     0.0   |     5.6     6.3     1.8   |     2.7     5.5     0.4   |
