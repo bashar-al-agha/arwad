@@ -403,7 +403,9 @@ print.aw_panel_robustness <- function(x, digits = 3, ...) {
     cat("The conclusion holds in ", every, ".\n", sep = "")
   } else {
     against <- sum(!inside & opposite)
-    cat("The conclusion depends on the model: ", if (any(inside)) paste0(sum(inside), " of ", n, " intervals contain ", null), if (any(inside) && against) ", and ",
+    if (all(side == side[1L])) {
+      cat("The direction is the same in ", every, ", but the evidence is not strong in all of them: ", sum(inside), " of ", n, " intervals contain ", null, ".\n", sep = "")
+    } else cat("The conclusion depends on the model: ", if (any(inside)) paste0(sum(inside), " of ", n, " intervals contain ", null), if (any(inside) && against) ", and ",
         if (against) paste0(against, " of ", n, " speak for the opposite"), ".\n", sep = "")
   }
   invisible(x)

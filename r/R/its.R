@@ -150,6 +150,16 @@ aw_its_boot <- function(dat, ord, B) {
 
 aw_its_p <- function(draws, value) (1 + sum(draws >= value * (1 - 1e-10))) / (length(draws) + 1)
 
+# The value that a statistic has to exceed for such a p-value below 1 - level; so an
+# interval excludes zero exactly when the p-value is smaller.
+aw_its_limit <- function(draws, level) {
+  B <- length(draws)
+  i <- B + 2L - ceiling(aw_its_alpha(level) * (B + 1) - 1e-9)
+  if (i > B) Inf else sort(draws)[i]
+}
+
+aw_its_alpha <- function(level) round(1 - level, 12)
+
 aw_its_draws <- function(dat, ord, eta, B) {
   d <- length(eta)
   start <- aw_its_start(eta)
@@ -394,7 +404,7 @@ aw_its <- function(x, start, xreg = NULL, slope = TRUE, log = FALSE, harmonics =
   dat <- aw_its_data(y, X, A)
   if (is.null(dat)) stop("The regressors are linearly dependent, or one of them does not vary.", call. = FALSE)
   main <- aw_its_boot(dat, o$ord, B)
-  crit <- apply(main$draws$t, 2L, stats::quantile, level, type = 1L, names = FALSE)
+  crit <- apply(main$draws$t, 2L, aw_its_limit, level)
   effects <- data.frame(estimate = main$estimate, se = main$se, lower = main$estimate - crit * main$se, upper = main$estimate + crit * main$se,
                         p.value = main$p.value, row.names = colnames(A))
   focus <- if (slope) "average" else "level"
@@ -475,7 +485,7 @@ aw_its_checks <- function(out, y, X, A, Z, main, j) {
     if (crit[i] - best <= 4) {
       r <- estimate(v, B)
       if (is.null(r)) return(NULL)
-      lim <- stats::quantile(r$draws$t[, j], out$level, type = 1L, names = FALSE)
+      lim <- aw_its_limit(r$draws$t[, j], out$level)
       p <- r$p.value[j]
       if (!is.null(r$p.joint)) p.joint <- r$p.joint
     } else {
@@ -485,6 +495,8 @@ aw_its_checks <- function(out, y, X, A, Z, main, j) {
     data.frame(errors = do.call(aw_its_label, as.list(c(v, o$s))), aicc = crit[i] - best, estimate = r$estimate[[j]], lower = r$estimate[[j]] - lim * r$se[[j]],
                upper = r$estimate[[j]] + lim * r$se[[j]], p.value = p, p.joint = p.joint, order = I(list(v)))
   }))
+  # A very short series has no room for another error model.
+  if (is.null(tab)) tab <- data.frame(errors = character(), aicc = numeric(), estimate = numeric(), lower = numeric(), upper = numeric(), p.value = numeric(), p.joint = numeric(), order = I(list()))
   out$checks <- tab
   out$aicc <- own - best
   out$without <- aw_its_without(y, X, A, o$ord, main, j)
@@ -563,7 +575,7 @@ aw_its_pvalue <- function(p) if (p < 0.001) "p < 0.001" else paste("p =", format
 # p-value five times smaller, so that the two tests together are wrong in about 5% of the
 # series without a change.
 aw_its_kind <- function(x) {
-  alpha <- 1 - x$level
+  alpha <- aw_its_alpha(x$level)
   if (x$effects[x$focus, "p.value"] < alpha) "average" else if (!is.null(x$p.joint) && x$p.joint < alpha / 5) "any" else "none"
 }
 
@@ -571,7 +583,7 @@ aw_its_kind <- function(x) {
 # whether the model suits the series.
 aw_its_verdict <- function(x) {
   e <- x$effects[x$focus, ]
-  alpha <- 1 - x$level
+  alpha <- aw_its_alpha(x$level)
   num <- aw_its_format(e, x$log)
   size <- function(e) paste0(sub("^-", "", aw_its_format(e, x$log)(e$estimate)), if (e$estimate > 0) " higher" else " lower")
   range <- function(e, first = "") paste0("(", first, paste(aw_its_format(e, x$log)(c(e$lower, e$upper)), collapse = " to "), ", ", aw_its_pvalue(e$p.value), ")")
@@ -611,10 +623,11 @@ aw_its_verdict <- function(x) {
 # confidence interval, the evidence is weaker, but the conclusion is no other one.
 aw_its_holds <- function(x, kind) {
   e <- x$effects[x$focus, ]
-  alpha <- 1 - x$level
+  alpha <- aw_its_alpha(x$level)
   k <- x$checks[x$checks$aicc <= 4, ]
   w <- x$without[!is.na(x$without$estimate), ]
   z <- rbind(k[c("estimate", "p.value", "p.joint")], w[c("estimate", "p.value", "p.joint")])
+  if (!nrow(z)) return(NULL)
   what <- c(k$errors, vapply(as.integer(row.names(w)), function(i) aw_its_period(x$x, i), ""))
   # Which p-value decides, and which of the results lead to another conclusion?
   joint <- if (kind == "none") !is.na(z$p.joint) & 5 * z$p.joint < z$p.value else rep(kind == "any", nrow(z))
@@ -694,19 +707,24 @@ print.aw_its <- function(x, ...) {
   print(tab, right = TRUE)
   if (!is.null(x$p.joint)) cat("\nAny change of level or slope: ", aw_its_pvalue(x$p.joint), "\n", sep = "")
   if (!is.null(x$checks)) {
-    cat("\n", if (x$slope) "Average effect" else "Change of level", " with other models of the errors\n", sep = "")
     k <- x$checks
     show <- aw_its_format(e[x$focus, ], x$log)
+    cat("\n")
+    if (nrow(k)) {
+      cat(if (x$slope) "Average effect" else "Change of level", " with other models of the errors\n", sep = "")
+      tab <- data.frame(show(k$estimate), pv(k$p.value))
+      if (x$slope) tab$any <- pv(k$p.joint)
+      tab$fit <- paste0(formatC(k$aicc, format = "f", digits = 1), ifelse(k$aicc > 4, " *", "  "))
+      dimnames(tab) <- list(k$errors, c("Change", "p", if (x$slope) "p, any change", "AICc above best"))
+      print(tab, right = TRUE)
+      if (any(k$aicc > 4)) cat("* fits worse and does not count for the conclusion\n")
+    }
     r <- x$without[!is.na(x$without$estimate), ]
     span <- function(v) paste(unique(v), collapse = " to ")
-    tab <- data.frame(show(k$estimate), pv(k$p.value))
-    if (x$slope) tab$any <- pv(k$p.joint)
-    tab$fit <- paste0(formatC(k$aicc, format = "f", digits = 1), ifelse(k$aicc > 4, " *", "  "))
-    dimnames(tab) <- list(k$errors, c("Change", "p", if (x$slope) "p, any change", "AICc above best"))
-    print(tab, right = TRUE)
-    if (any(k$aicc > 4)) cat("* fits worse and does not count for the conclusion\n")
-    cat("Without one value: ", span(show(range(r$estimate))), ", p ", span(pv(range(r$p.value))),
-        if (x$slope) paste0(", any change p ", span(pv(range(r$p.joint)))), "\n", sep = "")
+    if (nrow(r)) {
+      cat("Without one value: ", span(show(range(r$estimate))), ", p ", span(pv(range(r$p.value))),
+          if (x$slope) paste0(", any change p ", span(pv(range(r$p.joint)))), "\n", sep = "")
+    }
     if (!is.null(x$dates) && aw_its_kind(x) != "none") cat("\nWhen did it change? Supported by the series (95%): ", aw_its_ranges(x$x, x$dates$at[x$dates$supported]), sep = "")
     if (!is.null(x$stable)) cat("\nIs the earlier course a line? ", aw_its_pvalue(x$stable$p.value), " against another course", sep = "")
     cat("\nAutocorrelation left in the residuals: ", aw_its_pvalue(x$residuals$p.value), "\n", sep = "")

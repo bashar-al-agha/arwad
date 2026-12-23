@@ -260,7 +260,7 @@ Read the lines below the table:
 - **Without one hospital**, **Without one period:** the estimates without each hospital and each year in turn
 - **The sign stays without:** even without the 30 hospitals that support the result most, it does not turn round
 
-The last line is the answer. When it says that the conclusion *depends on the model*, the line **The choice that matters** names the reason. Report both.
+The last line is the answer. When it says that the evidence *is not strong in all* models, or that the conclusion *depends on the model*, the line **The choice that matters** names the reason. Report both.
 
 Decide which models belong in the list before you look at the results. Random effects are not in this one: step 6 rejected them. Had it not, `also = re` would add them. A variable that the nurses themselves influence, such as patient satisfaction, belongs in none of the models.
 

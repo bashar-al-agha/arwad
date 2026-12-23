@@ -164,7 +164,12 @@ test_that("the verdict follows from the intervals", {
   # Without z, whose effect goes the other way, nothing or the opposite is left.
   r <- run(2 * d$x - 4.25 * d$z, "z")
   expect_false(r$holds)
-  expect_output(print(r), "The conclusion depends on the model: 1 of 2 intervals contain 0.")
+  other <- r
+  other$models$estimate[2L] <- -abs(r$models$estimate[2L])
+  expect_output(print(other), "The conclusion depends on the model: 1 of 2 intervals contain 0.")
+  # The same direction with an interval that contains 0: only the evidence is weaker.
+  other$models$estimate[2L] <- abs(r$models$estimate[2L])
+  expect_output(print(other), "The direction is the same in both models, but the evidence is not strong in all of them: 1 of 2 intervals contain 0.")
   expect_output(print(r), "The choice that matters   z: 1 of 1 models with it agree, 0 of 1 without")
   # An estimate that equals the hypothesis has no direction.
   none <- r

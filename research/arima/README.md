@@ -11,6 +11,11 @@ Checks of `aw_arima()`, `aw_arima_select()` ([`r/R/arima.R`](../../r/R/arima.R))
   recommends near unit roots. Output: [`likelihood.log`](likelihood.log).
 - [`differences.R`](differences.R) simulates stable and wandering series and shows how often the likelihood and the KPSS
   test take a difference, and how large the errors of the forecasts are. Output: [`differences.log`](differences.log).
+- [`select.R`](select.R) compares the model that `aw_arima_select()` finds with that of the complete search of
+  `auto.arima()` on 12 series that ship with R, given the same differences. Output: [`select.log`](select.log).
+- [`forecast-test.R`](forecast-test.R) shows how often the usual test of two forecasts and that of
+  `aw_forecast_check()` find a difference between equally good forecasts that share their periods, and what the
+  difference means for whole calls. Output: [`forecast-test.log`](forecast-test.log).
 - [`its-level.R`](its-level.R) shows how often `aw_its()`, least squares, Newey-West standard errors and `arima()` find a
   change in series without one; how `aw_its()` does with wrong error models and a change that is not in the middle; how
   often it finds an effect of the size it calls detectable; and how often its test of the earlier course rejects a line.
@@ -20,7 +25,7 @@ Checks of `aw_arima()`, `aw_arima_select()` ([`r/R/arima.R`](../../r/R/arima.R))
   verdict notices a change at another time. Output: [`its-checks.log`](its-checks.log).
 
 Run from the repository root, for example `Rscript research/arima/likelihood.R` (`its-level.R` needs the package
-sandwich, all an installed `arwad`).
+sandwich, `select.R` the package forecast, all an installed `arwad`).
 
 The agreement with the multivariate normal distribution, with `arima()` where it is exact, with `nlme::gls()`, and the
 hard cases are in the unit tests, [`test-arima.R`](../../r/tests/testthat/test-arima.R) and

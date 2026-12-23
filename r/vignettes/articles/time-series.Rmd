@@ -77,7 +77,7 @@ fit
 #>                          Change   2.5% 97.5%      p
 #> Level                     -2.79  -3.75 -1.84 <0.001
 #> Slope per period          0.006 -0.077 0.088   0.87
-#> Average effect            -2.73  -3.86 -1.60 0.0015
+#> Average effect            -2.73  -3.87 -1.59 0.0015
 #> Effect at the last value  -2.67  -4.59 -0.74  0.012
 #>
 #> Any change of level or slope: p < 0.001
@@ -97,7 +97,7 @@ fit
 #> Autocorrelation left in the residuals: p = 0.51
 #>
 #> The series changed: from January 2017 on, the values were on average 2.73 lower than if
-#> the earlier course had gone on (95% confidence interval -3.86 to -1.60, p = 0.0015). The
+#> the earlier course had gone on (95% confidence interval -3.87 to -1.59, p = 0.0015). The
 #> conclusion is the same with the 3 other error models that fit about as well and without
 #> any single value. The series itself places the change at the same time.
 ```
@@ -237,11 +237,11 @@ aw_forecast_check(model)
 #>     12 0.08475    0.09484     0.09484             96%
 #>
 #> It is not shown that the model forecasts better than repeating the value of a year
-#> before: its errors are 11% smaller, which chance can explain (p = 0.25).
+#> before: its errors are 11% smaller, which chance can explain (p = 0.66).
 #> The 95% intervals contained 95% of the values.
 ```
 
-✅ The first sentence says whether the model is worth more than the simple rule. The second says how often the values fell into the 95% intervals. Clearly less than 95% means that the intervals promise too much, and the paper should say so. Here the intervals keep their promise, but the simple rule is almost as good as the model.
+✅ The first sentence says whether the model is worth more than the simple rule. The second says how often the values fell into the 95% intervals. Clearly less than 95% means that the intervals promise too much, and the paper should say so. Here the intervals keep their promise, but the simple rule is almost as good as the model. The test allows for the overlap of the forecasts: those of March and April are for almost the same twelve months, so 25 forecasts of this kind say as much as two or three separate ones.
 
 ## 9. What to report
 
@@ -256,7 +256,7 @@ aw_forecast_check(model)
 
 Text for the paper, with your own numbers:
 
-> We evaluated the rule with an interrupted time-series analysis of 72 monthly values (48 before and 24 after January 2017). The model has a linear trend, a change of level and of slope, six pairs of harmonic terms for the season and first-order autoregressive errors, and was estimated by restricted maximum likelihood. P-values and confidence intervals come from a parametric bootstrap of the t statistic with 1,999 simulated series (Arwad). After the change, the rate was on average 2.73 infections per 1,000 patient days lower than expected from the earlier course (95% CI 1.60 to 3.86, p = 0.0015). The conclusion was the same with the other error models that fitted about as well (AR(2), ARMA(1,1), and AR(1) with a seasonal term) and without any single month. The 95% confidence set for the date of the change contained January 2017 only.
+> We evaluated the rule with an interrupted time-series analysis of 72 monthly values (48 before and 24 after January 2017). The model has a linear trend, a change of level and of slope, six pairs of harmonic terms for the season and first-order autoregressive errors, and was estimated by restricted maximum likelihood. P-values and confidence intervals come from a parametric bootstrap of the t statistic with 1,999 simulated series (Arwad). After the change, the rate was on average 2.73 infections per 1,000 patient days lower than expected from the earlier course (95% CI 1.59 to 3.87, p = 0.0015). The conclusion was the same with the other error models that fitted about as well (AR(2), ARMA(1,1), and AR(1) with a seasonal term) and without any single month. The 95% confidence set for the date of the change contained January 2017 only.
 
 ## If something looks wrong
 

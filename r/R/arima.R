@@ -1633,10 +1633,16 @@ aw_arima_select <- function(x, d = NA, D = NA, xreg = NULL, max.p = 5L, max.q = 
 #' returns.
 #'
 #' The verdict rests on the mean absolute error of the forecasts 1 to `h` periods
-#' ahead and on the test of Diebold and Mariano (1995) with the correction for few
-#' forecasts by Harvey, Leybourne and Newbold (1997). `inside` says how often the
-#' values fell into the 95% intervals; much less than 95% means that the intervals
-#' are too narrow for decisions.
+#' ahead and on a test whether both are equally good on average (Diebold and Mariano,
+#' 1995). Forecasts made at neighbouring times are for almost the same periods, so
+#' that their errors are alike. The usual form of the test does not allow for this
+#' enough: when the forecasts cover two to five times `h` periods, it finds a
+#' difference that is not there in 10% to 28% of the cases, also with the correction of
+#' Harvey, Leybourne and Newbold (1997). `aw_forecast_check()` uses the variance of
+#' Coroneo and Iacone (2020) with the exact distribution for forecasts that overlap.
+#'
+#' `inside` says how often the values fell into the 95% intervals; much less than 95%
+#' means that the intervals are too narrow for decisions.
 #'
 #' The orders of the model stay the same; when they were chosen from the whole
 #' series, the check is a little too kind to the model. Regressors enter with
@@ -1653,6 +1659,10 @@ aw_arima_select <- function(x, d = NA, D = NA, xreg = NULL, max.p = 5L, max.q = 
 #'   error divided by that of the better rule; `p.value`; `inside`; `verdict`, one
 #'   sentence; and `forecasts`, all forecasts with the actual values.
 #' @references
+#' Coroneo, L., & Iacone, F. (2020). Comparing predictive accuracy in small samples
+#' using fixed-smoothing asymptotics. *Journal of Applied Econometrics*, 35(4),
+#' 391-409.
+#'
 #' Diebold, F. X., & Mariano, R. S. (1995). Comparing predictive accuracy.
 #' *Journal of Business & Economic Statistics*, 13(3), 253-263.
 #'
@@ -1752,18 +1762,32 @@ aw_arima_again <- function(y, Z, o, eta, origins, restricted) {
   out
 }
 
-# Diebold and Mariano's test with the correction of Harvey, Leybourne and Newbold.
+# Are two forecasts equally good on average (Diebold and Mariano, 1995)? `d` are the
+# differences of their losses at k times one after the other. Their mean is measured
+# against the variation of the m longest waves in d (Coroneo and Iacone, 2020), so that
+# autocorrelation counts. Forecasts for the next h periods share most of these periods with
+# those of the neighbouring times; the p-value is the exact one for differences that are
+# means over h independent normal periods. For h = 1 this is the t distribution with 2 m
+# degrees of freedom, otherwise the integral of Imhof (1961).
 aw_dm_test <- function(d, h) {
   k <- length(d)
-  e <- d - mean(d)
-  g <- vapply(0:(h - 1L), function(j) if (j < k) sum(e[(j + 1L):k] * e[seq_len(k - j)]) / k else 0, 0)
-  v <- g[1L] + 2 * sum(g[-1L])
-  # The sum can be negative; Bartlett weights keep it positive.
-  if (!(v > 1e-8 * g[1L])) v <- g[1L] + 2 * sum((1 - seq_len(h - 1L) / h) * g[-1L])
-  c2 <- (k + 1 - 2 * h + h * (h - 1) / k) / k
-  if (!(v > 0) || !(c2 > 0)) return(list(t = NA_real_, p = 1))
-  t <- mean(d) / sqrt(v / k) * sqrt(c2)
-  list(t = t, p = 2 * stats::pt(-abs(t), k - 1L))
+  m <- max(1L, floor(k^(1 / 3) + 1e-9))
+  w <- 2 * pi * outer(seq_len(m), seq_len(k)) / k
+  A <- rbind(1, sqrt(2) * cos(w), sqrt(2) * sin(w)) / sqrt(k)
+  a <- drop(A %*% d)
+  s <- mean(a[-1L]^2)
+  if (!(s > 1e-20 * a[1L]^2)) return(list(t = NA_real_, p = 1))
+  t <- a[1L] / sqrt(s)
+  if (h == 1L) return(list(t = t, p = 2 * stats::pt(-abs(t), 2 * m)))
+  # The waves as sums over the k + h - 1 periods.
+  at <- seq_len(k + h - 1L)
+  S <- rbind(0, apply(A, 1L, cumsum))
+  L <- qr.R(qr(S[pmin(at, k) + 1L, ] - S[pmax(at - h, 0L) + 1L, ]))
+  v <- eigen(L %*% (c(1, rep(-t^2 / (2 * m), 2L * m)) * t(L)), symmetric = TRUE, only.values = TRUE)$values
+  v <- v / max(abs(v))
+  f <- function(x) vapply(x / (1 - x), function(u) sin(sum(atan(v * u)) / 2) / (u * prod((1 + (v * u)^2)^0.25)), 0) / (1 - x)^2
+  p <- 0.5 + stats::integrate(f, 0, 1, rel.tol = 1e-8, subdivisions = 2000L, stop.on.error = FALSE)$value / pi
+  list(t = t, p = min(1, max(0, p)))
 }
 
 #' @export

@@ -220,6 +220,37 @@ test_that("forecasts and their standard errors are those of the full covariance 
   expect_equal(as.numeric(predict(a, 24)$pred), as.numeric(predict(b, 24)$pred), tolerance = 1e-6)
 })
 
+test_that("differences, missing values and a regressor together keep to the normal distribution", {
+  # The missing and the future values are unknown coefficients in a regression for the
+  # differences, next to that of the regressor.
+  y <- log(as.numeric(AirPassengers))[1:72]
+  miss <- c(5L, 20L, 21L, 50L)
+  y[miss] <- NA
+  x <- sin(1:78 / 5)
+  a <- aw_arima(stats::ts(y, frequency = 12), c(1, 1, 1), c(0, 1, 1), xreg = x[1:72])
+  f <- arma_full(coef(a)[c("ar1", "ma1", "sma1")], c(1, 1, 0, 1, 12))
+  gls <- function(n, unknown) {
+    D <- diff(diff(diag(n)), 12L)
+    U <- chol(arma_cov(f$ar, f$ma, n - 13L))
+    X <- backsolve(U, cbind(-D[, unknown], D %*% x[seq_len(n)]), transpose = TRUE)
+    e <- backsolve(U, D %*% replace(numeric(n), setdiff(1:72, miss), y[-miss]), transpose = TRUE)
+    S <- solve(crossprod(X))
+    b <- drop(S %*% crossprod(X, e))
+    list(b = b, S = S, rss = sum((e - X %*% b)^2), det = 2 * sum(log(diag(U))) + determinant(crossprod(X[, seq_along(unknown)]))$modulus[[1L]])
+  }
+  g <- gls(72L, miss)
+  N <- 72L - 13L - 4L
+  expect_equal(a$sigma2, g$rss / N, tolerance = 1e-8)
+  expect_equal(a$loglik, -0.5 * (N * (log(2 * pi * g$rss / N) + 1) + g$det), tolerance = 1e-8)
+  expect_equal(unname(a$missing), g$b[1:4], tolerance = 1e-8)
+  expect_equal(coef(a)[[4L]], g$b[5L], tolerance = 1e-7)
+  # Six values ahead.
+  g <- gls(78L, c(miss, 73:78))
+  p <- predict(a, 6, newxreg = x[73:78])
+  expect_equal(as.numeric(p$pred), g$b[5:10], tolerance = 1e-8)
+  expect_equal(as.numeric(p$se), sqrt(a$sigma2 * diag(g$S)[5:10]), tolerance = 1e-8)
+})
+
 test_that("aw_arima_select() returns the best of all models", {
   a <- aw_arima_select(LakeHuron, d = 0, max.p = 2, max.q = 2, max.order = 3)
   one <- function(p, q, m) {
@@ -256,15 +287,47 @@ test_that("aw_forecast_check() replays the past", {
     expect_equal(f$last, rep(Nile[i], 2))
   }
   e <- with(r$forecasts, tapply(abs(model - actual) - abs(last - actual), from, mean))
-  n <- length(e)
-  g <- vapply(0:1, function(j) sum((e - mean(e))[(j + 1):n] * (e - mean(e))[1:(n - j)]) / n, 0)
-  t <- mean(e) / sqrt((g[1] + 2 * g[2]) / n) * sqrt((n + 1 - 4 + 2 / n) / n)
-  expect_equal(r$p.value, 2 * stats::pt(-abs(t), n - 1))
-  expect_match(r$verdict, "not shown that the model forecasts better than repeating the last value: its errors are 13% smaller, which chance can explain", fixed = TRUE)
+  expect_equal(r[c("statistic", "p.value")], stats::setNames(arwad:::aw_dm_test(as.numeric(e), 2), c("statistic", "p.value")))
+  # The sentence for each result.
+  expect_match(r$verdict, "^The model forecasts better than repeating the last value: its errors are 13% smaller \\(p = 0\\.0[0-9]+\\)\\.$")
+  say <- function(ratio, p) arwad:::aw_forecast_verdict(utils::modifyList(r, list(ratio = ratio, p.value = p)))
+  expect_match(say(0.87, 0.2), "not shown that the model forecasts better than repeating the last value: its errors are 13% smaller, which chance can explain (p = 0.2)", fixed = TRUE)
+  expect_match(say(1.1, 0.01), "The model does not forecast better than repeating the last value: its errors are 10% larger (p = 0.01)", fixed = TRUE)
   s <- aw_forecast_check(aw_arima(log(UKgas), c(0, 1, 1), c(0, 1, 1)))
   expect_identical(s$h, 4L)
   expect_equal(s$forecasts$season[1:3], as.numeric(log(UKgas))[s$forecasts$from[1:3] + s$forecasts$ahead[1:3] - 4])
   expect_output(print(s), "Mean absolute errors")
+})
+
+test_that("the comparison of forecasts allows for periods that they share", {
+  dm <- arwad:::aw_dm_test
+  set.seed(1)
+  d <- stats::rnorm(30) + 0.5
+  # Three waves (30^(1/3)) with a sine and a cosine each.
+  w <- 2 * pi * outer(1:30, 1:3) / 30
+  v <- sum(crossprod(cbind(cos(w), sin(w)), d)^2) / 3 / 30
+  expect_equal(dm(d, 1)$t, mean(d) * sqrt(30) / sqrt(v), tolerance = 1e-10)
+  expect_equal(dm(d, 1)$p, 2 * stats::pt(-abs(dm(d, 1)$t), 6), tolerance = 1e-10)
+  # Against simulated differences that are means over h periods, also with fewer times
+  # than periods.
+  for (cs in list(c(3L, 9L), c(12L, 61L), c(12L, 12L), c(52L, 8L))) {
+    h <- cs[1L]
+    k <- cs[2L]
+    mean_h <- function(u) (rbind(0, apply(u, 2L, cumsum))[h + seq_len(k), ] - rbind(0, apply(u, 2L, cumsum))[seq_len(k), ]) / h
+    x <- mean_h(matrix(stats::rnorm((k + h - 1L) * 4000L), ncol = 4000L))
+    m <- floor(k^(1 / 3) + 1e-9)
+    w <- 2 * pi * outer(seq_len(k), seq_len(m)) / k
+    t <- abs(colSums(x)) / sqrt(colSums(crossprod(cbind(cos(w), sin(w)), x)^2) / m)
+    q <- stats::quantile(t, 0.95, names = FALSE)
+    one <- x[, which.min(abs(t - q))]
+    expect_lt(abs(dm(one, h)$p - 0.05), 0.015)
+    expect_equal(dm(-1000 * one, h)$p, dm(one, h)$p, tolerance = 1e-6)
+  }
+  # Eleven starts for twelve months: the check gives an answer, and does not claim much.
+  y <- stats::window(AirPassengers, end = c(1952, 10))
+  a <- aw_forecast_check(aw_arima(log(y), c(0, 1, 1), c(0, 1, 1)))
+  expect_identical(a$origins, 11L)
+  expect_true(is.finite(a$statistic) && a$p.value > 0 && a$p.value < 1)
 })
 
 test_that("print() shows the model, and what a reader should know", {

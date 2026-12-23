@@ -27,7 +27,7 @@ Most of the trouble is with models that do not suit the series, such as a statio
 6. **Forecasts** give a mark to each future value. Its variance is that of the forecast error, and includes the uncertainty of the mean, the drift and the regression coefficients, which `predict()` for `arima()` leaves out.
 7. **The number of differences is chosen by the likelihood too.** Models with and without a difference cannot be compared by their likelihood, it is usually said, because they describe different data; so a unit-root test decides first. But a model of the values with an unknown mean implies a model of the changes, with a moving-average unit root, and its likelihood is the one with the mean integrated out (Harville, 1974). So both are models of the same changes, and the smaller AICc decides. The restricted likelihood behaves regularly at the unit root, unlike the least-squares estimate behind the Dickey-Fuller tests (Chen and Deo, 2009). `print()` shows both values and says when the series hardly tells.
 8. **Every model is estimated.** `aw_arima_select()` compares all orders up to the limits, each started from the solutions of the models with one term less, so that a larger model never fits worse. The seasonal difference follows the strength of the season (Wang, Smith and Hyndman, 2006), as in `auto.arima()`.
-9. **The conclusion check** for a forecast is `aw_forecast_check()`: does the model forecast better than repeating the last value, or last year's? It estimates the model again at each origin and uses the test of Diebold and Mariano (1995) with the correction by Harvey, Leybourne and Newbold (1997).
+9. **The conclusion check** for a forecast is `aw_forecast_check()`: does the model forecast better than repeating the last value, or last year's? It estimates the model again at each origin and tests the difference of the mean absolute errors (Diebold and Mariano, 1995). Forecasts made at neighbouring times are for almost the same periods, so their errors are alike; the test uses the variance of Coroneo and Iacone (2020) and the exact distribution for differences that are means over the same number of periods, calculated with the integral of Imhof (1961). The next section says why the usual form is not good enough.
 
 ## Simulation: to difference or not
 
@@ -49,6 +49,20 @@ With 100 values and more, the likelihood takes a needless difference far less of
 
 The forecasts are about equally good. Averaged over all lines, the mean absolute error 1 to 10 periods ahead was 1.015 times that of the right choice with the likelihood and 1.017 times with the KPSS test. The choice matters for what the model says about the series: whether it returns to a mean, and how wide the intervals become far ahead.
 
+## Simulation: the comparison of two forecasts
+
+The usual form of the test, with the correction of Harvey, Leybourne and Newbold (1997), finds a difference that is not there far more often than 5% when the forecasts reach several periods ahead and the series is not very long. 4,000 comparisons of equally good forecasts per number; the forecasts are made at k times, each for the next h periods ([script](../../research/arima/forecast-test.R), [log](../../research/arima/forecast-test.log)).
+
+| k / h | h = 3: usual | ours | h = 4: usual | ours | h = 12: usual | ours | h = 52: usual | ours |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2 | | | 19.6% | 4.4% | 25.8% | 4.3% | 27.8% | 5.2% |
+| 3 | 13.6% | 4.2% | 16.6% | 4.5% | 19.9% | 4.9% | 22.2% | 5.4% |
+| 5 | 10.4% | 5.3% | 11.6% | 4.4% | 15.0% | 5.0% | 14.9% | 4.6% |
+| 10 | 8.0% | 5.1% | 8.0% | 4.7% | 9.1% | 5.0% | | |
+| 20 | 6.3% | 4.9% | 6.7% | 4.8% | 7.2% | 5.0% | | |
+
+The price is power: for a real gain, an autoregression with a coefficient of 0.5 against the last value, `aw_forecast_check()` now finds it in 35% instead of 50% of series of 60 values 1 to 3 periods ahead, in 50% instead of 91% of series of 120 values 1 to 12 periods ahead, and in 81% instead of 72% of series of 200 values one period ahead. The first version of this decision used the usual form. The independent review found that its correction fails when there are fewer forecasts than periods ahead, and the simulation that followed showed the rest.
+
 ## Equivalence
 
 - The likelihood at given parameters equals that of the multivariate normal distribution within 1e-9 per value on 60 random models with regressors and missing values, ordinary and restricted. The covariance matrix comes from `ARMAacf()`.
@@ -57,7 +71,8 @@ The forecasts are about equally good. Averaged over all lines, the mean absolute
 - Against `arima()` where it is exact, the log-likelihoods agree within 1e-6 and the coefficients within a thousandth of their standard errors. This is a tolerance on purpose: two searches end within a small distance of the same maximum, and the distance is not a property of the likelihood. The gate of 1e-9 holds for the likelihood itself.
 - REML gives the estimates of `nlme::gls()` with `corARMA()`.
 - Forecasts and their standard errors equal those from the full covariance matrix within 1e-8, with regressors, with a drift and with seasonal differences.
-- With the same differences, `aw_arima_select()` finds the model of `auto.arima()`'s complete search (without its shortcuts) or a better one on the 12 series that we compared.
+- With the same differences, `aw_arima_select()` finds the model of `auto.arima()`'s complete search (without its shortcuts) for 11 of 12 series that ship with R, and for the logarithm of `UKgas` one whose AICc is 0.5 smaller ([script](../../research/arima/select.R), [log](../../research/arima/select.log)).
+- The p-values of the comparison of forecasts equal those of the t distribution for one period ahead within 1e-8, and the shares in a simulation for overlapping forecasts within its error.
 
 ## Clean-room record
 
@@ -74,10 +89,12 @@ Sources: the papers cited here, the help pages of `arima()`, `KalmanLike()`, `pr
 
 - Box, G. E. P., & Jenkins, G. M. (1976). *Time series analysis: Forecasting and control* (rev. ed.). Holden-Day.
 - Chen, W. W., & Deo, R. S. (2009). The restricted likelihood ratio test at the boundary in autoregressive series. *Journal of Time Series Analysis*, 30(6), 618-630.
+- Coroneo, L., & Iacone, F. (2020). Comparing predictive accuracy in small samples using fixed-smoothing asymptotics. *Journal of Applied Econometrics*, 35(4), 391-409.
 - Diebold, F. X., & Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13(3), 253-263.
 - Harvey, D., Leybourne, S., & Newbold, P. (1997). Testing the equality of prediction mean squared errors. *International Journal of Forecasting*, 13(2), 281-291.
 - Harville, D. A. (1974). Bayesian inference for variance components using only error contrasts. *Biometrika*, 61(2), 383-385.
 - Hyndman, R. J., & Khandakar, Y. (2008). Automatic time series forecasting: The forecast package for R. *Journal of Statistical Software*, 27(3), 1-22.
+- Imhof, J. P. (1961). Computing the distribution of quadratic forms in normal variables. *Biometrika*, 48(3-4), 419-426.
 - Kwiatkowski, D., Phillips, P. C. B., Schmidt, P., & Shin, Y. (1992). Testing the null hypothesis of stationarity against the alternative of a unit root. *Journal of Econometrics*, 54(1-3), 159-178.
 - Ljung, G. M., & Box, G. E. P. (1979). The likelihood function of stationary autoregressive-moving average models. *Biometrika*, 66(2), 265-270.
 - Newbold, P. (1974). The exact likelihood function for a mixed autoregressive-moving average process. *Biometrika*, 61(3), 423-426.

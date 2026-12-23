@@ -69,6 +69,29 @@ test_that("p-values and limits come from the simulated t statistics", {
   expect_equal(b$effects$p.value, a$effects$p.value)
 })
 
+test_that("an interval excludes zero exactly when p is below the limit", {
+  limit <- arwad:::aw_its_limit
+  p <- arwad:::aw_its_p
+  for (B in c(99L, 199L, 1999L)) for (level in c(0.9, 0.95, 0.99)) {
+    d <- as.numeric(seq_len(B))
+    t <- c(d, d + 0.5)
+    expect_identical(t > limit(d, level), vapply(t, function(v) p(d, v), 0) < round(1 - level, 12))
+  }
+  # One of 100 is not below 1 percent.
+  expect_identical(limit(1:99, 0.99), Inf)
+})
+
+test_that("a very short series is analysed as far as possible", {
+  set.seed(1)
+  a <- aw_its(stats::rnorm(6), 4, slope = FALSE, order = c(0, 0, 0), B = 99)
+  expect_identical(nrow(a$checks), 0L)
+  expect_identical(nrow(a$without), 6L)
+  expect_true(is.finite(a$residuals$p.value))
+  out <- utils::capture.output(print(a))
+  expect_true(any(grepl("^Without one value", out)))
+  expect_false(any(grepl("other models of the errors", out)))
+})
+
 test_that("the checks repeat the analysis with other error models and without each value", {
   y <- its_series(n = 40L, at = 21L, jump = 4, rho = 0.3)
   set.seed(1)

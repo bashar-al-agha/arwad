@@ -33,10 +33,16 @@ returns.
 }
 \details{
 The verdict rests on the mean absolute error of the forecasts 1 to \code{h} periods
-ahead and on the test of Diebold and Mariano (1995) with the correction for few
-forecasts by Harvey, Leybourne and Newbold (1997). \code{inside} says how often the
-values fell into the 95\% intervals; much less than 95\% means that the intervals
-are too narrow for decisions.
+ahead and on a test whether both are equally good on average (Diebold and Mariano,
+1995). Forecasts made at neighbouring times are for almost the same periods, so
+that their errors are alike. The usual form of the test does not allow for this
+enough: when the forecasts cover two to five times \code{h} periods, it finds a
+difference that is not there in 10\% to 28\% of the cases, also with the correction of
+Harvey, Leybourne and Newbold (1997). \code{aw_forecast_check()} uses the variance of
+Coroneo and Iacone (2020) with the exact distribution for forecasts that overlap.
+
+\code{inside} says how often the values fell into the 95\% intervals; much less than 95\%
+means that the intervals are too narrow for decisions.
 
 The orders of the model stay the same; when they were chosen from the whole
 series, the check is a little too kind to the model. Regressors enter with
@@ -47,6 +53,10 @@ fit <- aw_arima(log(UKgas), c(0, 1, 1), c(0, 1, 1))
 aw_forecast_check(fit)
 }
 \references{
+Coroneo, L., & Iacone, F. (2020). Comparing predictive accuracy in small samples
+using fixed-smoothing asymptotics. \emph{Journal of Applied Econometrics}, 35(4),
+391-409.
+
 Diebold, F. X., & Mariano, R. S. (1995). Comparing predictive accuracy.
 \emph{Journal of Business & Economic Statistics}, 13(3), 253-263.
 
