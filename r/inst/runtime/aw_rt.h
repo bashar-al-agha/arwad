@@ -13,6 +13,7 @@
 #include <string.h>
 #include <math.h>
 #include <float.h>
+#include <setjmp.h>
 
 /* The test for NaN is one instruction this way; isnan() of the Windows C
  * library takes a number apart instead, which made loops twice as slow. */
@@ -616,6 +617,40 @@ static int32_t aw_lmfit(sl_f64 x, int64_t n, int64_t p, sl_f64 y, double tol, sl
     }
     free(qr); free(yy); free(eff); free(qraux); free(work);
     return out;
+}
+
+/* Where a compiled unit meets a case it does not cover, it stops and GNU R
+ * takes the call: aw_stop() goes back to the shim from any depth of loops, and
+ * aw_stopped() then resets the unit's data stacks, which Goose resets at a
+ * return, and gives the code of the reason. The entry always starts with the
+ * tops that aw_start() saved once. */
+jmp_buf aw_jump;
+static gs_stack *aw_tops = NULL;
+static int32_t aw_code = 0;
+
+__attribute__((noreturn, cold, noinline)) static void aw_stop(int32_t code)
+{
+    aw_code = code;
+#ifdef _WIN32
+    longjmp(aw_jump, 1);
+#else
+    _longjmp(aw_jump, 1);
+#endif
+}
+
+int aw_start(void)
+{
+    size_t size = (size_t) gs_nstks * sizeof(gs_stack);
+    aw_tops = malloc(size > 0 ? size : 1);
+    if (aw_tops == NULL) return 0;
+    memcpy(aw_tops, gs_stks, size);
+    return 1;
+}
+
+int32_t aw_stopped(void)
+{
+    memcpy(gs_stks, aw_tops, (size_t) gs_nstks * sizeof(gs_stack));
+    return aw_code;
 }
 
 /* Called by the shim after the entry returns: hands over the result buffer. */

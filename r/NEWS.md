@@ -44,6 +44,12 @@
   nanoseconds per step, a sum of products 1.5 instead of 5.8. Engines that spend
   their time in matrix routines gain little (the DEA bootstrap 14%).
 
+* The first call of an engine on a computer, which builds its native code, waits
+  less: 14 s instead of 47 s for the PLS-SEM bootstrap on our laptop. The
+  generated C code left a function in up to a thousand places, and each repeated
+  the release of all its vectors; now these places share one exit (`aw_stop()` in
+  the runtime).
+
 * `aw_boot_glm()` no longer stops with "object '.Random.seed' not found" in a
   session in which nothing random has run yet. Release 0.2.0 has this error;
   `set.seed()` before the call avoids it.

@@ -46,11 +46,14 @@ cx_tmp <- function(cx) {
   paste0("t", cx$n)
 }
 
-# Registers a bailout reason and returns the Goose statement that takes it.
+# Registers a bailout reason and returns the Goose statement that takes it. The
+# call of aw_stop() does not come back; the empty loop tells Goose so. A return
+# would repeat the release of all vectors at each of these places, which made the
+# C code of large functions twenty times longer.
 cx_bail <- function(cx, reason, e = NULL) {
   if (!is.null(e)) reason <- paste0(reason, " in ", aw_deparse(e))
   cx$bails <- c(cx$bails, reason)
-  sprintf("return %d;", length(cx$bails) + 1L)
+  sprintf("aw_stop(%d); loop {}", length(cx$bails) + 1L)
 }
 
 cx_var_new <- function(cx, nm, type, kind, init = NULL) {
@@ -1105,6 +1108,7 @@ aw_rt_externs <- c(
   "extern fn aw_ret_int1(x: i32);",
   "extern fn aw_ret_lgl1(x: i32);",
   "extern fn aw_ret_null();",
+  "extern fn aw_stop(code: i32);",
   "extern fn aw_matprod(x: const f64[:], nrx: i64, ncx: i64, y: const f64[:], nry: i64, ncy: i64, z: f64[:]) -> i32;",
   "extern fn aw_crossprod1(x: const f64[:], nr: i64, nc: i64, z: f64[:]) -> i32;",
   "extern fn aw_crossprod2(x: const f64[:], nrx: i64, ncx: i64, y: const f64[:], nry: i64, ncy: i64, z: f64[:]) -> i32;",
@@ -1239,7 +1243,14 @@ aw_shim <- function(info, types, rng = FALSE) {
     "#include <R.h>",
     "#include <Rinternals.h>",
     "#include <Rversion.h>",
+    "#include <setjmp.h>",
     '#include "unit.h"',
+    "",
+    "#ifdef _WIN32",
+    "#define AW_SETJMP(b) setjmp(b)",
+    "#else",
+    "#define AW_SETJMP(b) _setjmp(b)",
+    "#endif",
     "",
     "#if R_VERSION >= R_Version(4, 5, 0)",
     "#define AW_HAS_ATTRIB(a) ANY_ATTRIB(a)",
@@ -1247,6 +1258,9 @@ aw_shim <- function(info, types, rng = FALSE) {
     "#define AW_HAS_ATTRIB(a) (ATTRIB(a) != R_NilValue)",
     "#endif",
     "",
+    "extern jmp_buf aw_jump;",
+    "int aw_start(void);",
+    "int32_t aw_stopped(void);",
     "int aw_res_take(void **buf, int64_t *len, int64_t *nr, int64_t *nc);",
     "static int aw_ready = 0;",
     "",
@@ -1264,12 +1278,17 @@ aw_shim <- function(info, types, rng = FALSE) {
     '        static char arg0[] = "R";',
     "        static char *argv[] = {arg0, NULL};",
     "        goose_init(1, argv);",
+    '        if (!aw_start()) error("arwad: out of memory");',
     "        aw_ready = 1;",
     "    }",
     sprintf('    if (XLENGTH(args) != %d) error("arwad: wrong number of arguments");', n),
     get,
     if (rng) "    GetRNGstate();",
-    sprintf("    int32_t st = aw_entry_@H@(%s);", paste(pass, collapse = ", ")),
+    "    int32_t st;",
+    "    if (AW_SETJMP(aw_jump) == 0)",
+    sprintf("        st = aw_entry_@H@(%s);", paste(pass, collapse = ", ")),
+    "    else",
+    "        st = aw_stopped();",
     if (rng) "    PutRNGstate();",
     "    void *buf = NULL;",
     "    int64_t len = 0, nr = -1, nc = -1;",
