@@ -39,6 +39,11 @@
   was significant in 24% to 28% of the cases, with the correction in 5% to 6%
   (ADR-0019).
 
+* Compiled loops over real numbers are faster, most of all on Windows, with the
+  same results: a matrix product written as three loops takes 2.9 instead of 8.1
+  nanoseconds per step, a sum of products 1.5 instead of 5.8. Engines that spend
+  their time in matrix routines gain little (the DEA bootstrap 14%).
+
 * `aw_boot_glm()` no longer stops with "object '.Random.seed' not found" in a
   session in which nothing random has run yet. Release 0.2.0 has this error;
   `set.seed()` before the call avoids it.

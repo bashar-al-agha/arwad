@@ -14,6 +14,10 @@
 #include <math.h>
 #include <float.h>
 
+/* The test for NaN is one instruction this way; isnan() of the Windows C
+ * library takes a number apart instead, which made loops twice as slow. */
+#define AW_NAN(x) ((x) != (x))
+
 double R_pow(double x, double y);
 
 /* x ^ y as R's arithmetic gives it: a square is x * x, any other power R_pow
@@ -71,7 +75,7 @@ static int aw_isna(double x)
 {
     uint64_t u;
     memcpy(&u, &x, sizeof u);
-    return isnan(x) && (uint32_t) (u & 0xFFFFFFFFu) == 1954u;
+    return AW_NAN(x) && (uint32_t) (u & 0xFFFFFFFFu) == 1954u;
 }
 
 /* mean() of doubles: an extended-precision sum divided by n; when the sum is
@@ -286,7 +290,7 @@ static double aw_colsd(sl_f64 x, int64_t nr, int64_t j, double m)
 static double aw_cov2col(sl_f64 x, int64_t nx, int64_t jx, double mx, double sx,
                          sl_f64 y, int64_t ny, int64_t jy, double my, double sy, int32_t cor)
 {
-    if (nx != ny || nx < 2 || isnan(mx) || isnan(my)) return NAN;
+    if (nx != ny || nx < 2 || AW_NAN(mx) || AW_NAN(my)) return NAN;
     const double *a = x.data + (jx - 1) * nx, *b = y.data + (jy - 1) * ny;
 #ifdef AW_R_COV
     if (cor && (aw_const_col(a, nx, 1) || aw_const_col(b, ny, 1))) return NAN;
@@ -440,22 +444,25 @@ static double aw_nan_of(double x, double y)
     uint64_t ux, uy;
     memcpy(&ux, &x, sizeof ux);
     memcpy(&uy, &y, sizeof uy);
-    if (isnan(x) && !(ux & UINT64_C(0x0008000000000000))) return aw_quiet(x);
-    if (isnan(y) && !(uy & UINT64_C(0x0008000000000000))) return aw_quiet(y);
+    if (AW_NAN(x) && !(ux & UINT64_C(0x0008000000000000))) return aw_quiet(x);
+    if (AW_NAN(y) && !(uy & UINT64_C(0x0008000000000000))) return aw_quiet(y);
 #endif
-    return aw_quiet(isnan(x) ? x : y);
+    return aw_quiet(AW_NAN(x) ? x : y);
 }
 
+/* A NaN operand always gives a NaN, so testing the result is enough. */
 static double aw_dadd(double x, double y)
 {
     double r = x + y;
-    return (isnan(x) || isnan(y)) ? aw_nan_of(x, y) : r;
+    if (AW_NAN(r) && (AW_NAN(x) || AW_NAN(y))) r = aw_nan_of(x, y);
+    return r;
 }
 
 static double aw_dmul(double x, double y)
 {
     double r = x * y;
-    return (isnan(x) || isnan(y)) ? aw_nan_of(x, y) : r;
+    if (AW_NAN(r) && (AW_NAN(x) || AW_NAN(y))) r = aw_nan_of(x, y);
+    return r;
 }
 
 /* min() and max() of doubles (?Extremes): NA wins over NaN, NaN over
@@ -466,7 +473,7 @@ static double aw_rextreme(sl_f64 x, int32_t want_max)
     int seen = 0;
     for (int64_t i = 0; i < x.len; i++) {
         double v = x.data[i];
-        if (isnan(v)) {
+        if (AW_NAN(v)) {
             if (!aw_isna(s)) s = v;
             seen = 1;
         } else if (!seen || (want_max ? v > s : v < s)) {
