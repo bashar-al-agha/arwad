@@ -5,11 +5,12 @@
 
 <p class="arwad-lead"><strong>Keep writing R and keep all of CRAN.</strong> Arwad compiles the numerical work to native code and returns exactly the answers R gives, bit for bit.</p>
 
-<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
+<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/panel.html">Panel data</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
 
 - <span class="arwad-figure">19.3×</span> faster PLS-SEM bootstrap than `seminr` on the same four cores: 10,000 resamples of the ECSI model in 12.5 s instead of 241.4 s.
 - <span class="arwad-figure">43.7×</span> faster regression bootstrap than the usual `lm()` loop.
 - <span class="arwad-figure">8.1×</span> faster bootstrap of efficiency scores (DEA) than `Benchmarking`, one core each: 2,000 replicates for 100 units in 4.3 s instead of 34.9 s.
+- <span class="arwad-figure">0.04 s</span> for 1,000 resamples of a panel with 100 units and random effects, against 40 s for a loop over `plm()`: Arwad works on sums over each unit instead of its rows.
 - <span class="arwad-figure">Bit for bit</span> the estimates of GNU R and `seminr`, on Linux, macOS and Windows in every test run.
 - <span class="arwad-figure">206</span> R functions in the equivalence corpus, every one compiled.
 
@@ -19,11 +20,12 @@ Preliminary figures from one laptop; the method and the raw data are in the [ben
 
 *December 2026, in the development version.*
 
+- **Panel data: fixed or random effects.** The same firms, hospitals or countries over several years, with clustered standard errors, the tests that studies report and a fast bootstrap. [Step-by-step guide](articles/panel.html)
 - **Efficiency analysis (DEA) with confidence intervals.** Which hospitals, banks or schools get the most out of what they use, and how sure can we be? [Step-by-step guide](articles/dea.html)
 - **Does the conclusion hold?** Four checks of whether a survey's conclusion survives wrong answers or weak scales. [Step-by-step guide](articles/conclusion-checks.html)
 - **The rest of a PLS-SEM study.** Group comparison, hidden groups, endogeneity, importance and necessity: ten more analyses since release 0.2.0.
 
-**In preparation:** panel models with fixed and random effects. **After that:** ARIMA and GARCH, then meta-analysis. [Everything new, in preparation and planned](articles/progress.html)
+**In preparation:** ARIMA and GARCH. **After that:** meta-analysis. [Everything new, in preparation and planned](articles/progress.html)
 
 ## For PLS-SEM researchers
 
@@ -52,6 +54,20 @@ aw_boot_dea(X, Y, NREP = 2000)
 ```
 
 The names and results are those of the `Benchmarking` package, so its tools work on them. The [guide](articles/dea.html) goes from the table to targets, scale efficiency, intervals and the text for the paper.
+
+## For panel data
+
+**One table, the usual questions.** Fixed or random effects? Which standard errors? `aw_panel()` estimates the models with the argument names of `plm`, `aw_panel_tests()` runs the tests that studies report, and `aw_boot_panel()` resamples whole units.
+
+```r
+fe <- aw_panel(waiting ~ nurses + patients + factor(year), hospitals,
+               index = c("hospital", "year"))
+summary(fe, vcov = aw_panel_vcov(fe))  # clustered by hospital
+aw_panel_tests(fe)                     # F, Breusch-Pagan, Hausman
+aw_boot_panel(fe, B = 2000)
+```
+
+The [guide](articles/panel.html) goes from the table to the model, the tests, the bootstrap and the text for the paper.
 
 ## Does the conclusion hold?
 
@@ -84,9 +100,9 @@ Each analysis is checked against its reference package; the design decision reco
 | Gaussian copula (endogeneity) * | `aw_assess_copula()` | Liengaard et al. (2025); `nortest` | no R reference: follows the paper ([ADR-0012](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0012-gaussian-copula.md)) |
 | IPMA, NCA, cIPMA * | `aw_assess_ipma()`, `aw_assess_nca()`, `aw_assess_cipma()` | `seminrExtras` | bit for bit, with two documented last-bit gaps ([ADR-0013](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0013-ipma.md), [ADR-0014](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0014-nca.md)) |
 | Data envelopment analysis (CCR, BCC) and its bootstrap * | `aw_dea()`, `aw_boot_dea()` | `Benchmarking`, `deaR`, exact fractions | within 1e-9 on 60 data sets, every score proved optimal ([ADR-0016](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0016-dea.md)) |
+| Panel models: fixed and random effects, clustered standard errors, Hausman test, bootstrap over units * | `aw_panel()`, `aw_panel_vcov()`, `aw_panel_tests()`, `aw_hausman()`, `aw_boot_panel()` | `plm` | within 1e-9 on 60 panels, and on every resample; deliberate differences documented ([ADR-0017](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md)) |
 | Conclusion checks (experimental) * | `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()`, `aw_path_robustness()` | simulations and a real questionnaire | new methods, no reference package ([results](https://github.com/bashar-al-agha/arwad/tree/main/research/measurement)) |
-| Panel models: fixed and random effects, Hausman test | in preparation | `plm` | |
-| ARIMA and GARCH likelihoods | planned | `stats::arima`, `rugarch` | |
+| ARIMA and GARCH likelihoods | in preparation | `stats::arima`, `rugarch` | |
 | Meta-analysis: fixed and random effects (REML) | planned | `metafor` | |
 
 \* In the development version on GitHub, not in release 0.2.0.

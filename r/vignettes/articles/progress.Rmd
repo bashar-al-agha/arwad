@@ -7,7 +7,7 @@ description: >
 
 *Updated 23 December 2026.*
 
-Arwad began on 24 October 2026. Two months later it is a compiler for R with ready-made engines for regression, PLS-SEM and efficiency analysis, checked against the R packages that researchers already use.
+Arwad began on 24 October 2026. Two months later it is a compiler for R with ready-made engines for regression, panel data, PLS-SEM and efficiency analysis, checked against the R packages that researchers already use.
 
 ## Where Arwad stands
 
@@ -16,6 +16,7 @@ Arwad began on 24 October 2026. Two months later it is a compiler for R with rea
 | Releases to cite | Two, each with its own DOI: [0.1.0](https://doi.org/10.5281/zenodo.23725078) (28 October 2026) and [0.2.0](https://doi.org/10.5281/zenodo.24496190) (24 November 2026) |
 | Regression | Bootstrap of linear models, also weighted; logistic, Poisson and Gaussian models and their bootstrap |
 | PLS-SEM | 15 analyses: the bootstrap, BC and BCa intervals, PLSpredict, Q²predict, CVPAT, MICOM, the permutation test, PLS-MGA, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA. Checked on up to 159 models |
+| Panel data | Fixed and random effects, clustered standard errors, the Hausman test and its companions, and the bootstrap over units |
 | Efficiency | Data envelopment analysis with four returns to scale and two directions, and its bootstrap |
 | Conclusion checks | Four experimental checks of whether a survey's conclusion survives wrong answers or weak scales |
 | Your own code | `aw_compile()` turns R functions into native code; 206 test functions, every one with R's results bit for bit |
@@ -27,6 +28,7 @@ What each analysis is compared with, and how closely it agrees, is in the table 
 
 These are in the development version on GitHub, not in release 0.2.0.
 
+- **Panel data: fixed or random effects.** The same firms, hospitals or countries over several years. `aw_panel()` estimates the models, `aw_panel_vcov()` gives clustered standard errors, `aw_panel_tests()` the tests that studies report, and `aw_boot_panel()` resamples whole units: 1,000 resamples of a random-effects model with 100 units take 0.04 s, against 40 s for a loop over `plm()` ([benchmark](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md)). [Step-by-step guide](panel.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md)
 - **Efficiency analysis (DEA), with confidence intervals.** Which hospitals, banks or schools get the most out of what they use, and how sure can we be? `aw_dea()` and `aw_boot_dea()` answer both. No score is returned without a proof that it is the right one, and 2,000 bootstrap replicates for 100 units take 4.3 s instead of 34.9 s with `Benchmarking` ([benchmark](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md)). [Step-by-step guide](dea.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0016-dea.md)
 - **Weighted least squares.** `aw_boot_ols()` takes `weights` and gives the coefficients of `lm(weights = )` on every resample, bit for bit.
 - **PLS-POS.** Looks for hidden groups of respondents for whom the model works differently, and gives the result of `seminrExtras` bit for bit wherever that package finds one. [How it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0015-pls-pos.md)
@@ -37,15 +39,14 @@ These are in the development version on GitHub, not in release 0.2.0.
 
 ## In preparation
 
-**Panel models:** fixed and random effects and the Hausman test, checked against `plm`.
+**ARIMA and GARCH,** checked against R's own `arima()` and `rugarch`.
 
 ## After that
 
-1. **ARIMA and GARCH,** checked against R's own `arima()` and `rugarch`
-2. **Meta-analysis:** fixed and random effects (REML), heterogeneity, leave-one-out and meta-regression, checked against `metafor`
-3. **A release** that collects the December work under its own DOI
-4. **Arwad in the browser:** load a CSV file on this website and run a bootstrap on your own computer, without writing code
-5. **A methods paper** on the compiler and its engines
+1. **Meta-analysis:** fixed and random effects (REML), heterogeneity, leave-one-out and meta-regression, checked against `metafor`
+2. **A release** that collects the December work under its own DOI
+3. **Arwad in the browser:** load a CSV file on this website and run a bootstrap on your own computer, without writing code
+4. **A methods paper** on the compiler and its engines
 
 The whole plan, from the first tests to a runtime of its own, is in the [roadmap](about.html#roadmap).
 
@@ -56,6 +57,7 @@ The whole plan, from the first tests to a runtime of its own, is in the [roadmap
 
 ## Every milestone
 
+- **23 Dec 2026. [Panel data: fixed or random effects](panel.html).** Five functions for the models, the clustered standard errors, the tests and the bootstrap over units, within 1e-9 of `plm` on 60 panels ([ADR-0017](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md)). 1,000 resamples of a random-effects model with 100 units take 0.04 s against 40 s for a loop over `plm()`; most of the gain comes from working on sums over each unit instead of its rows. Comparing digit by digit also showed that two of `plm`'s results in unbalanced panels depend on the mean of the response, and that its Hausman tests are unreliable in models with year dummies ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/panel/README.md)).
 - **23 Dec 2026. [Efficiency analysis (DEA) with confidence intervals](dea.html).** `aw_dea()` and `aw_boot_dea()` join the development version: efficiency scores, and their bias-corrected values and confidence intervals, 8.1 times faster than `Benchmarking` for 100 units. The scores agree with `Benchmarking` within 1e-9, and where the two differ by more, exact fractions confirm Arwad's ([ADR-0016](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0016-dea.md)). On the same day the regression bootstrap learnt weighted least squares.
 - **22 Dec 2026. [Does the conclusion hold? Four checks for survey studies](conclusion-checks.html).** A guide to the experimental checks: which one fits which worry, what to type, what you should see and how to report it. On the same day PLS-POS joined the development version, bit for bit with `seminrExtras` ([ADR-0015](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0015-pls-pos.md)).
 - **21 Dec 2026. The rest of a PLS-SEM study, in the development version.** MICOM, the permutation test and PLS-MGA for group comparisons, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA, each checked against its reference package ([what Arwad covers](../index.html#what-arwad-covers)), and experimental checks of how far a conclusion survives measurement problems.

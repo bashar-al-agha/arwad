@@ -1,0 +1,219 @@
+---
+title: "Panel data with Arwad: fixed or random effects, step by step"
+description: >
+  The same hospitals, firms or countries over several years: which model, which
+  standard errors, which tests. What to type, what you should see and what to
+  write in the paper.
+---
+
+Good hospitals may have more nurses *and* shorter waiting times. A comparison between hospitals then mixes up the two. Panel data, the same hospitals over several years, solve this: each hospital is compared with itself. This guide goes from a table to the model, the standard errors, the tests and the text for the paper. About fifteen minutes.
+
+## Before you start
+
+- The development version of Arwad, as in step 1 of [Get started](get-started.html); panel models are not in release 0.2.0
+- Your data as a table with **one row per unit and year**: a column that names the unit, a column with the year, and one column per variable. Missing years are fine
+
+Goose is not needed for this page: everything runs without it. Type each block in the R console and press **Enter** after each line.
+
+## 1. Decide three things
+
+Write your choices in the study's design file **before** you look at a result.
+
+| Decision | Choice | When it fits |
+|---|---|---|
+| Model | Fixed effects, `model = "within"` | Something about the units that you cannot measure may be related to your regressors. The usual case with firms, hospitals and countries |
+| | Random effects, `model = "random"` | The units are a sample, and what makes them different is unrelated to the regressors. Also gives estimates for things that never change, such as the region |
+| Period effects | `factor(year)` in the formula | Something hits all units in the same year: a pandemic, a price reform |
+| Standard errors | Clustered by unit | Nearly always: a unit's errors are related from year to year |
+
+## 2. Load the package and the example
+
+The example is made up: 60 hospitals over eight years, with the average waiting time in minutes, the number of nurses per ten beds, and the number of patients per day. Every hospital also has a quality that nobody measured. It brings more nurses and shorter waiting times. One row in ten is missing.
+
+```r
+library(arwad)
+set.seed(2026)
+d <- expand.grid(year = 2016:2023, hospital = sprintf("H%02d", 1:60))
+unit <- as.integer(d$hospital)
+quality <- rnorm(60)[unit]
+d$nurses   <- round(8 + 1.5 * quality + rnorm(480), 1)
+d$patients <- round(100 + 25 * rnorm(60)[unit] + 8 * rnorm(480))
+d$waiting  <- round(50 - 2 * d$nurses + 0.2 * d$patients - 5 * quality +
+                    3 * rnorm(480) + 2 * rnorm(8)[d$year - 2015], 1)
+d <- d[sort(sample(480, 432)), c("hospital", "year", "waiting", "nurses", "patients")]
+rownames(d) <- NULL
+head(d, 3)
+#>   hospital year waiting nurses patients
+#> 1      H01 2016    56.1    8.6      120
+#> 2      H01 2017    50.3    8.9      110
+#> 3      H01 2018    52.9    8.6      112
+```
+
+In this made-up world one more nurse shortens the wait by **2 minutes**. Whether the models find that is the test.
+
+For your own study, save the table as a CSV file and load it with `d <- read.csv("hospitals.csv")`.
+
+## 3. The mistake to avoid
+
+First the wrong way, all rows in one regression:
+
+```r
+pooled <- aw_panel(waiting ~ nurses + patients, d, model = "pooling",
+                   index = c("hospital", "year"))
+round(coef(pooled), 2)
+#> (Intercept)      nurses    patients
+#>       71.86       -4.26        0.18
+```
+
+`index` names the two columns with the unit and the period. The estimate for nurses is far beyond the true −2: it also carries the hospitals' quality.
+
+## 4. Fixed effects
+
+```r
+fe <- aw_panel(waiting ~ nurses + patients + factor(year), d,
+               index = c("hospital", "year"))
+round(coef(fe)[c("nurses", "patients")], 2)
+#>   nurses patients
+#>     -2.2      0.2
+```
+
+**Check:** the estimate for nurses is close to −2. Each hospital is now compared with itself, so its quality can no longer mix in.
+
+A regressor that never changes within a hospital, such as its region, has no estimate here. Arwad leaves it out and says so.
+
+## 5. Standard errors that hold
+
+A hospital that waits long this year often waits long next year too. The usual standard errors ignore that and are often too small. Clustered ones allow for it:
+
+```r
+s <- summary(fe, vcov = aw_panel_vcov(fe))
+round(s$coefficients[c("nurses", "patients"), ], 3)
+#>          Estimate Std. Error t value Pr(>|t|)   2.5%  97.5%
+#> nurses     -2.204      0.166 -13.289        0 -2.536 -1.872
+#> patients    0.198      0.018  10.883        0  0.162  0.235
+s$df
+#> [1] 59
+```
+
+**Check:** the degrees of freedom are the number of hospitals minus one, here 59.
+
+The table has the estimate, the standard error, the t value, the p-value and the 95% confidence interval. `summary(fe, vcov = aw_panel_vcov(fe))` without the rest prints everything, period effects included.
+
+With fewer than about 30 units, clustered standard errors are too small, whatever the software. Say so in the paper.
+
+## 6. Fixed or random effects?
+
+One line runs the tests that studies report:
+
+```r
+aw_panel_tests(fe)
+#> Panel tests, effects of hospital: waiting ~ nurses + patients + factor(year)
+#>
+#>                    statistic      df      p       a small p speaks for
+#> F test                 6.394 59, 363 <1e-04  fixed effects over pooled
+#> Breusch-Pagan         29.535       1 <1e-04 random effects over pooled
+#> Hausman, classical   303.075       2 <1e-04  fixed over random effects
+#> Hausman, clustered   197.247       2 <1e-04  fixed over random effects
+#>
+#> The Hausman tests compare only the regressors that differ between units: 2 of 9.
+```
+
+Read it from the top:
+
+1. **F test** and **Breusch-Pagan:** small p-values. The hospitals differ, so pooling all rows is not enough.
+2. **Hausman, clustered:** a small p-value. The random-effects estimates differ from the fixed-effects ones by more than chance: the hospitals' quality is related to the regressors. Report **fixed effects**.
+
+The Hausman tests compare the estimates for nurses and patients, so they have 2 degrees of freedom. The year effects stay in both models but are not compared: they are the same for every hospital and say nothing about a hospital's quality (Wooldridge, 2010, section 10.7.3). `plm` counts them, which makes its Hausman tests unreliable in such models.
+
+Prefer the clustered test to the classical one, which assumes that a hospital's errors are unrelated from year to year. In small samples the classical one is sometimes *undefined*. Arwad then says so instead of printing a p-value.
+
+A large p-value does not prove that random effects are right. It only gives no reason against them.
+
+## 7. Random effects, when they fit
+
+```r
+re <- aw_panel(waiting ~ nurses + patients + factor(year), d, model = "random",
+               index = c("hospital", "year"))
+round(coef(re)[c("nurses", "patients")], 2)
+#>   nurses patients
+#>    -3.70     0.17
+round(re$ercomp, 1)
+#>  idios effect
+#>    9.2    1.7
+```
+
+The estimate for nurses lies between the pooled and the fixed-effects one, so part of the hospitals' quality is still in it. `ercomp` holds the two variances: that of the yearly errors (`idios`) and that of the hospitals (`effect`).
+
+## 8. The bootstrap
+
+The bootstrap draws whole hospitals again and again, each with all its years, and estimates the model every time. It needs no formula for the standard errors, so it is a good second opinion on step 5:
+
+```r
+set.seed(123)
+boot <- aw_boot_panel(fe, B = 2000)
+round(cbind(estimate = boot$estimate, se = boot$se, boot$conf.int)[c("nurses", "patients"), ], 3)
+#>          estimate    se   2.5%  97.5%
+#> nurses     -2.204 0.161 -2.523 -1.875
+#> patients    0.198 0.018  0.160  0.233
+boot$failed
+#> [1] 0
+```
+
+**Check:** the standard errors are close to those of step 5, and `failed` is 0 or small. It counts the draws in which a coefficient had no estimate.
+
+For random effects, `aw_boot_panel(re, B = 2000)` also counts the uncertainty of the two variances, which the usual standard errors leave out.
+
+## 9. Last year's value
+
+`lag()` in the formula takes the value of the year before, for the same hospital. When that year is missing, the value is missing too; it never comes from another year or another hospital.
+
+```r
+lagged <- aw_panel(waiting ~ nurses + lag(nurses) + patients + factor(year), d,
+                   index = c("hospital", "year"))
+round(summary(lagged, vcov = aw_panel_vcov(lagged))$coefficients[c("nurses", "lag(nurses)"), 1:4], 3)
+#>             Estimate Std. Error t value Pr(>|t|)
+#> nurses        -2.135      0.192 -11.116    0.000
+#> lag(nurses)    0.093      0.152   0.610    0.544
+lagged$nobs
+#> [1] 344
+```
+
+**Check:** `nobs` is smaller than before: the first year of each hospital, and every year after a gap, has no year before it.
+
+`lag(nurses, 1:2)` gives two years, `lead(nurses)` the year after, `diff(nurses)` the change.
+
+## 10. What to report
+
+- The number of units, periods and rows, and whether the panel is balanced
+- The model, the period effects, and why
+- The estimates with clustered standard errors and confidence intervals, and the number of clusters
+- The tests of step 6, with the clustered Hausman test
+- The software
+
+> We estimated a fixed-effects model of waiting time with year effects for 60 hospitals over eight years (432 hospital-years, unbalanced). Standard errors are clustered by hospital (60 clusters). An F test and a Breusch-Pagan test rejected the pooled model, and a cluster-robust Hausman test in its regression form (Wooldridge, 2010) rejected random effects. The models were estimated with the R package arwad (Al Agha, 2026).
+
+Give the estimate and its interval from step 5 in the results section, and all test values in a table.
+
+## If something looks wrong
+
+| What you see | What to do |
+|---|---|
+| `more than one row for period` | A hospital has two rows for one year. Find them with `d[duplicated(d[c("hospital", "year")]), ]` |
+| `index must name the columns` | The names in `index` are not column names. Check with `names(d)` |
+| `Without an estimate (absorbed by the fixed effects ...)` | Fixed effects cannot estimate what never changes within a unit. Use the variable in an interaction, or random effects if they fit |
+| `infinite values in row` | A logarithm of zero. Decide how to treat zeros before the analysis |
+| `random effects need more units than coefficients` | Too few units for so many regressors or year dummies. Use fixed effects |
+| `no standard error for ...: the estimated variance is not positive` | Clustering by unit *and* year needs many of both. With a few years, cluster by unit |
+| Numbers differ from `plm` | See *Differences from `plm`* in [`aw_panel()`](../reference/aw_panel.html). The R² of random effects in unbalanced panels and Hausman tests with year dummies differ on purpose |
+
+## How the results were checked
+
+Estimates, covariances and tests agree with the `plm` package within 1e-9 on 60 panels, balanced and unbalanced, and the bootstrap gives `plm`'s estimates on every resample. Arwad differs from `plm` on purpose in two places. In unbalanced panels, `plm`'s R² of random effects and its regression form of the Hausman test change when a constant is added to the response. And its Hausman tests count year dummies, which makes them unreliable in models that have them. The reasons and the simulations are in the [design record](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md).
+
+## References
+
+- Baltagi, B. H. (2021). *Econometric analysis of panel data* (6th ed.). Springer.
+- Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for inference with clustered errors. *Review of Economics and Statistics*, 90(3), 414-427.
+- Hausman, J. A. (1978). Specification tests in econometrics. *Econometrica*, 46(6), 1251-1271.
+- Swamy, P. A. V. B., & Arora, S. S. (1972). The exact finite sample properties of the estimators of coefficients in the error components regression models. *Econometrica*, 40(2), 261-275.
+- Wooldridge, J. M. (2010). *Econometric analysis of cross section and panel data* (2nd ed.). MIT Press.

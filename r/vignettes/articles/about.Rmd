@@ -194,8 +194,8 @@ Source: [docs/ROADMAP.md](https://github.com/bashar-al-agha/arwad/blob/main/docs
 | PLS-SEM path algorithm with 10,000-replicate bootstrap and bias-corrected percentile intervals | `seminr` | Done |
 | PLS-SEM analyses that re-estimate the model many times: PLSpredict and CVPAT, MICOM and multigroup analysis, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA | `seminr`, `seminrExtras`, `cSEM` | Done in the development version |
 | DEA (CCR and BCC; input and output orientation) with its smoothed bootstrap | `Benchmarking` | Done in the development version |
-| Panel fixed and random effects; Hausman test | `plm` | In preparation |
-| ARIMA likelihood; GARCH(1,1) family | `stats::arima`, `rugarch` | Planned |
+| Panel fixed and random effects, clustered standard errors, Hausman test and the bootstrap over units | `plm` | Done in the development version |
+| ARIMA likelihood; GARCH(1,1) family | `stats::arima`, `rugarch` | In preparation |
 | Meta-analysis: fixed effect and random effects (REML) | `metafor` | Planned |
 
 Each engine is validated against its reference package on at least 50 datasets.
