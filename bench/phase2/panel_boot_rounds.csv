@@ -1,0 +1,19 @@
+"round","model","units","rows","resamples","plm_s","qr_loop_s","kernel_in_r_s","arwad_s","largest_difference","same_state"
+1,"fixed effects",100,800,1000,12.05,0.111,0.085,0.0192,2.5e-12,TRUE
+1,"random effects",100,800,1000,40.53,NA,0.469,0.0424,1.6e-10,TRUE
+1,"two-way fixed effects",100,800,1000,17.9,NA,4.575,0.1073,1.1e-12,TRUE
+1,"fixed effects",500,4000,1000,26.63,0.501,NA,0.0755,1.3e-12,TRUE
+1,"random effects",500,4000,1000,79.36,NA,NA,0.1883,6.7e-12,TRUE
+1,"two-way fixed effects",500,4000,1000,35.09,NA,NA,0.5216,2.5e-11,TRUE
+2,"fixed effects",100,800,1000,10.46,0.109,0.078,0.0183,2.5e-12,TRUE
+2,"random effects",100,800,1000,40.04,NA,0.347,0.0423,1.6e-10,TRUE
+2,"two-way fixed effects",100,800,1000,18.07,NA,4.475,0.11,1.1e-12,TRUE
+2,"fixed effects",500,4000,1000,23.2,0.458,NA,0.0697,1.3e-12,TRUE
+2,"random effects",500,4000,1000,83.85,NA,NA,0.1733,6.7e-12,TRUE
+2,"two-way fixed effects",500,4000,1000,29.62,NA,NA,0.5258,2.5e-11,TRUE
+3,"fixed effects",100,800,1000,11.64,0.116,0.086,0.0199,2.5e-12,TRUE
+3,"random effects",100,800,1000,42.87,NA,0.366,0.0453,1.6e-10,TRUE
+3,"two-way fixed effects",100,800,1000,17.36,NA,4.765,0.1137,1.1e-12,TRUE
+3,"fixed effects",500,4000,1000,25.51,0.479,NA,0.0736,1.3e-12,TRUE
+3,"random effects",500,4000,1000,80.87,NA,NA,0.1834,6.7e-12,TRUE
+3,"two-way fixed effects",500,4000,1000,32.93,NA,NA,0.5235,2.5e-11,TRUE
