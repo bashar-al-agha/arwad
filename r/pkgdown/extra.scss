@@ -1,6 +1,8 @@
 // Arwad's colours on top of Bootstrap 5 (bslib): navy #1E3A5F, gold #A16207, and
 // lighter tints for dark mode, the same tokens as the project's earlier pages.
 
+/* The home page's heading is for screen readers and search engines; the banner shows it. */
+.template-home .page-header { min-height: 0; margin: 0; padding: 0; border: 0; }
 .arwad-banner { width: 100%; height: auto; margin-bottom: 1rem; }
 .arwad-banner-dark { display: none; }
 
@@ -35,3 +37,6 @@
   .arwad-actions a.arwad-primary { background: #93C5FD; color: #0B1120; }
   .arwad-figure { color: #FCD34D; }
 }
+
+// Pictures of results: black on white in both modes, no wider than the text needs.
+.arwad-plot { display: block; width: 100%; max-width: 620px; margin: 1rem 0; background: #FFFFFF; border-radius: 0.375rem; }

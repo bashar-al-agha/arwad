@@ -1,0 +1,247 @@
+---
+title: "Efficiency analysis (DEA) with Arwad, step by step"
+description: >
+  Which hospitals, banks or schools get the most out of what they use? Scores,
+  targets, scale efficiency and bias-corrected scores with confidence intervals:
+  what to type and what you should see.
+---
+
+Some hospitals treat more patients than others with the same beds and staff. Data envelopment analysis (DEA) finds the best ones and scores every other hospital against them, without a formula for how beds and staff turn into patients. It works the same way for banks, schools or farms. This guide goes from a table to scores, targets and confidence intervals, and ends with what to report. About fifteen minutes.
+
+## Before you start
+
+- The development version of Arwad, as in step 1 of [Get started](get-started.html); DEA is not in release 0.2.0
+- Goose, as in steps 2 and 3 of that page. Without it everything on this page still runs; step 6 then takes about a minute instead of two seconds
+- Your data as a table: one row per unit (a hospital, a bank, a school), one column per input or output, numbers only, nothing missing
+
+Type each block in the R console and press **Enter** after each line.
+
+## 1. Decide three things
+
+Write your choices in the study's design file **before** you look at a score.
+
+| Decision | Choice | When it fits |
+|---|---|---|
+| What goes in, what comes out | A few inputs and outputs | Every input is used to make the outputs. A common rule: at least three times as many units as inputs and outputs together, and at least inputs times outputs (Cooper, Seiford & Tone, 2007) |
+| Direction | `ORIENTATION = "in"` | The units can change what they use, but not how much is asked of them. Example: public hospitals that must treat whoever comes |
+| | `ORIENTATION = "out"` | The resources are given, and the question is how much more could be done with them |
+| Size | `RTS = "vrs"` | Size matters, so a unit is compared with a mix of units of about its own size (the BCC model) |
+| | `RTS = "crs"` | Every unit could work at the best size (the CCR model) |
+
+## 2. Load the package and the example
+
+The example is made up: 20 hospitals with beds and staff as inputs, and inpatients and outpatients per year as outputs.
+
+```r
+library(arwad)
+set.seed(2026)
+n <- 20
+beds        <- round(runif(n, 60, 500))
+staff       <- round(beds * runif(n, 1.4, 2.6))
+quality     <- runif(n, 0.6, 1)
+inpatients  <- round(28 * beds^0.5 * staff^0.4 * quality)
+outpatients <- round(150 * beds^0.3 * staff^0.6 * quality * runif(n, 0.8, 1))
+hospitals <- data.frame(beds, staff, inpatients, outpatients,
+                        row.names = sprintf("H%02d", 1:n))
+head(hospitals, 3)
+#>     beds staff inpatients outpatients
+#> H01  367   664       5402       28010
+#> H02  305   553       5809       34319
+#> H03  122   205       2012       10921
+```
+
+For your own study, save the table as a CSV file with the units' names in the first column, and load it with `hospitals <- read.csv("hospitals.csv", row.names = 1)`.
+
+Then say which columns are inputs and which are outputs:
+
+```r
+X <- hospitals[, c("beds", "staff")]
+Y <- hospitals[, c("inpatients", "outpatients")]
+```
+
+**Check:** `nrow(X)` gives your number of units, here 20.
+
+## 3. Score every unit
+
+```r
+vrs <- aw_dea(X, Y, RTS = "vrs", ORIENTATION = "in", SLACK = TRUE)
+vrs
+#> DEA, VRS, input orientation: 20 units
+#> Score 1: 8 of 20 units; mean 0.9094
+#>    H01    H02    H03    H04    H05    H06    H07    H08    H09    H10    H11
+#> 0.7540 1.0000 0.9060 0.9126 0.6336 1.0000 1.0000 0.7328 0.9883 0.7064 1.0000
+#>    H12    H13    H14    H15    H16    H17    H18    H19    H20
+#> 0.8833 1.0000 1.0000 0.8323 0.9177 0.9373 1.0000 1.0000 0.9828
+```
+
+**Check:** no score is above 1, and at least one unit has exactly 1.
+
+A score of 1 means that nobody in the data does better with that size. H05 has 0.63: a mix of other hospitals treats at least its patients with 63% of its beds and staff.
+
+With `ORIENTATION = "out"` the scores are 1 or above: 1.25 means that a quarter more could be done with the same beds and staff.
+
+## 4. Look at one unit
+
+Which hospitals is H05 compared with, and how much would it need if it worked like them?
+
+```r
+round(vrs$lambda["H05", vrs$lambda["H05", ] > 0], 2)
+#> L_H07 L_H11 L_H14
+#>  0.50  0.42  0.08
+target <- vrs$lambda %*% as.matrix(X)
+rbind(now = X["H05", ], target = round(target["H05", ]))
+#>        beds staff
+#> now     304   576
+#> target  193   365
+```
+
+**Check:** the weights add up to 1. H05 is compared with a mix that is half H07.
+
+The target is a comparison, not an instruction: it says what the mix needs, not that H05 could close 111 beds tomorrow.
+
+Some units could do better still. `vrs$sx` holds the inputs that could shrink further, and `vrs$sy` the outputs that could still grow:
+
+```r
+round(vrs$sy["H05", ])
+#>  sy1  sy2
+#>    0 1520
+```
+
+The mix would also treat 1,520 more outpatients (the second output) than H05.
+
+## 5. Is it the way of working, or the size?
+
+Score the units again as if every size were equally good. The two scores divided give the **scale efficiency**: how much a unit loses by its size alone.
+
+```r
+crs <- aw_dea(X, Y, RTS = "crs", ORIENTATION = "in")
+drs <- aw_dea(X, Y, RTS = "drs", ORIENTATION = "in")
+scale <- crs$eff / vrs$eff
+size <- ifelse(abs(scale - 1) < 1e-9, "best size",
+               ifelse(abs(drs$eff - crs$eff) < 1e-9, "too small", "too large"))
+head(data.frame(crs = crs$eff, vrs = vrs$eff, scale, size), 6)
+#>           crs       vrs     scale      size
+#> H01 0.7270384 0.7539615 0.9642911 too large
+#> H02 0.9391409 1.0000000 0.9391409 too large
+#> H03 0.8638950 0.9059869 0.9535403 too small
+#> H04 0.8729199 0.9126162 0.9565028 too small
+#> H05 0.6147904 0.6336017 0.9703104 too large
+#> H06 0.7335818 1.0000000 0.7335818 too small
+```
+
+**Check:** no scale efficiency is above 1.
+
+H06 works as well as any hospital of its size (`vrs` is 1), but being so small costs it 27%. H05 is the opposite: its size costs it 3%, its way of working 37%.
+
+## 6. Correct the bias and add confidence intervals
+
+The scores are too good: the best practice they are measured against comes from the same 20 hospitals, and the truly best hospital may not be among them. The bootstrap of Simar and Wilson (1998) estimates how much too good, and gives a confidence interval for each score.
+
+```r
+set.seed(123)
+boot <- aw_boot_dea(X, Y, NREP = 2000, RTS = "vrs", ORIENTATION = "in")
+boot
+#> DEA, VRS, input orientation: 20 units
+#> Smoothed bootstrap (Simar & Wilson, 1998), 2000 replicates; 95% intervals
+#>      score corrected    bias  lower  upper
+#> H01 0.7540    0.7302 0.02375 0.7006 0.7518
+#> H02 1.0000    0.9259 0.07411 0.8098 0.9973
+#> H03 0.9060    0.8694 0.03660 0.8180 0.9033
+#> H04 0.9126    0.8848 0.02777 0.8500 0.9099
+#> H05 0.6336    0.6187 0.01490 0.6002 0.6317
+#> H06 1.0000    0.9318 0.06822 0.8420 0.9967
+#> H07 1.0000    0.9521 0.04788 0.8962 0.9963
+#> H08 0.7328    0.7076 0.02518 0.6631 0.7310
+#> H09 0.9883    0.9590 0.02932 0.9190 0.9862
+#> H10 0.7064    0.6744 0.03200 0.6338 0.7037
+#> H11 1.0000    0.9027 0.09732 0.7508 0.9969
+#> H12 0.8833    0.8512 0.03207 0.7983 0.8802
+#> H13 1.0000    0.9285 0.07155 0.8578 0.9957
+#> H14 1.0000    0.8975 0.10246 0.7385 0.9961
+#> H15 0.8323    0.7982 0.03405 0.7358 0.8303
+#> H16 0.9177    0.8906 0.02712 0.8581 0.9151
+#> H17 0.9373    0.9028 0.03444 0.8613 0.9346
+#> H18 1.0000    0.9272 0.07282 0.8403 0.9969
+#> H19 1.0000    0.9373 0.06272 0.8758 0.9967
+#> H20 0.9828    0.9327 0.05003 0.8571 0.9788
+```
+
+**Check:** every corrected score is below the score and lies between `lower` and `upper`.
+
+The first call on a computer builds the engine, which takes about half a minute; it is kept. After that this call takes about two seconds. Keep the `set.seed()` line: with it, your numbers can be reproduced.
+
+Read the interval before you rank. H16 and H17 differ by 0.02 in the score, but their intervals overlap almost entirely: these data cannot say which of the two is better. A picture shows it for all units:
+
+```r
+o <- order(boot$eff.bc)
+dotchart(boot$eff.bc[o], pch = 19, xlim = c(0.55, 1),
+         xlab = "Efficiency (corrected for bias) and 95% interval")
+segments(boot$conf.int[o, 1], seq_along(o), boot$conf.int[o, 2], seq_along(o))
+points(boot$eff[o], seq_along(o))
+```
+
+![The corrected scores of the 20 hospitals from lowest to highest (filled dots) with their 95% intervals, and the scores before the correction (open dots). H05, H10, H08 and H01 stand clearly below the rest; the intervals of the others overlap.](dea-intervals.png){.arwad-plot}\
+
+Filled dots are the corrected scores, lines their intervals, open dots the scores before the correction. H05, H10, H08 and H01 are clearly less efficient than most; among the others the order is uncertain.
+
+## 7. Save and report it
+
+```r
+results <- data.frame(score = boot$eff, corrected = boot$eff.bc,
+                      lower = boot$conf.int[, 1], upper = boot$conf.int[, 2],
+                      scale = scale)
+write.csv(round(results, 3), "dea_results.csv")
+```
+
+**Check:** the file `dea_results.csv` is in the folder that `getwd()` names, with one row per unit.
+
+Two or three sentences are enough in the paper:
+
+> We measured technical efficiency with input-oriented DEA under variable returns to scale (Banker, Charnes & Cooper, 1984), with beds and staff as inputs and inpatients and outpatients as outputs. Scores were corrected for bias with the smoothed bootstrap of Simar and Wilson (1998; 2,000 replicates, 95% intervals). The mean score was 0.91 before and 0.86 after the correction (arwad 0.2.0.9000 in R 4.6.0).
+
+Give the inputs and outputs, the direction, the returns to scale, the number of units and of replicates, and the version from `packageVersion("arwad")`.
+
+## Limits
+
+- **The best of your sample, not the best possible.** A score of 1 says that nobody in the data does better. Scores from different samples cannot be compared
+- **One wrong number can move many scores,** because the best units set the standard for the others. Check the data of the units with score 1 first
+- **The bootstrap assumes** that inefficiency has nothing to do with size or with the mix of inputs. If small hospitals are less efficient as a group, do not rely on the intervals
+- **Do not explain the scores with an ordinary regression.** The scores depend on each other; Simar and Wilson (2007) describe a bootstrap for this second step. Arwad does not have it yet
+
+## If you see an error
+
+| Message | What to do |
+|---|---|
+| `could not find function "aw_dea"` | You have release 0.2.0. Install the development version (step 1 of [Get started](get-started.html)) |
+| `X has missing or infinite values (unit ...)` | Complete these units, or leave them out and report how many |
+| `X has columns that are not numbers.` | A column holds text, often a thousands separator such as `1,200`. Remove it in the CSV file and load it again |
+| `inputs must not be negative with ORIENTATION = "in".` | Check the numbers: nobody uses less than nothing |
+| `every unit needs a positive input (unit ... has none).` | This unit uses nothing in the table. Check its row |
+| `no reliable score for unit ...` | Its numbers are many orders of magnitude away from the others, nearly always a wrong unit or decimal place. Rarely, numbers that should be equal differ in their last digits: round them |
+| `every unit is efficient, so there is no distribution of scores to draw from.` | Too few units for so many inputs and outputs. Use fewer of them, or more units |
+
+## Already using the Benchmarking package?
+
+The names and the results are the same, so two words change:
+
+| `Benchmarking` | Arwad |
+|---|---|
+| `dea(X, Y, RTS = "vrs")` | `aw_dea(X, Y, RTS = "vrs")` |
+| `dea.boot(X, Y, NREP = 2000)` | `aw_boot_dea(X, Y, NREP = 2000)` |
+
+The scores agree within 1e-9, and after the same `set.seed()` the bootstrap draws the same replicates. `summary()`, `peers()`, `excess()` and `slack()` of `Benchmarking` work on the result of `aw_dea()`. How it was checked, and the few deliberate differences: [ADR-0016](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0016-dea.md).
+
+## Next
+
+- The help pages give every argument: [`aw_dea()`](../reference/aw_dea.html), also for a separate group of reference units and for multipliers, and [`aw_boot_dea()`](../reference/aw_boot_dea.html)
+- [What is new and what comes next](progress.html)
+
+## References
+
+Banker, R. D., Charnes, A., & Cooper, W. W. (1984). Some models for estimating technical and scale inefficiencies in data envelopment analysis. *Management Science*, 30(9), 1078-1092.
+
+Cooper, W. W., Seiford, L. M., & Tone, K. (2007). *Data envelopment analysis: A comprehensive text with models, applications, references and DEA-Solver software* (2nd ed.). Springer.
+
+Simar, L., & Wilson, P. W. (1998). Sensitivity analysis of efficiency scores: How to bootstrap in nonparametric frontier models. *Management Science*, 44(1), 49-61.
+
+Simar, L., & Wilson, P. W. (2007). Estimation and inference in two-stage, semi-parametric models of production processes. *Journal of Econometrics*, 136(1), 31-64.

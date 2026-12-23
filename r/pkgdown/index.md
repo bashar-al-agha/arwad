@@ -1,16 +1,29 @@
+<h1 class="visually-hidden">Arwad: R, compiled</h1>
+
 <img class="arwad-banner arwad-banner-light" src="arwad-banner-light.png" alt="Arwad: R, compiled. A statistical programming language.">
 <img class="arwad-banner arwad-banner-dark" src="arwad-banner-dark.png" alt="Arwad: R, compiled. A statistical programming language.">
 
 <p class="arwad-lead"><strong>Keep writing R and keep all of CRAN.</strong> Arwad compiles the numerical work to native code and returns exactly the answers R gives, bit for bit.</p>
 
-<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/about.html#verified-results">Verified results</a></p>
+<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
 
 - <span class="arwad-figure">19.3×</span> faster PLS-SEM bootstrap than `seminr` on the same four cores: 10,000 resamples of the ECSI model in 12.5 s instead of 241.4 s.
 - <span class="arwad-figure">43.7×</span> faster regression bootstrap than the usual `lm()` loop.
+- <span class="arwad-figure">8.1×</span> faster bootstrap of efficiency scores (DEA) than `Benchmarking`, one core each: 2,000 replicates for 100 units in 4.3 s instead of 34.9 s.
 - <span class="arwad-figure">Bit for bit</span> the estimates of GNU R and `seminr`, on Linux, macOS and Windows in every test run.
 - <span class="arwad-figure">206</span> R functions in the equivalence corpus, every one compiled.
 
 Preliminary figures from one laptop; the method and the raw data are in the [benchmark report](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).
+
+## What is new
+
+*December 2026, in the development version.*
+
+- **Efficiency analysis (DEA) with confidence intervals.** Which hospitals, banks or schools get the most out of what they use, and how sure can we be? [Step-by-step guide](articles/dea.html)
+- **Does the conclusion hold?** Four checks of whether a survey's conclusion survives wrong answers or weak scales. [Step-by-step guide](articles/conclusion-checks.html)
+- **The rest of a PLS-SEM study.** Group comparison, hidden groups, endogeneity, importance and necessity: ten more analyses since release 0.2.0.
+
+**In preparation:** panel models with fixed and random effects. **After that:** ARIMA and GARCH, then meta-analysis. [Everything new, in preparation and planned](articles/progress.html)
 
 ## For PLS-SEM researchers
 
@@ -26,6 +39,19 @@ summary(boot)$bootstrapped_paths
 ```
 
 `measurement` and `structure` are the usual `constructs()` and `relationships()`. Path coefficients, loadings, weights and total effects are identical to `bootstrap_model()`'s; models the engine does not cover yet are passed to `seminr` itself. The [step-by-step guide](articles/pls-sem.html) goes from the model to BC and BCa intervals, indirect effects, moderation, CVPAT, PLSpredict and the report.
+
+## For efficiency studies
+
+**Scores you can defend.** Data envelopment analysis (DEA) scores every unit against the best practice in your data. `aw_dea()` proves each score from the data before it returns it, and `aw_boot_dea()` corrects the scores for bias and adds confidence intervals.
+
+```r
+X <- hospitals[, c("beds", "staff")]
+Y <- hospitals[, c("inpatients", "outpatients")]
+aw_dea(X, Y, RTS = "vrs", ORIENTATION = "in")
+aw_boot_dea(X, Y, NREP = 2000)
+```
+
+The names and results are those of the `Benchmarking` package, so its tools work on them. The [guide](articles/dea.html) goes from the table to targets, scale efficiency, intervals and the text for the paper.
 
 ## Does the conclusion hold?
 
@@ -46,7 +72,7 @@ Each analysis is checked against its reference package; the design decision reco
 | Analysis | Arwad | Checked against | Agreement |
 |---|---|---|---|
 | Compile your own functions | `aw_compile()` | GNU R | bit for bit on the 206-function corpus |
-| Regression bootstrap (OLS) | `aw_boot_ols()` | `stats::lm` | bit for bit on 55 designs |
+| Regression bootstrap (OLS; weighted *) | `aw_boot_ols()` | `stats::lm` | bit for bit on 55 designs; weighted on 50 |
 | Generalised linear models: logistic, Poisson, Gaussian | `aw_glm_fit()`, `aw_boot_glm()` | `stats::glm` | identical on 165 fits, warnings included |
 | PLS-SEM bootstrap | `aw_boot_pls()` | `seminr` | bit for bit on 159 models (HTMT within four units in the last place) ([ADR-0006](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0006-pls-sem-engine.md)) |
 | BC and BCa confidence intervals | `aw_pls_ci()` | `seminr`, `boot` | percentile limits bit for bit on 80 models ([ADR-0007](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0007-pls-sem-confidence-intervals.md)) |
@@ -57,9 +83,9 @@ Each analysis is checked against its reference package; the design decision reco
 | CTA-PLS * | `aw_assess_cta()` | `seminrExtras` | bit for bit on 159 models ([ADR-0011](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0011-cta-pls.md)) |
 | Gaussian copula (endogeneity) * | `aw_assess_copula()` | Liengaard et al. (2025); `nortest` | no R reference: follows the paper ([ADR-0012](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0012-gaussian-copula.md)) |
 | IPMA, NCA, cIPMA * | `aw_assess_ipma()`, `aw_assess_nca()`, `aw_assess_cipma()` | `seminrExtras` | bit for bit, with two documented last-bit gaps ([ADR-0013](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0013-ipma.md), [ADR-0014](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0014-nca.md)) |
+| Data envelopment analysis (CCR, BCC) and its bootstrap * | `aw_dea()`, `aw_boot_dea()` | `Benchmarking`, `deaR`, exact fractions | within 1e-9 on 60 data sets, every score proved optimal ([ADR-0016](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0016-dea.md)) |
 | Conclusion checks (experimental) * | `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()`, `aw_path_robustness()` | simulations and a real questionnaire | new methods, no reference package ([results](https://github.com/bashar-al-agha/arwad/tree/main/research/measurement)) |
-| Data envelopment analysis (CCR, BCC) | planned | `Benchmarking` | |
-| Panel models: fixed and random effects, Hausman test | planned | `plm` | |
+| Panel models: fixed and random effects, Hausman test | in preparation | `plm` | |
 | ARIMA and GARCH likelihoods | planned | `stats::arima`, `rugarch` | |
 | Meta-analysis: fixed and random effects (REML) | planned | `metafor` | |
 
@@ -76,7 +102,7 @@ Compiling needs Goose v2026.3 and the C compiler R uses for packages (Rtools on 
 
 ## Status
 
-This site documents the development version on GitHub (0.2.0.9000); see [what changed](news/index.html). The latest archived release is **0.2.0** (24 November 2026). Phase 1, the compiler slice, is complete; Phase 2, the statistical engines, is under way ([roadmap](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md)).
+This site documents the development version on GitHub (0.2.0.9000); see [what is new and what comes next](articles/progress.html) and the [changelog](news/index.html). The latest archived release is **0.2.0** (24 November 2026). Phase 1, the compiler slice, is complete; Phase 2, the statistical engines, is under way ([roadmap](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md)).
 
 ## Cite
 

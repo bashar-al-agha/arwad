@@ -54,10 +54,19 @@ navbar:
         href: articles/get-started.html
       - text: A PLS-SEM study with Arwad, step by step
         href: articles/pls-sem.html
+      - text: Efficiency analysis (DEA) with Arwad, step by step
+        href: articles/dea.html
       - text: Does the conclusion hold? Four checks for survey studies
         href: articles/conclusion-checks.html
       - text: About Arwad, results and roadmap
         href: articles/about.html
+    news:
+      text: News
+      menu:
+      - text: What is new and what comes next
+        href: articles/progress.html
+      - text: Changelog
+        href: news/index.html
     design:
       text: Design
       menu:
@@ -96,7 +105,9 @@ articles:
   contents:
   - articles/get-started
   - articles/pls-sem
+  - articles/dea
   - articles/conclusion-checks
+  - articles/progress
   - articles/about
 - title: Site
   contents:
@@ -156,6 +167,14 @@ reference:
   - aw_assess_ipma
   - aw_assess_nca
   - aw_assess_cipma
+- title: Data envelopment analysis (DEA)
+  desc: >
+    Efficiency scores (CCR, BCC) and their smoothed bootstrap, for the results of
+    `Benchmarking::dea()` and `dea.boot()`. [Step by step guide](../articles/dea.html).
+    Development version: not in release 0.2.0.
+  contents:
+  - aw_dea
+  - aw_boot_dea
 - title: Conclusion checks (experimental)
   desc: >
     How far a research conclusion survives measurement problems: item omissions,

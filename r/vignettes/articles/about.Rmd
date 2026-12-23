@@ -136,6 +136,18 @@ PLSpredict, the cross-validated prediction the Primer requires, runs on the same
 
 The analyses added in the development version (MICOM, multigroup analysis, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA) are checked for agreement in every test run, but have not been benchmarked yet, so no speed is claimed for them here.
 
+### Phase 2, fourth engine: a compiled bootstrap of efficiency scores (DEA)
+
+The smoothed bootstrap of Simar and Wilson (1998) with 2,000 replicates, variable returns to scale, one core each; `Benchmarking`'s fastest of three runs against Arwad's median, from the same seed:
+
+| Units | Linear programs | `Benchmarking::dea.boot()` | `aw_boot_dea()` | Faster |
+|--:|--:|--:|--:|--:|
+| 50 | 100,000 | 10.90 s | 0.73 s | 14.9× |
+| 100 | 200,000 | 34.94 s | 4.31 s | 8.1× |
+| 200 | 400,000 | 113.43 s | 12.09 s | 9.4× |
+
+Of the 2,100,000 replicate scores, 2,099,850 agree within 1e-9; the largest difference is 7.4e-8, the rounding of the reference's solver. Source: [benchmark report, §3g](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).
+
 ### Phase 0: OLS and case bootstrap, R against hand-written Goose
 
 | Result | Value |
@@ -178,11 +190,11 @@ Source: [docs/ROADMAP.md](https://github.com/bashar-al-agha/arwad/blob/main/docs
 
 | Engine | Reference | Status |
 |---|---|---|
-| OLS, WLS, GLM (IRLS) | `stats::lm`, `stats::glm` | OLS and GLM done; WLS next |
+| OLS, WLS, GLM (IRLS) | `stats::lm`, `stats::glm` | Done (WLS in the development version) |
 | PLS-SEM path algorithm with 10,000-replicate bootstrap and bias-corrected percentile intervals | `seminr` | Done |
 | PLS-SEM analyses that re-estimate the model many times: PLSpredict and CVPAT, MICOM and multigroup analysis, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA | `seminr`, `seminrExtras`, `cSEM` | Done in the development version |
-| DEA (CCR and BCC; input and output orientation) | `Benchmarking` | Planned |
-| Panel fixed and random effects; Hausman test | `plm` | Planned |
+| DEA (CCR and BCC; input and output orientation) with its smoothed bootstrap | `Benchmarking` | Done in the development version |
+| Panel fixed and random effects; Hausman test | `plm` | In preparation |
 | ARIMA likelihood; GARCH(1,1) family | `stats::arima`, `rugarch` | Planned |
 | Meta-analysis: fixed effect and random effects (REML) | `metafor` | Planned |
 
@@ -239,25 +251,7 @@ Reproduce with `Rscript scripts/cran_census.R` from the repository.
 
 ## Milestones
 
-- **22 Dec 2026. [Does the conclusion hold? Four checks for survey studies](conclusion-checks.html).** A guide to the experimental checks: which one fits which worry, what to type, what you should see and how to report it. On the same day PLS-POS joined the development version, bit for bit with `seminrExtras` ([ADR-0015](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0015-pls-pos.md)).
-- **21 Dec 2026. The rest of a PLS-SEM study, in the development version.** MICOM, the permutation test and PLS-MGA for group comparisons, FIMIX-PLS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA, each checked against its reference package ([what Arwad covers](../index.html#what-arwad-covers)), and experimental checks of how far a conclusion survives measurement problems.
-- **24 Nov 2026. [Arwad 0.2.0 is archived on Zenodo, with CVPAT 8.5 times faster than `seminrExtras`](https://doi.org/10.5281/zenodo.24496190).** The second citable release adds the PLS-SEM analyses the Primer asks for, each with the result of `seminr` or `seminrExtras`, bit for bit: consistent PLS, BCa intervals, moderation, PLSpredict, and CVPAT and Q²predict. PLSpredict, measured again on the same day, took 0.48 s against 5.87 s for `seminr`, 12.2 times faster (11.5 times on 3 November). [Release notes](https://github.com/bashar-al-agha/arwad/releases/tag/v0.2.0).
-- **3 Nov 2026. [PLSpredict, compiled: 11.5 times faster than `seminr`, the same result](pls-sem.html#predictive-power-plspredict).** It draws the folds `seminr::predict_pls()` draws and returns its result bit for bit, on Linux, macOS and Windows. From this version on Arwad is licensed under the Apache License 2.0, which adds a patent licence from every contributor and keeps the project's name its own; v0.1.0 and earlier versions stay under the MIT licence.
-- **2 Nov 2026. [Moderation benchmark: the Primer's model 6.8 times faster than `seminr`](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** 10,000 resamples of the Primer's corporate reputation model with switching costs as moderator took 57.6 s on four cores against 390.1 s for `seminr` 2.6.0 on the same cores (its fastest of three rounds against Arwad's median). The figure first given, 4.0 and 3.1 times faster, came from a single round in which the four workers were unusually slow.
-- **29 Oct 2026. [Moderation in PLS-SEM, native](pls-sem.html#moderation-interaction-terms).** Two-stage interaction terms (moderation, `seminr`'s default) and quadratic terms run natively, bit for bit with `seminr::bootstrap_model()` on 34 test models; BCa intervals work for them too.
-- **29 Oct 2026. [A PLS-SEM study with Arwad, step by step](pls-sem.html).** A guide through a whole study, with what you should see after each step.
-- **29 Oct 2026. [BCa intervals for PLS-SEM, with a compiled jackknife](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0007-pls-sem-confidence-intervals.md).** The jackknife for the ECSI model takes 0.43 s, against 4.7 s with `seminr`, and its leave-one-out estimates equal `seminr`'s bit for bit.
-- **29 Oct 2026. [Consistent PLS runs natively, matched to `seminr` 2.6.0: 8.5 times faster](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** Arwad follows whichever `seminr` version is installed, bit for bit, and its CI tests both. Found on the way: `bootstrap_model()` estimates every resample with `maxIt = 300`, whatever the model was estimated with.
-- **28 Oct 2026. [Arwad 0.1.0, the first citable release, is archived on Zenodo](https://doi.org/10.5281/zenodo.23725078).** The compiler, the OLS, GLM and PLS-SEM engines and the bias-corrected confidence intervals. [Release notes](https://github.com/bashar-al-agha/arwad/releases/tag/v0.1.0).
-- **28 Oct 2026. [Bias-corrected confidence intervals for PLS-SEM: `aw_pls_ci()`](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0007-pls-sem-confidence-intervals.md).** Percentile limits equal `seminr`'s on all 80 test models, bit for bit; the bias correction is the one R's `boot` package applies.
-- **28 Oct 2026. [Formative constructs run natively: the Primer's extended model 14.4 times faster than `seminr`](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** Mode B weights are reproduced bit for bit; HTMT agrees with `seminr` to within four units in the last place.
-- **28 Oct 2026. [The compiler keeps column statistics: PLS-SEM bootstrap 19.3 times faster than `seminr`](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0006-pls-sem-engine.md).** 10,000 resamples take 12.5 s on four cores against 241.4 s for `seminr`.
-- **28 Oct 2026. [Matrix columns compile, and fallbacks are announced](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0005-guarded-native-execution.md).** A function that runs in GNU R instead of native code now says so, with the reason.
-- **27 Oct 2026. [PLS-SEM engine: `aw_boot_pls()`](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0006-pls-sem-engine.md).** A drop-in replacement for `seminr::bootstrap_model()`, bit-identical to it on 53 models.
-- **27 Oct 2026. [GLM engine: `aw_glm_fit()` and `aw_boot_glm()`](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md).** Logistic, Poisson and Gaussian models, identical to `glm.fit()` on 165 fits, warnings included.
-- **27 Oct 2026. [Phase 1 complete](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md).** A 201-function equivalence corpus compiled and matched GNU R bit for bit on Linux, macOS and Windows, with no memory errors under AddressSanitizer.
-
-The full history is in the [changelog](../news/index.html) and on [GitHub](https://github.com/bashar-al-agha/arwad/commits/main).
+What was added last, what is in preparation and every milestone since the start are on their own page: [What is new and what comes next](progress.html).
 
 ## Licence and citation
 
