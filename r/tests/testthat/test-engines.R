@@ -115,6 +115,45 @@ test_that("aw_boot_ols() equals the same bootstrap run in R, on 50 datasets", {
   }
 })
 
+test_that("aw_boot_ols() with weights equals lm(weights = ) on every resample, on 50 datasets", {
+  designs <- aw_designs()
+  same <- 0L
+  for (k in seq_along(designs)) {
+    d <- designs[[k]]
+    n <- length(d$y)
+    set.seed(k)
+    w <- if (k %% 2L) stats::runif(n, 0.1, 5) else as.double(sample(1:9, n, TRUE))
+    set.seed(11)
+    b <- aw_boot_ols(d$X, d$y, B = 6, weights = w)
+    set.seed(11)
+    full <- TRUE
+    for (r in 1:6) {
+      i <- sample.int(n, replace = TRUE)
+      want <- stats::lm.wfit(d$X[i, , drop = FALSE], d$y[i], w[i])
+      # A rank-deficient resample has other conventions (help page).
+      if (want$rank < ncol(d$X)) full <- FALSE else {
+        expect_true(identical(b[r, ], unname(want$coefficients), num.eq = FALSE),
+                    label = paste(names(designs)[k], "replicate", r))
+      }
+    }
+    same <- same + full
+  }
+  expect_gte(same, 50L)
+  X <- cbind(1, mtcars$wt)
+  set.seed(2)
+  b <- aw_boot_ols(X, mtcars$mpg, B = 1, weights = mtcars$hp)
+  set.seed(2)
+  i <- sample.int(32, replace = TRUE)
+  expect_identical(b[1, ], unname(stats::coef(stats::lm(mpg ~ wt, mtcars[i, ], weights = hp))))
+  set.seed(3)
+  one <- aw_boot_ols(X, mtcars$mpg, B = 2, weights = mtcars$hp)
+  set.seed(3)
+  expect_identical(aw_boot_ols(X, mtcars$mpg, B = 2, weights = matrix(mtcars$hp)), one) # as one column
+  for (w in list(1:3, c(0, rep(1, 31)), rep(NA, 32), rep("1", 32), -mtcars$wt)) {
+    expect_error(aw_boot_ols(X, mtcars$mpg, B = 2, weights = w), "weights must be positive")
+  }
+})
+
 test_that("aw_boot_ols() keeps the column names of X", {
   X <- cbind(intercept = 1, wt = mtcars$wt)
   set.seed(1)

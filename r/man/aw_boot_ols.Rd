@@ -4,7 +4,7 @@
 \alias{aw_boot_ols}
 \title{Bootstrap OLS coefficients, compiled}
 \usage{
-aw_boot_ols(X, y, B = 1000L)
+aw_boot_ols(X, y, B = 1000L, weights = NULL)
 }
 \arguments{
 \item{X}{A numeric design matrix; include a column of ones for an intercept.}
@@ -12,6 +12,8 @@ aw_boot_ols(X, y, B = 1000L)
 \item{y}{A numeric response vector of length \code{nrow(X)}.}
 
 \item{B}{The number of bootstrap replicates.}
+
+\item{weights}{Optional positive weights, one per case.}
 }
 \value{
 A \code{B} by \code{ncol(X)} matrix of coefficients, one row per replicate,
@@ -27,9 +29,16 @@ otherwise; for the same seed both give identical results. A replicate whose
 resampled design is rank-deficient gets the coefficients \code{.lm.fit()} gives
 (pivoted).
 }
+\details{
+With \code{weights} the fits are weighted least squares. A case drawn into a
+resample brings its weight along, and every replicate has the coefficients
+of \code{lm(weights = )} for its cases, bit for bit.
+}
 \examples{
 X <- cbind(intercept = 1, wt = mtcars$wt, hp = mtcars$hp)
 set.seed(1)
 b <- aw_boot_ols(X, mtcars$mpg, B = 200)
 apply(b, 2, sd) # bootstrap standard errors
+# Weighted least squares, for an error variance proportional to wt
+b <- aw_boot_ols(X, mtcars$mpg, B = 200, weights = 1 / mtcars$wt)
 }

@@ -129,7 +129,8 @@ aw_build <- function(code, tc) {
   }
   unlink(list.files(tmp, pattern = "\\.(o|obj)$", full.names = TRUE))
   secs <- proc.time()[["elapsed"]] - t0
-  if (!file.rename(tmp, dir) && !file.exists(file.path(dir, lib))) {
+  # Another process may have built the same unit first (rename then warns).
+  if (!suppressWarnings(file.rename(tmp, dir)) && !file.exists(file.path(dir, lib))) {
     return(list(ok = FALSE, reason = paste("could not move the built unit into the cache:", dir)))
   }
   list(ok = TRUE, lib = file.path(dir, lib), hash = h, cached = FALSE, seconds = secs, goose = goose,

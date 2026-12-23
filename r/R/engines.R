@@ -33,9 +33,14 @@ aw_boot_ols_kernel <- function(X, y, B) {
 #' resampled design is rank-deficient gets the coefficients `.lm.fit()` gives
 #' (pivoted).
 #'
+#' With `weights` the fits are weighted least squares. A case drawn into a
+#' resample brings its weight along, and every replicate has the coefficients
+#' of `lm(weights = )` for its cases, bit for bit.
+#'
 #' @param X A numeric design matrix; include a column of ones for an intercept.
 #' @param y A numeric response vector of length `nrow(X)`.
 #' @param B The number of bootstrap replicates.
+#' @param weights Optional positive weights, one per case.
 #' @return A `B` by `ncol(X)` matrix of coefficients, one row per replicate,
 #'   with the column names of `X`.
 #' @export
@@ -44,12 +49,23 @@ aw_boot_ols_kernel <- function(X, y, B) {
 #' set.seed(1)
 #' b <- aw_boot_ols(X, mtcars$mpg, B = 200)
 #' apply(b, 2, sd) # bootstrap standard errors
-aw_boot_ols <- function(X, y, B = 1000L) {
+#' # Weighted least squares, for an error variance proportional to wt
+#' b <- aw_boot_ols(X, mtcars$mpg, B = 200, weights = 1 / mtcars$wt)
+aw_boot_ols <- function(X, y, B = 1000L, weights = NULL) {
   X <- as.matrix(X)
   cn <- colnames(X)
   Xd <- matrix(as.double(X), nrow(X), ncol(X))
   yd <- as.double(y)
   if (length(yd) != nrow(Xd)) stop("length(y) must equal nrow(X)")
+  if (!is.null(weights)) {
+    if (!is.numeric(weights) || length(weights) != nrow(Xd) || !all(is.finite(weights) & weights > 0)) {
+      stop("weights must be positive numbers, one per row of X: leave out cases without weight", call. = FALSE)
+    }
+    # Weighted least squares is least squares on rows times sqrt(weight).
+    half <- sqrt(as.double(weights))
+    Xd <- Xd * half
+    yd <- yd * half
+  }
   if (is.null(aw_state$boot_ols)) aw_state$boot_ols <- aw_compile(aw_boot_ols_kernel, name = "aw_boot_ols")
   out <- aw_state$boot_ols(Xd, yd, as.integer(B))
   colnames(out) <- cn
@@ -613,6 +629,11 @@ aw_pls_jack <- function(spec) {
 # executable this process uses (however it was found), so the workers load
 # the engines built here instead of running them in GNU R.
 aw_cluster <- function(cores) {
+  # From their start: a worker loads this package as soon as it receives one
+  # of its functions, before .libPaths() can be set there.
+  old <- Sys.getenv("R_LIBS", NA)
+  Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
+  on.exit(if (is.na(old)) Sys.unsetenv("R_LIBS") else Sys.setenv(R_LIBS = old))
   cl <- parallel::makeCluster(cores)
   opts <- options()[startsWith(names(options()), "arwad.")]
   opts$arwad.cache_dir <- aw_cache_dir()
