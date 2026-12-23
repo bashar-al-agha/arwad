@@ -19,7 +19,7 @@ Arwad began on 24 October 2026. Two months later it is a compiler for R with rea
 | Efficiency | Data envelopment analysis with four returns to scale and two directions, and its bootstrap |
 | Conclusion checks | Four experimental checks of whether a survey's conclusion survives wrong answers or weak scales |
 | Your own code | `aw_compile()` turns R functions into native code; 206 test functions, every one with R's results bit for bit |
-| Tests | About 22,000 checks on each of Linux, macOS and Windows after every change |
+| Tests | More than 23,000 checks on each of Linux, macOS and Windows after every change |
 
 What each analysis is compared with, and how closely it agrees, is in the table [What Arwad covers](../index.html#what-arwad-covers).
 
