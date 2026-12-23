@@ -1,5 +1,31 @@
 # arwad 0.2.0.9000
 
+* New `aw_dea()` and `aw_boot_dea()`: data envelopment analysis (CCR and BCC;
+  constant, variable, decreasing and increasing returns to scale; input and
+  output orientation) and the smoothed bootstrap of Simar & Wilson (1998),
+  compiled replacements for `Benchmarking::dea()` and `dea.boot()` with their
+  argument names and results. Scores agree with `Benchmarking` 0.33 within
+  1e-9, and the bootstrap draws the same random numbers and gives the same
+  replicates; in the few programs where the two differ by more, exact
+  arithmetic confirms Arwad's score. Every score is proven from the data
+  before it is returned; when amounts are too many orders of magnitude apart
+  for that, a message names the unit. 2,000 replicates for 100 units took
+  4.3 s on one core against 34.9 s for `dea.boot()`, 8.1 times faster
+  (`bench/phase2/REPORT.md`, §3g). Missing values and negative amounts that
+  DEA cannot use stop with a message that names the units, the bootstrap also
+  works for increasing returns, and its default is 2,000 replicates instead of
+  200 (ADR-0016). `Benchmarking` joins Suggests, for the agreement tests.
+
+* `aw_boot_ols()` has `weights`, for weighted least squares: every replicate
+  has the coefficients of `lm(weights = )` on its cases, bit for bit.
+
+* `cores` above 1 now also works on Windows when arwad is installed in a
+  library that a new R process does not search: the worker processes use the
+  library paths of the session.
+
+* Two processes that build the same function at the same time no longer give a
+  warning.
+
 * New `aw_estimate_pls_mga()`: PLS multigroup analysis (PLS-MGA; Henseler,
   Ringle & Sinkovics, 2009), a compiled replacement for
   `seminr::estimate_pls_mga()` with its arguments and defaults. Each group is

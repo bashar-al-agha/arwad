@@ -24,6 +24,7 @@ Imports:
     tools,
     utils
 Suggests:
+    Benchmarking,
     boot,
     cSEM,
     datasets,

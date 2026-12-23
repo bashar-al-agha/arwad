@@ -21,6 +21,7 @@ native build), \code{arwad.build} (\code{"shlib"} to build every unit through
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://arwad.dev}
   \item \url{https://github.com/bashar-al-agha/arwad}
   \item Report bugs at \url{https://github.com/bashar-al-agha/arwad/issues}
 }

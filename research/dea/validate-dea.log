@@ -1,0 +1,43 @@
+aw_dea() and aw_boot_dea(), run 2026-12-23 10:22 
+R 4.6.0; arwad 0.2.0.9000; Benchmarking 0.33; deaR 1.5.4
+
+1. Scores, 120 data sets, 8 settings each
+24608 scores; largest relative difference from Benchmarking::dea(): 2.6e-11 on ordinary data, 2.6e-07 on hard data; 2 above 1e-9; 0 not solved by Benchmarking
+largest relative difference from deaR::model_basic(), 15 data sets, crs and vrs: 1.1e-09 
+
+2. Exact arithmetic
+the 30 programs with the largest differences: Arwad is within 2e-15 of the exact score, Benchmarking within 2.6e-07 
+236 programs drawn at random (half against a separate group of units): 216 scores within 3e-16 (relative) of the exact one; 20 programs without a finite score, 20 with the exact status
+
+3. Bootstrap from the same seed, 60 data sets, crs, vrs and drs, both orientations
+342 bootstraps, 342 with the same random-number state afterwards; 181350 replicate scores, 181219 within 1e-9, 3 not solved by Benchmarking
+the largest difference of each of the 30 most different bootstraps: Arwad is within 4.4e-16 of the exact score, Benchmarking within 1.1e-06 
+
+4. The 19 electricity plants of Simar and Wilson (1998), constant returns, input orientation
+             score  arwad   deaR  lower lower_deaR  upper upper_deaR
+Coffeen     0.8676 0.8364 0.8371 0.7932     0.7968 0.8657     0.8651
+Grant Tower 0.9153 0.8827 0.8834 0.8408     0.8431 0.9129     0.9130
+Gudsonville 0.8383 0.8211 0.8209 0.7942     0.7942 0.8372     0.8371
+Meredosia   0.8963 0.8811 0.8808 0.8520     0.8518 0.8957     0.8956
+Newton      1.0000 0.9142 0.9165 0.8452     0.8464 0.9947     0.9944
+Fisk        0.8629 0.8458 0.8456 0.8178     0.8171 0.8620     0.8618
+Joliet      0.8784 0.8585 0.8585 0.8238     0.8252 0.8772     0.8772
+Kinkaid     0.8156 0.7884 0.7889 0.7465     0.7509 0.8143     0.8138
+Powell      0.8819 0.8335 0.8353 0.7841     0.7855 0.8771     0.8772
+Ridgeland   0.8287 0.8146 0.8144 0.7877     0.7876 0.8282     0.8281
+Will County 0.9464 0.9292 0.9291 0.8972     0.8968 0.9457     0.9456
+Duck Creek  0.9136 0.8751 0.8763 0.8264     0.8303 0.9111     0.9112
+Edwards     0.9526 0.9272 0.9275 0.8819     0.8862 0.9516     0.9514
+Wallace     0.8247 0.8146 0.8144 0.7915     0.7920 0.8243     0.8244
+Baldwin     1.0000 0.9045 0.9068 0.8331     0.8223 0.9947     0.9938
+Havanna     0.8499 0.8368 0.8364 0.8111     0.8101 0.8494     0.8495
+Hennepin    1.0000 0.9300 0.9309 0.8591     0.8614 0.9949     0.9941
+Vermillion  0.8303 0.7965 0.7971 0.7530     0.7549 0.8281     0.8282
+Wood River  0.9333 0.9178 0.9175 0.8892     0.8879 0.9327     0.9327
+largest difference in the corrected scores 0.0023 (2,000 and 1,000 replicates, different random numbers)
+
+5. Seconds for the bootstrap with 2,000 replicates, vrs, input orientation (informal, one run each)
+electricity plants: deaR 274 (from 1,000 replicates)
+50 units, 2 inputs, 1 outputs: Arwad 0.9 on one core, Benchmarking about 20 (from 100 replicates)
+100 units, 3 inputs, 2 outputs: Arwad 10.6 on one core, Benchmarking about 33 (from 100 replicates)
+200 units, 3 inputs, 2 outputs: Arwad 13.1 on one core, Benchmarking about 110 (from 100 replicates)
