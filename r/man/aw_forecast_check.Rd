@@ -39,7 +39,10 @@ that their errors are alike. The usual form of the test does not allow for this
 enough: when the forecasts cover two to five times \code{h} periods, it finds a
 difference that is not there in 10\% to 28\% of the cases, also with the correction of
 Harvey, Leybourne and Newbold (1997). \code{aw_forecast_check()} uses the variance of
-Coroneo and Iacone (2020) with the exact distribution for forecasts that overlap.
+Coroneo and Iacone (2020) with the distribution for forecasts that overlap. This is
+exact when the periods add independent, normally distributed errors of equal size, and
+close to it otherwise: in simulated series the test found a difference that is not
+there in 4\% to 5\% of the cases, also with heavy tails.
 
 \code{inside} says how often the values fell into the 95\% intervals; much less than 95\%
 means that the intervals are too narrow for decisions.

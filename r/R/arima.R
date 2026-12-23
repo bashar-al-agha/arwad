@@ -1337,6 +1337,7 @@ aw_arima_ahead <- function(y, Z, o, eta, origins, h, restricted) {
 #' @export
 predict.aw_arima <- function(object, n.ahead = 1L, newxreg = NULL, level = 0.95, ...) {
   if (!is.numeric(n.ahead) || length(n.ahead) != 1L || is.na(n.ahead) || n.ahead < 1) stop("`n.ahead` must be one whole number of at least 1.", call. = FALSE)
+  aw_its_level(level)
   h <- as.integer(n.ahead)
   Z <- object$design
   n <- nrow(Z)
@@ -1639,7 +1640,10 @@ aw_arima_select <- function(x, d = NA, D = NA, xreg = NULL, max.p = 5L, max.q = 
 #' enough: when the forecasts cover two to five times `h` periods, it finds a
 #' difference that is not there in 10% to 28% of the cases, also with the correction of
 #' Harvey, Leybourne and Newbold (1997). `aw_forecast_check()` uses the variance of
-#' Coroneo and Iacone (2020) with the exact distribution for forecasts that overlap.
+#' Coroneo and Iacone (2020) with the distribution for forecasts that overlap. This is
+#' exact when the periods add independent, normally distributed errors of equal size, and
+#' close to it otherwise: in simulated series the test found a difference that is not
+#' there in 4% to 5% of the cases, also with heavy tails.
 #'
 #' `inside` says how often the values fell into the 95% intervals; much less than 95%
 #' means that the intervals are too narrow for decisions.
@@ -1679,6 +1683,7 @@ aw_arima_select <- function(x, d = NA, D = NA, xreg = NULL, max.p = 5L, max.q = 
 #' @export
 aw_forecast_check <- function(model, h = NULL, first = NULL, level = 0.95) {
   if (!inherits(model, "aw_arima")) stop("`model` must be a model of aw_arima() or aw_arima_select().", call. = FALSE)
+  aw_its_level(level)
   y <- as.numeric(model$x)
   n <- length(y)
   o <- model$order
@@ -1691,7 +1696,7 @@ aw_forecast_check <- function(model, h = NULL, first = NULL, level = 0.95) {
   }
   h <- if (is.null(h)) if (s > 1L) s else 3L else whole(h, "h", 1L)
   lost <- o$d + o$D * o$s
-  least <- lost + sum(o$ord[1:4]) + ncol(Z) + 5L
+  least <- max(lost + sum(o$ord[1:4]) + ncol(Z) + 5L, if (s > 1L) s)
   first <- if (is.null(first)) as.integer(max(ceiling(n / 2), least, if (s > 1L) 2L * s)) else whole(first, "first", least)
   if (n - h - first < 7L) {
     stop("The series is too short for this check: with ", n, " values, ", first, " of them before the first forecast, and ", h, " periods ahead, ",
@@ -1712,6 +1717,11 @@ aw_forecast_check <- function(model, h = NULL, first = NULL, level = 0.95) {
   hit <- f$actual >= f$lower & f$actual <= f$upper
   by <- function(v) as.numeric(tapply(v[ok], factor(f$ahead[ok], seq_len(h)), mean))
   errors <- data.frame(ahead = seq_len(h), apply(err, 2L, by, simplify = FALSE), inside = by(hit))
+  left <- length(unique(f$from[ok]))
+  if (left < 8L) {
+    stop("The series has too many missing values for this check: it needs 8 periods from which a forecast can be compared with later values, and there ",
+         if (left == 1L) "is 1." else paste0("are ", left, "."), call. = FALSE)
+  }
   all <- colMeans(err[ok, , drop = FALSE])
   rule <- names(all)[-1L][which.min(all[-1L])]
   test <- aw_dm_test(as.numeric(tapply((err[, "model"] - err[, rule])[ok], f$from[ok], mean)), h)

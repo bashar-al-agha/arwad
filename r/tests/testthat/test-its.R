@@ -215,6 +215,8 @@ test_that("wrong arguments are explained", {
   expect_error(aw_its(y, 31, harmonics = 2), "no time series with a season")
   expect_error(aw_its(y, 31, order = c(1, 1, 0)), "no differences")
   expect_error(aw_its(y, 31, B = 10), "at least 99")
+  expect_error(aw_its(y, 31, B = 99, level = 0.99), "too few for the level 0.99: take at least 100")
+  expect_error(aw_its(y, 31, level = 95), "between 0 and 1")
   expect_error(aw_its(y, 31, xreg = seq_along(y)), "linearly dependent")
   expect_error(aw_its(y[1:7], 4), "leave out")
   expect_error(aw_its(rep(3, 60), 31), "nothing to test")

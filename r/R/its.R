@@ -160,6 +160,17 @@ aw_its_limit <- function(draws, level) {
 
 aw_its_alpha <- function(level) round(1 - level, 12)
 
+aw_its_level <- function(level) {
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) || level <= 0 || level >= 1) stop("`level` must be one number between 0 and 1, for example 0.95.", call. = FALSE)
+}
+
+# Too few simulated series give no limits at this level.
+aw_its_enough <- function(B, level) {
+  aw_its_level(level)
+  least <- floor(1 / aw_its_alpha(level) + 1e-9)
+  if (B < least) stop("`B` = ", B, " simulated series are too few for the level ", level, ": take at least ", least, ", better ten times as many.", call. = FALSE)
+}
+
 aw_its_draws <- function(dat, ord, eta, B) {
   d <- length(eta)
   start <- aw_its_start(eta)
@@ -387,6 +398,7 @@ aw_its <- function(x, start, xreg = NULL, slope = TRUE, log = FALSE, harmonics =
   }
   if (!is.numeric(B) || length(B) != 1L || is.na(B) || B < 99) stop("`B` must be a whole number of at least 99.", call. = FALSE)
   B <- as.integer(B)
+  aw_its_enough(B, level)
   o <- aw_arima_order(order, seasonal, s)
   if (o$d + o$D > 0L) stop("The error model must have no differences: the line takes their place.", call. = FALSE)
   Z <- aw_arima_xreg(xreg, n, name)

@@ -310,7 +310,7 @@ test_that("the comparison of forecasts allows for periods that they share", {
   expect_equal(dm(d, 1)$p, 2 * stats::pt(-abs(dm(d, 1)$t), 6), tolerance = 1e-10)
   # Against simulated differences that are means over h periods, also with fewer times
   # than periods.
-  for (cs in list(c(3L, 9L), c(12L, 61L), c(12L, 12L), c(52L, 8L))) {
+  for (cs in list(c(2L, 9L), c(3L, 9L), c(12L, 61L), c(12L, 12L), c(52L, 8L))) {
     h <- cs[1L]
     k <- cs[2L]
     mean_h <- function(u) (rbind(0, apply(u, 2L, cumsum))[h + seq_len(k), ] - rbind(0, apply(u, 2L, cumsum))[seq_len(k), ]) / h
@@ -323,6 +323,9 @@ test_that("the comparison of forecasts allows for periods that they share", {
     expect_lt(abs(dm(one, h)$p - 0.05), 0.015)
     expect_equal(dm(-1000 * one, h)$p, dm(one, h)$p, tolerance = 1e-6)
   }
+  # No difference on average.
+  expect_identical(dm(rep(c(1, -1, 2, -2), 3), 1)$p, 1)
+  expect_equal(dm(rep(c(1, -1, 2, -2), 3), 12)$p, 1, tolerance = 1e-6)
   # Eleven starts for twelve months: the check gives an answer, and does not claim much.
   y <- stats::window(AirPassengers, end = c(1952, 10))
   a <- aw_forecast_check(aw_arima(log(y), c(0, 1, 1), c(0, 1, 1)))
@@ -335,6 +338,7 @@ test_that("print() shows the model, and what a reader should know", {
   expect_output(print(a), "ARIMA(1,0,0) of lh, 48 values", fixed = TRUE)
   expect_output(print(a), "log-likelihood -29.38", fixed = TRUE)
   expect_output(print(predict(a, 2)), "Forecasts of lh, ARIMA(1,0,0)", fixed = TRUE)
+  expect_error(predict(a, 2, level = 95), "between 0 and 1")
   near <- aw_arima(log(UKgas), c(2, 0, 0), c(1, 0, 0))
   expect_output(print(near), "close to a unit root")
   grDevices::pdf(NULL)
@@ -364,4 +368,8 @@ test_that("wrong arguments are explained", {
   a <- aw_arima(LakeHuron, c(1, 0, 0), xreg = seq_along(LakeHuron))
   expect_error(predict(a, 3), "`newxreg`")
   expect_error(aw_forecast_check(aw_arima(lh[1:20], c(1, 0, 0)), h = 5), "too short for this check")
+  # Missing values can leave too few forecasts to compare; a year before needs a whole year.
+  y <- c(as.numeric(lh)[1:30], rep(NA, 8), 1, 2, 3)
+  expect_error(aw_forecast_check(aw_arima(y, c(1, 0, 0)), h = 2, first = 30), "it needs 8 periods .* there is 1")
+  expect_error(aw_forecast_check(aw_arima(ts(rep(1:8, 5) + sin(1:40), frequency = 12), c(1, 0, 0)), h = 4, first = 8), "at least 12")
 })
