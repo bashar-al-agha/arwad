@@ -1,0 +1,26 @@
+balanced    60 units, relation 0.0
+   plm:   classical rejects   0.8% (not defined in 38.0%), clustered stops with an error
+   Arwad: classical rejects   6.2% (not defined in 0.0%), clustered rejects 6.8%
+balanced    60 units, relation 0.3
+   plm:   classical rejects  51.0% (not defined in 98.2%), clustered stops with an error
+   Arwad: classical rejects  87.5% (not defined in 0.8%), clustered rejects 86.2%
+unbalanced  30 units, relation 0.0
+   plm:   classical rejects   6.8% (not defined in 43.0%), clustered rejects 69.8%; no random-effects estimate in 2 panels
+   Arwad: classical rejects  11.2% (not defined in 2.5%), clustered rejects 11.8%
+unbalanced  30 units, relation 0.3
+   plm:   classical rejects  29.1% (not defined in 72.1%), clustered rejects 87.2%; no random-effects estimate in 2 panels
+   Arwad: classical rejects  52.5% (not defined in 7.0%), clustered rejects 58.8%
+unbalanced  60 units, relation 0.0
+   plm:   classical rejects  14.2% (not defined in 44.2%), clustered rejects 39.0%
+   Arwad: classical rejects   6.5% (not defined in 0.2%), clustered rejects 7.8%
+unbalanced  60 units, relation 0.3
+   plm:   classical rejects  46.8% (not defined in 89.8%), clustered rejects 83.0%
+   Arwad: classical rejects  83.0% (not defined in 0.2%), clustered rejects 81.5%
+unbalanced 150 units, relation 0.0
+   plm:   classical rejects  17.8% (not defined in 30.0%), clustered rejects 18.2%
+   Arwad: classical rejects   5.5% (not defined in 0.0%), clustered rejects 5.2%
+unbalanced 150 units, relation 0.3
+   plm:   classical rejects  89.0% (not defined in 99.2%), clustered rejects 98.0%
+   Arwad: classical rejects 100.0% (not defined in 0.0%), clustered rejects 99.8%
+400 simulated panels per case; simulation error of a share of 5%: 1.1 points
+R version 4.6.0 (2026-04-24 ucrt) | arwad 0.2.0.9000 | plm 2.6.7 

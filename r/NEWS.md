@@ -1,5 +1,28 @@
 # arwad 0.2.0.9000
 
+* New `aw_panel()`, `aw_panel_vcov()`, `aw_hausman()`, `aw_panel_tests()` and
+  `aw_boot_panel()`: panel models with fixed effects (units, periods or both),
+  random effects (Swamy & Arora, 1972), the between model and pooled least
+  squares, for balanced and unbalanced panels; clustered, two-way clustered and
+  Driscoll-Kraay standard errors; the F, Breusch-Pagan and Hausman tests; and a
+  compiled bootstrap over units. Argument names and results are those of `plm`
+  2.6-7 (within 1e-9 on 60 simulated panels), and every resample of the
+  bootstrap has the estimates of `plm()`. 1,000 resamples of a
+  random-effects model with 100 units took 0.04 s on one core against
+  40.0 s for a loop over `plm()`, and of a fixed-effects model 0.02 s
+  against 10.5 s, or 0.11 s for a hand-written loop over `.lm.fit()`
+  (`bench/phase2/REPORT.md`, §3h). In unbalanced panels, two results of `plm`
+  depend on the mean of the response, the R-squared of random effects and the
+  regression form of the Hausman test; Arwad's do not. The Hausman tests
+  compare the regressors that differ between units and leave out year dummies,
+  which `plm` counts; with them its tests are unreliable. A Hausman statistic
+  that is not defined gives a message instead of a p-value (ADR-0017). `plm`
+  joins Suggests, for the agreement tests.
+
+* `aw_boot_glm()` no longer stops with "object '.Random.seed' not found" in a
+  session in which nothing random has run yet. Release 0.2.0 has this error;
+  `set.seed()` before the call avoids it.
+
 * New `aw_dea()` and `aw_boot_dea()`: data envelopment analysis (CCR and BCC;
   constant, variable, decreasing and increasing returns to scale; input and
   output orientation) and the smoothed bootstrap of Simar & Wilson (1998),

@@ -235,7 +235,8 @@ aw_runtime_obj <- function(tc, cc) {
   on.exit(unlink(tmp, recursive = TRUE))
   if (!aw_run(tc$goose, c("--emit-runtime", "runtime.c"), tmp)$ok) return(NULL)
   if (!aw_cmd(paste(cc$compile, "-c runtime.c"), tmp)$ok || !file.exists(file.path(tmp, "runtime.o"))) return(NULL)
-  if (!file.rename(tmp, dir) && !file.exists(obj)) return(NULL)
+  # Another process may have built it first (rename then warns).
+  if (!suppressWarnings(file.rename(tmp, dir)) && !file.exists(obj)) return(NULL)
   obj
 }
 

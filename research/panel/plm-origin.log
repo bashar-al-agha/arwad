@@ -1,0 +1,23 @@
+1. R-squared of random effects, the same data with a constant added to the response
+   balanced   response + 0    plm 0.3934   Arwad 0.3934
+   balanced   response + 5    plm 0.3934   Arwad 0.3934
+   balanced   response + 20   plm 0.3934   Arwad 0.3934
+   balanced   response + 100  plm 0.3934   Arwad 0.3934
+   unbalanced response + 0    plm 0.5095   Arwad 0.5148
+   unbalanced response + 5    plm 0.5174   Arwad 0.5148
+   unbalanced response + 20   plm 0.6938   Arwad 0.5148
+   unbalanced response + 100  plm 0.9732   Arwad 0.5148
+
+2. Hausman test in the regression form, random effects true, 400 simulated panels of 60 units:
+  share rejected at the 5% level
+   balanced   mean response 0   plm 0.040, clustered 0.048   Arwad 0.040, clustered 0.048
+   balanced   mean response 20  plm 0.040, clustered 0.048   Arwad 0.040, clustered 0.048
+   unbalanced mean response 0   plm 0.055, clustered 0.070   Arwad 0.048, clustered 0.065
+   unbalanced mean response 20  plm 0.787, clustered 0.458   Arwad 0.048, clustered 0.065
+   (simulation error of a share of 0.05: 0.011)
+
+3. Classical statistic, 12 units, 4 periods, two regressors, random effects true, 400 simulated panels
+   difference not positive definite: 33 of 400; statistic negative: 22; plm's reported statistic >= 0: 400;
+   plm's p-value below 0.05 among the undefined ones: 23
+
+ R version 4.6.0 (2026-04-24 ucrt) | arwad 0.2.0.9000 | plm 2.6.7 

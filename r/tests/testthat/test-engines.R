@@ -243,6 +243,15 @@ test_that("aw_boot_glm() equals the same bootstrap loop in R on 50 designs, warn
   expect_identical(colnames(b), c("intercept", "wt"))
 })
 
+test_that("aw_boot_glm() works in a session in which nothing random has run yet", {
+  had <- get0(".Random.seed", globalenv(), inherits = FALSE)
+  if (!is.null(had)) {
+    on.exit(assign(".Random.seed", had, envir = globalenv()))
+    rm(".Random.seed", envir = globalenv())
+  }
+  expect_equal(dim(aw_boot_glm(cbind(1, mtcars$wt), mtcars$vs, stats::binomial(), 5L)), c(5L, 2L))
+})
+
 test_that("colMeans(), cov() and cor() compile and match R bit for bit", {
   skip_if_no_toolchain()
   fc <- aw_compile(function(x, y) cov(x, y))

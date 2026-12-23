@@ -1111,7 +1111,7 @@ aw_boot_glm <- function(x, y, family = stats::gaussian(), B = 1000L, weights = N
   if (!aw_glm_native_ok(X, y, w, fam$code)) {
     out <- r_loop()
   } else {
-    if (!exists(".Random.seed", envir = globalenv(), inherits = FALSE)) stats::runif(0L)
+    if (!exists(".Random.seed", envir = globalenv(), inherits = FALSE)) set.seed(NULL)
     seed0 <- get(".Random.seed", envir = globalenv())
     res <- tryCatch(aw_glm_unit()(matrix(as.double(X), n, p), as.double(y), as.double(w), fam$code, B,
                                   ctl$epsilon, as.integer(ctl$maxit)),
