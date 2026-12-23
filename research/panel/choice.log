@@ -1,0 +1,11 @@
+12 units
+   no effect, 32 models:    significant at 5%: main model 6.4%, best model 28.2%, best model adjusted 6.0%
+   effect 0.3, 8 models:   95% interval contains it: main model 93.5%, a wrong model 77.6%, over all models 99.6%
+20 units
+   no effect, 32 models:    significant at 5%: main model 5.1%, best model 24.8%, best model adjusted 5.0%
+   effect 0.3, 8 models:   95% interval contains it: main model 94.8%, a wrong model 61.2%, over all models 98.9%
+40 units
+   no effect, 32 models:    significant at 5%: main model 5.4%, best model 24.5%, best model adjusted 4.6%
+   effect 0.3, 8 models:   95% interval contains it: main model 94.9%, a wrong model 33.4%, over all models 99.1%
+1000 simulated panels per case; simulation error of a share of 5%: 0.7 points
+R version 4.6.0 (2026-04-24 ucrt) | arwad 0.2.0.9000

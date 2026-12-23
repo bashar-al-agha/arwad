@@ -19,6 +19,26 @@
   that is not defined gives a message instead of a p-value (ADR-0017). `plm`
   joins Suggests, for the agreement tests.
 
+* New `aw_panel_wild()`: panel models with few units. For each regressor it gives
+  the p-value and the confidence interval of the wild cluster bootstrap (WCR-S,
+  or the classic WCR-C), the jackknife standard error, the number of units that
+  count and the estimates without each unit. In simulated panels with 5 to 20
+  units, the usual clustered test at the 5% level found an effect that was not
+  there in 7% to 10% of the cases, the bootstrap in 4% to 6%. When one or
+  two units carry the estimate, a sentence says so. Every draw equals a refit
+  with `lm()` within 1e-9, and the p-values are those of `fwildclusterboot`
+  0.13.0 (ADR-0018).
+
+* New `aw_panel_robustness()`: does the conclusion hold in every defensible
+  model? It estimates the main model with every combination of the terms that
+  might be left out, and other models on request, and gives the interval that
+  contains the true value if any one of them is right, the p-value of the best
+  model corrected for the choice, the estimates without each unit and each
+  period, and one sentence with the verdict. `plot()` draws the specification
+  curve for print. In simulated panels without any effect, the best of 32 models
+  was significant in 24% to 28% of the cases, with the correction in 5% to 6%
+  (ADR-0019).
+
 * `aw_boot_glm()` no longer stops with "object '.Random.seed' not found" in a
   session in which nothing random has run yet. Release 0.2.0 has this error;
   `set.seed()` before the call avoids it.

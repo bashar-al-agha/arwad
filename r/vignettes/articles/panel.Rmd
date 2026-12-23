@@ -2,11 +2,11 @@
 title: "Panel data with Arwad: fixed or random effects, step by step"
 description: >
   The same hospitals, firms or countries over several years: which model, which
-  standard errors, which tests. What to type, what you should see and what to
-  write in the paper.
+  standard errors, which tests, and whether the conclusion holds. What to type,
+  what you should see and what to write in the paper.
 ---
 
-Good hospitals may have more nurses *and* shorter waiting times. A comparison between hospitals then mixes up the two. Panel data, the same hospitals over several years, solve this: each hospital is compared with itself. This guide goes from a table to the model, the standard errors, the tests and the text for the paper. About fifteen minutes.
+Good hospitals may have more nurses *and* shorter waiting times. A comparison between hospitals then mixes up the two. Panel data, the same hospitals over several years, solve this: each hospital is compared with itself. This guide goes from a table to the model, the standard errors, the tests, a check of the conclusion and the text for the paper. About twenty minutes.
 
 ## Before you start
 
@@ -99,7 +99,7 @@ s$df
 
 The table has the estimate, the standard error, the t value, the p-value and the 95% confidence interval. `summary(fe, vcov = aw_panel_vcov(fe))` without the rest prints everything, period effects included.
 
-With fewer than about 30 units, clustered standard errors are too small, whatever the software. Say so in the paper.
+With fewer than about 30 units, clustered standard errors are too small, whatever the software. Step 10 has a method for that case.
 
 ## 6. Fixed or random effects?
 
@@ -182,15 +182,113 @@ lagged$nobs
 
 `lag(nurses, 1:2)` gives two years, `lead(nurses)` the year after, `diff(nurses)` the change.
 
-## 10. What to report
+## 10. Few hospitals
+
+Suppose you have only 10 hospitals. In our simulations with 5 to 20 units, the clustered test of step 5 found an effect that was not there in 7% to 10% of the studies instead of 5%. `aw_panel_wild()` uses a bootstrap made for this case (4% to 6%):
+
+```r
+few <- d[d$hospital %in% sprintf("H%02d", 1:10), ]
+fe10 <- aw_panel(waiting ~ nurses + patients + factor(year), few,
+                 index = c("hospital", "year"))
+set.seed(123)
+aw_panel_wild(fe10)
+#> Fixed effects (within), effects of hospital
+#> waiting ~ nurses + patients + factor(year)
+#> 10 clusters (hospital) of 6 to 8 rows
+#>
+#> Wild cluster bootstrap, WCR-S, Webb's weights, 9,999 draws
+#> Hypothesis: the coefficient is 0
+#>
+#>          Estimate     2.5%   97.5%      p
+#> nurses    -3.0365 -4.26634 -1.9428 0.0014
+#> patients   0.1746  0.08399  0.2856 0.0032
+#>
+#>          p clustered p jackknife clusters that count without one cluster
+#> nurses      0.000149    0.000291                 9.0    -3.347 to -2.703
+#> patients    0.004690    0.006751                 8.3    0.1479 to 0.2031
+```
+
+The first table is for the paper: the estimate, its 95% interval and the p-value. The second one shows what they rest on:
+
+- **p clustered** and **p jackknife:** two other methods for comparison. When all three agree, the result does not depend on the method
+- **clusters that count:** how many hospitals really carry the estimate. Here 9 of 10
+- **without one cluster:** the estimates without each hospital in turn
+
+**Check:** the interval does not contain 0, and the estimates without one hospital are close to each other.
+
+A reform in only one or two hospitals is the case that no method can save. The usual test then found effects that were not there in 15% to 44% of the simulated studies, and the bootstrap missed nearly all real ones. Arwad prints a warning when fewer than 4 clusters count. What helps is more units with the reform.
+
+## 11. Does the conclusion hold?
+
+You report one model. Reviewers think of others: without the number of patients, without year effects, with last year's nurses. Name the parts that reasonable people might leave out, add other models with `also`, and Arwad estimates every combination:
+
+```r
+set.seed(123)
+r <- aw_panel_robustness(fe, "nurses", optional = c("patients", "factor(year)"),
+                         also = list("with last year's nurses" = lagged))
+r
+#> Does the conclusion about nurses hold?
+#> waiting ~ nurses + patients + factor(year)
+#> Fixed effects (within), effects of hospital; 60 clusters (hospital)
+#>
+#>                                  Estimate   95% interval      p p adjusted
+#> fixed effects (main model)          -2.20 -2.54 to -1.86 0.0001     0.0001
+#>   without patients                  -2.22 -2.56 to -1.88 0.0001     0.0001
+#>   without factor(year)              -2.16 -2.50 to -1.80 0.0001     0.0001
+#>   without patients, factor(year)    -2.17 -2.51 to -1.82 0.0001     0.0001
+#> with last year's nurses             -2.14 -2.52 to -1.73 0.0001     0.0001
+#>   without patients                  -2.15 -2.57 to -1.74 0.0001     0.0001
+#>   without factor(year)              -2.11 -2.48 to -1.72 0.0001     0.0001
+#>   without patients, factor(year)    -2.10 -2.50 to -1.71 0.0001     0.0001
+#>
+#> Direction                 the same in all 8 models
+#> Intervals with 0          none
+#> If one model is right     the 95% interval is -2.57 to -1.71
+#> If the best was picked    p = 0.0001 instead of 0.0001
+#> Without one hospital      -2.31 to -2.16
+#> Without one period        -2.36 to -2.12
+#> The sign stays without    the 30 of 60 that support it most
+#>
+#> The conclusion holds in all 8 models.
+```
+
+Read the lines below the table:
+
+- **Direction** and **Intervals with 0:** the same direction everywhere, and no interval that contains 0
+- **If one model is right:** the interval that covers the true value whichever of these models is the right one
+- **If the best was picked:** the smallest p-value, corrected for having tried all of these models
+- **Without one hospital**, **Without one period:** the estimates without each hospital and each year in turn
+- **The sign stays without:** even without the 30 hospitals that support the result most, it does not turn round
+
+The last line is the answer. When it says that the conclusion *depends on the model*, the line **The choice that matters** names the reason. Report both.
+
+Decide which models belong in the list before you look at the results. Random effects are not in this one: step 6 rejected them. Had it not, `also = re` would add them. A variable that the nurses themselves influence, such as patient satisfaction, belongs in none of the models.
+
+The same result as a figure for the paper, saved as a PNG file:
+
+```r
+png("models.png", width = 2400, height = 1650, res = 300)
+plot(r)
+invisible(dev.off())
+```
+
+![Eight models in the order of their estimates for nurses, from -2.22 to -2.10 minutes. Every 95% interval lies far below zero. The black point is the main model. Squares below show which models contain the patients, the year effects and last year's nurses.](panel-models.png){.arwad-plot}\
+
+The black point is the main model. The squares below show what each model contains. The figure has no colours and no title, as most journals ask.
+
+## 12. What to report
 
 - The number of units, periods and rows, and whether the panel is balanced
 - The model, the period effects, and why
 - The estimates with clustered standard errors and confidence intervals, and the number of clusters
 - The tests of step 6, with the clustered Hausman test
+- With fewer than about 30 units, the interval and p-value of step 10 instead
+- How many other models you estimated, and what step 11 says about them
 - The software
 
 > We estimated a fixed-effects model of waiting time with year effects for 60 hospitals over eight years (432 hospital-years, unbalanced). Standard errors are clustered by hospital (60 clusters). An F test and a Breusch-Pagan test rejected the pooled model, and a cluster-robust Hausman test in its regression form (Wooldridge, 2010) rejected random effects. The models were estimated with the R package arwad (Al Agha, 2026).
+
+> The estimate for nurses kept its sign, and its 95% wild cluster bootstrap interval excluded zero, in all 8 models that leave out the number of patients, leave out the year effects or add last year's staffing (Figure 1). Leaving out any one hospital or any one year did not change this.
 
 Give the estimate and its interval from step 5 in the results section, and all test values in a table.
 
@@ -202,6 +300,7 @@ Give the estimate and its interval from step 5 in the results section, and all t
 | `index must name the columns` | The names in `index` are not column names. Check with `names(d)` |
 | `Without an estimate (absorbed by the fixed effects ...)` | Fixed effects cannot estimate what never changes within a unit. Use the variable in an interaction, or random effects if they fit |
 | `infinite values in row` | A logarithm of zero. Decide how to treat zeros before the analysis |
+| `rests on few clusters` or `has no estimate without` | One or two units carry the estimate. Say so in the paper; no test can repair it |
 | `random effects need more units than coefficients` | Too few units for so many regressors or year dummies. Use fixed effects |
 | `no standard error for ...: the estimated variance is not positive` | Clustering by unit *and* year needs many of both. With a few years, cluster by unit |
 | Numbers differ from `plm` | See *Differences from `plm`* in [`aw_panel()`](../reference/aw_panel.html). The R² of random effects in unbalanced panels and Hausman tests with year dummies differ on purpose |
@@ -210,10 +309,15 @@ Give the estimate and its interval from step 5 in the results section, and all t
 
 Estimates, covariances and tests agree with the `plm` package within 1e-9 on 60 panels, balanced and unbalanced, and the bootstrap gives `plm`'s estimates on every resample. Arwad differs from `plm` on purpose in two places. In unbalanced panels, `plm`'s R² of random effects and its regression form of the Hausman test change when a constant is added to the response. And its Hausman tests count year dummies, which makes them unreliable in models that have them. The reasons and the simulations are in the [design record](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md).
 
+For few units, every draw of the bootstrap equals a refit of the model with `lm()`, and the p-values equal those of the package `fwildclusterboot`, which CRAN has archived ([design record](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0018-few-units.md)). The check over several models was compared with a version written out by hand and tested in simulations ([design record](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0019-panel-robustness.md)).
+
 ## References
 
 - Baltagi, B. H. (2021). *Econometric analysis of panel data* (6th ed.). Springer.
 - Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for inference with clustered errors. *Review of Economics and Statistics*, 90(3), 414-427.
 - Hausman, J. A. (1978). Specification tests in econometrics. *Econometrica*, 46(6), 1251-1271.
+- MacKinnon, J. G., Nielsen, M. O., & Webb, M. D. (2023). Fast and reliable jackknife and bootstrap methods for cluster-robust inference. *Journal of Applied Econometrics*, 38(5), 671-694.
+- Romano, J. P., & Wolf, M. (2005). Exact and approximate stepdown methods for multiple hypothesis testing. *Journal of the American Statistical Association*, 100(469), 94-108.
+- Simonsohn, U., Simmons, J. P., & Nelson, L. D. (2020). Specification curve analysis. *Nature Human Behaviour*, 4(11), 1208-1214.
 - Swamy, P. A. V. B., & Arora, S. S. (1972). The exact finite sample properties of the estimators of coefficients in the error components regression models. *Econometrica*, 40(2), 261-275.
 - Wooldridge, J. M. (2010). *Econometric analysis of cross section and panel data* (2nd ed.). MIT Press.

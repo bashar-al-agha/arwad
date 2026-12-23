@@ -52,7 +52,7 @@ the summary shows no standard error.
 }
 
 These covariances rest on a large number of clusters. With fewer than about
-30 units they are too small, whatever the correction.
+30 units they are too small, whatever the correction: use \code{\link[=aw_panel_wild]{aw_panel_wild()}}.
 }
 \examples{
 set.seed(1)

@@ -20,9 +20,9 @@ Preliminary figures from one laptop; the method and the raw data are in the [ben
 
 *December 2026, in the development version.*
 
-- **Panel data: fixed or random effects.** The same firms, hospitals or countries over several years, with clustered standard errors, the tests that studies report and a fast bootstrap. [Step-by-step guide](articles/panel.html)
+- **Panel data: fixed or random effects.** The same firms, hospitals or countries over several years, with clustered standard errors, the tests that studies report, a fast bootstrap, and p-values that hold with only 10 or 20 units. [Step-by-step guide](articles/panel.html)
 - **Efficiency analysis (DEA) with confidence intervals.** Which hospitals, banks or schools get the most out of what they use, and how sure can we be? [Step-by-step guide](articles/dea.html)
-- **Does the conclusion hold?** Four checks of whether a survey's conclusion survives wrong answers or weak scales. [Step-by-step guide](articles/conclusion-checks.html)
+- **Does the conclusion hold?** One call estimates every model a reviewer might ask for and says whether a panel result stands ([guide](articles/panel.html#does-the-conclusion-hold)). Four checks do the same for surveys with wrong answers or weak scales ([guide](articles/conclusion-checks.html))
 - **The rest of a PLS-SEM study.** Group comparison, hidden groups, endogeneity, importance and necessity: ten more analyses since release 0.2.0.
 
 **In preparation:** ARIMA and GARCH. **After that:** meta-analysis. [Everything new, in preparation and planned](articles/progress.html)
@@ -65,9 +65,12 @@ fe <- aw_panel(waiting ~ nurses + patients + factor(year), hospitals,
 summary(fe, vcov = aw_panel_vcov(fe))  # clustered by hospital
 aw_panel_tests(fe)                     # F, Breusch-Pagan, Hausman
 aw_boot_panel(fe, B = 2000)
+aw_panel_wild(fe)                      # only 10 or 20 hospitals
+aw_panel_robustness(fe, "nurses",      # does the conclusion hold?
+                    optional = c("patients", "factor(year)"))
 ```
 
-The [guide](articles/panel.html) goes from the table to the model, the tests, the bootstrap and the text for the paper.
+Trying several models and reporting the best one is how false findings are made: in simulated studies without any effect, the best of 32 models looked significant in 24% to 28% of the cases, not in 5%. `aw_panel_robustness()` corrects for the choice (5% to 6%) and shows all models in one figure. The [guide](articles/panel.html) goes from the table to the model, the tests, the check and the text for the paper.
 
 ## Does the conclusion hold?
 
@@ -101,6 +104,8 @@ Each analysis is checked against its reference package; the design decision reco
 | IPMA, NCA, cIPMA * | `aw_assess_ipma()`, `aw_assess_nca()`, `aw_assess_cipma()` | `seminrExtras` | bit for bit, with two documented last-bit gaps ([ADR-0013](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0013-ipma.md), [ADR-0014](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0014-nca.md)) |
 | Data envelopment analysis (CCR, BCC) and its bootstrap * | `aw_dea()`, `aw_boot_dea()` | `Benchmarking`, `deaR`, exact fractions | within 1e-9 on 60 data sets, every score proved optimal ([ADR-0016](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0016-dea.md)) |
 | Panel models: fixed and random effects, clustered standard errors, Hausman test, bootstrap over units * | `aw_panel()`, `aw_panel_vcov()`, `aw_panel_tests()`, `aw_hausman()`, `aw_boot_panel()` | `plm` | within 1e-9 on 60 panels, and on every resample; deliberate differences documented ([ADR-0017](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0017-panel-models.md)) |
+| Panel studies with few units: wild cluster bootstrap, jackknife, units that count * | `aw_panel_wild()` | refits with `lm()`; `fwildclusterboot`, `summclust` | every draw within 1e-9; the same p-values ([ADR-0018](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0018-few-units.md)) |
+| Panel conclusions over all defensible models * | `aw_panel_robustness()` | a version written out by hand; simulations | the same adjusted p-values; no reference package ([ADR-0019](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0019-panel-robustness.md)) |
 | Conclusion checks (experimental) * | `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()`, `aw_path_robustness()` | simulations and a real questionnaire | new methods, no reference package ([results](https://github.com/bashar-al-agha/arwad/tree/main/research/measurement)) |
 | ARIMA and GARCH likelihoods | in preparation | `stats::arima`, `rugarch` | |
 | Meta-analysis: fixed and random effects (REML) | planned | `metafor` | |

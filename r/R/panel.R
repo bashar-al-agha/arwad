@@ -391,14 +391,16 @@ aw_panel_data <- function(formula, data, index = NULL) {
   if (!length(used)) stop("no row of the data is complete.", call. = FALSE)
   y <- as.double(y)
   X <- stats::model.matrix(tt, mf)
+  # The term of the formula that each column belongs to.
+  part <- c("(Intercept)", attr(tt, "term.labels"))[attr(X, "assign") + 1L]
   X <- matrix(as.double(X), nrow(X), ncol(X), dimnames = list(NULL, colnames(X)))
   bad <- !is.finite(y) | rowSums(!is.finite(X)) > 0
   if (any(bad)) stop("infinite values in row ", rownames(data)[used[which(bad)[1L]]], " of the data (a logarithm of zero?).", call. = FALSE)
   if (!any(colnames(X) != "(Intercept)")) stop("the formula has no regressor.", call. = FALSE)
   uk <- unique(u[used])
   tk <- sort(unique(t[used]))
-  list(y = y, X = X, u = match(u[used], uk), t = match(t[used], tk), units = ids[uk], times = as.character(times[tk]),
-       index = index, rows = rownames(data)[used], omitted = nrow(data) - length(used))
+  list(y = y, X = X, part = part, u = match(u[used], uk), t = match(t[used], tk), units = ids[uk], times = as.character(times[tk]),
+       index = index, rows = rownames(data)[used], at = used, omitted = nrow(data) - length(used))
 }
 
 # ---- Estimators ------------------------------------------------------------
@@ -670,7 +672,8 @@ aw_panel_core <- function(y, X, u, t, effect, model, check = FALSE) {
 #' Swamy, P. A. V. B., & Arora, S. S. (1972). The exact finite sample
 #' properties of the estimators of coefficients in the error components
 #' regression models. *Econometrica*, 40(2), 261-275.
-#' @seealso [aw_panel_vcov()] for clustered standard errors, [aw_hausman()] and
+#' @seealso [aw_panel_vcov()] for clustered standard errors, [aw_panel_wild()]
+#'   for few units, [aw_hausman()] and
 #'   [aw_panel_tests()] to choose between the models, [aw_boot_panel()] for the
 #'   bootstrap.
 #' @export
@@ -867,7 +870,7 @@ confint.aw_panel <- function(object, parm, level = 0.95, vcov = NULL, ...) {
 #'   the summary shows no standard error.
 #'
 #' These covariances rest on a large number of clusters. With fewer than about
-#' 30 units they are too small, whatever the correction.
+#' 30 units they are too small, whatever the correction: use [aw_panel_wild()].
 #'
 #' @param x A model of [aw_panel()].
 #' @param cluster `"group"`, `"time"` or `"both"`. A between model has one row
@@ -1236,6 +1239,15 @@ aw_panel_cross <- function(Z, g) {
   out
 }
 
+# The residuals' root mean square; stops when they are only rounding, because
+# then there is nothing to resample.
+aw_panel_errors <- function(x) {
+  s <- sqrt(x$deviance / x$nobs)
+  y <- x$data$y
+  if (!(s > 1e-9 * max(abs(y - mean(y))) && s > 1e-14 * max(abs(y)))) stop("the model fits the data without error, so there is nothing to resample.", call. = FALSE)
+  s
+}
+
 # B resamples of the units: the coefficients of x's model in `coef` and, for
 # random effects with both = TRUE, the fixed-effects ones in `within`. Rows of a
 # resample without a unique solution are NA.
@@ -1246,8 +1258,7 @@ aw_panel_resample <- function(x, B, both = FALSE) {
   G <- length(d$units)
   keep <- match(names(x$coefficients), colnames(d$X))
   b0 <- unname(x$coefficients)
-  s <- sqrt(x$deviance / x$nobs)
-  if (!(s > 1e-9 * max(abs(d$y - mean(d$y))) && s > 1e-14 * max(abs(d$y)))) stop("the model fits the data without error, so there is nothing to resample.", call. = FALSE)
+  s <- aw_panel_errors(x)
   f <- aw_panel_core(d$y, d$X, d$u, d$t, x$effect, x$model, check = TRUE)
   w <- NULL
   if (x$model == "random") {
@@ -1342,7 +1353,8 @@ aw_panel_resample <- function(x, B, both = FALSE) {
 #' says how many.
 #'
 #' The bootstrap resamples units, so it needs enough of them: with fewer than
-#' about 30, its standard errors are too small, as clustered ones are.
+#' about 30, its standard errors are too small, as clustered ones are. For few
+#' units there is [aw_panel_wild()].
 #'
 #' @param x A model of [aw_panel()] with `effect = "individual"`, or a
 #'   fixed-effects model with `"twoways"` or `"time"`.

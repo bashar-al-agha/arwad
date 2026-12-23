@@ -38,7 +38,8 @@ is why thousands of resamples take a moment. A resample in which a coefficient h
 says how many.
 
 The bootstrap resamples units, so it needs enough of them: with fewer than
-about 30, its standard errors are too small, as clustered ones are.
+about 30, its standard errors are too small, as clustered ones are. For few
+units there is \code{\link[=aw_panel_wild]{aw_panel_wild()}}.
 }
 \examples{
 set.seed(1)

@@ -115,7 +115,8 @@ properties of the estimators of coefficients in the error components
 regression models. \emph{Econometrica}, 40(2), 261-275.
 }
 \seealso{
-\code{\link[=aw_panel_vcov]{aw_panel_vcov()}} for clustered standard errors, \code{\link[=aw_hausman]{aw_hausman()}} and
+\code{\link[=aw_panel_vcov]{aw_panel_vcov()}} for clustered standard errors, \code{\link[=aw_panel_wild]{aw_panel_wild()}}
+for few units, \code{\link[=aw_hausman]{aw_hausman()}} and
 \code{\link[=aw_panel_tests]{aw_panel_tests()}} to choose between the models, \code{\link[=aw_boot_panel]{aw_boot_panel()}} for the
 bootstrap.
 }

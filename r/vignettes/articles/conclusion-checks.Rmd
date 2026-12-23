@@ -176,5 +176,6 @@ Give the limits you chose, the method and the version from `packageVersion("arwa
 
 ## Next
 
+- For panel data (the same hospitals, firms or countries over several years), [step 11 of the panel guide](panel.html#does-the-conclusion-hold) checks the conclusion over every model a reviewer might ask for
 - The help pages give every argument and the exact assumptions: [`aw_ordinal_items()`](../reference/aw_ordinal_items.html), [`aw_measurement_robustness()`](../reference/aw_measurement_robustness.html), [`aw_latent_robustness()`](../reference/aw_latent_robustness.html), [`aw_path_robustness()`](../reference/aw_path_robustness.html)
 - For the usual robustness checks of a PLS-SEM study (unobserved heterogeneity, CTA-PLS, endogeneity), see [What Arwad covers](../index.html#what-arwad-covers)

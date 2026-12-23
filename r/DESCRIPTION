@@ -19,6 +19,7 @@ BugReports: https://github.com/bashar-al-agha/arwad/issues
 Depends:
     R (>= 4.2.0)
 Imports:
+    graphics,
     parallel,
     stats,
     tools,

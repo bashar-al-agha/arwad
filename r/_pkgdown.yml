@@ -190,7 +190,8 @@ reference:
 - title: Panel models
   desc: >
     Fixed and random effects, clustered standard errors, the Hausman test and the
-    compiled bootstrap over units, checked against `plm`.
+    compiled bootstrap over units, checked against `plm`; p-values that hold with
+    few units; and a check of the conclusion over every defensible model.
     [Step by step guide](../articles/panel.html). Development version: not in
     release 0.2.0.
   contents:
@@ -199,6 +200,8 @@ reference:
   - aw_panel_tests
   - aw_hausman
   - aw_boot_panel
+  - aw_panel_wild
+  - aw_panel_robustness
 - title: Conclusion checks (experimental)
   desc: >
     How far a research conclusion survives measurement problems: item omissions,

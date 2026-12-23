@@ -1,0 +1,18 @@
+                      clusters    rejects although there is no effect (%)     effect found (%)
+                      that count  clustered jackknife  WCR-C  WCR-S          clustered jackknife  WCR-S
+ 5 units               3.3         9.6       2.8       5.6    5.8           48.0      23.8      25.8
+ 6 units               3.7        10.3       3.4       6.6    6.2           54.9      34.0      32.8
+ 8 units               4.4         8.5       4.0       5.2    4.8           67.3      48.1      47.0
+10 units               5.1         9.0       3.9       6.0    5.5           74.3      60.0      57.5
+15 units               6.8         7.1       4.2       4.5    4.4           87.7      80.6      77.0
+20 units               8.2         6.7       3.6       5.1    4.5           92.7      88.6      85.2
+30 units              11.3         7.5       5.4       5.4    5.5           98.2      97.0      96.2
+12 units, reform in 1  1.2        44.0         -       0.2    0.2           67.5         -       0.4
+12 units, reform in 2  2.9        15.0       8.4       1.1    1.4           43.0      29.4       6.0
+12 units, reform in 3  5.1         8.8       5.9       5.6    5.2           37.5      28.1      27.9
+12 units, reform in 4  8.0         5.5       4.2       5.5    5.5           36.6      31.9      34.2
+12 units, reform in 6 12.0         4.5       3.3       4.8    4.8           36.2      32.0      36.2
+30 units, reform in 2  2.3        22.4      12.0       0.0    0.1           56.9      35.9       0.8
+30 units, reform in 4  5.3        10.1       6.0       5.1    5.4           53.0      42.4      38.0
+2000 simulated panels per row; simulation error of a share of 5%: 0.5 points. -: no estimate without the only unit with the reform.
+R version 4.6.0 (2026-04-24 ucrt) | arwad 0.2.0.9000
