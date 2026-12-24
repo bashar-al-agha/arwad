@@ -89,7 +89,7 @@ pos_unit_info <- function() {
 pos_unit_before <- pos_unit_info()
 
 test_that("aw_assess_pos() is seminrExtras::assess_pos() bit for bit on the test models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras", "1.0.4")
   skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
@@ -124,7 +124,7 @@ test_that("aw_assess_pos() is seminrExtras::assess_pos() bit for bit on the test
 })
 
 test_that("the compiled and the plain search of PLS-POS give the same result", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- pos_fits()
   for (k in seq(3L, length(fits), by = 13L)) {
@@ -137,7 +137,7 @@ test_that("the compiled and the plain search of PLS-POS give the same result", {
 })
 
 test_that("PLS-POS takes the arguments seminrExtras takes, and gives its result", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras", "1.0.4")
   m <- pos_mobi()
@@ -173,7 +173,7 @@ test_that("PLS-POS takes the arguments seminrExtras takes, and gives its result"
 })
 
 test_that("PLS-POS handles models outside the compiled kernel's subset and treated data", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras", "1.0.4")
   holes <- seminr::mobi
@@ -225,7 +225,7 @@ test_that("PLS-POS handles models outside the compiled kernel's subset and treat
 })
 
 test_that("segments that cannot be estimated are handled as in seminrExtras", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras", "1.0.4")
   # Starts given up because a segment has a constant indicator; moves that
@@ -276,7 +276,7 @@ test_that("segments that cannot be estimated are handled as in seminrExtras", {
 })
 
 test_that("ties are resolved as in seminrExtras", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras", "1.0.4")
   # Every case twice: each candidate has a twin with the same margin.
@@ -350,7 +350,7 @@ test_that("a PLS-POS solution is what its fields say", {
 })
 
 test_that("aw_assess_pos_compare() and aw_pos_segments() are seminrExtras' bit for bit", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras", "1.0.4")
   m <- pos_mobi()
@@ -380,7 +380,7 @@ test_that("aw_assess_pos_compare() and aw_pos_segments() are seminrExtras' bit f
 })
 
 test_that("a start whose compiled estimates are not seminr's is climbed again with seminr", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
   # A model with consistent PLS, whose inadmissible segments give warnings;
@@ -401,7 +401,7 @@ test_that("a start whose compiled estimates are not seminr's is climbed again wi
 })
 
 test_that("a segment that the kernel hands back is estimated by seminr", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras", "1.0.4")
   # The indicators of a Mode B construct are equal but for three cases: a
@@ -455,7 +455,7 @@ test_that("PLS-POS refuses what it cannot use, before drawing random numbers", {
 })
 
 test_that("PLS-POS segments the model behind a bootstrapped one", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- pos_mobi()
   b <- suppressMessages(aw_boot_pls(m, nboot = 5, cores = 1, seed = 1))
@@ -471,7 +471,7 @@ test_that("PLS-POS segments the model behind a bootstrapped one", {
 })
 
 test_that("PLS-POS leaves the shared PLS kernel without a bailout", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   expect_identical(pos_unit_info()[["bailouts"]], pos_unit_before[["bailouts"]])
 })

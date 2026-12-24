@@ -50,7 +50,7 @@ test_that("subsets and left-out studies are analyses of the others", {
 })
 
 test_that("several effects per study: the likelihood, its maximum and the estimates are right", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(3)
   worst <- c(same = 0, better = 0, drop = 0)
   for (i in 1:25) {
@@ -158,7 +158,7 @@ test_that("estimates, heterogeneity and the usual analyses are those of metafor"
 })
 
 test_that("several effects per study: metafor's model at the same variances, and never a lower likelihood", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("metafor")
   set.seed(5)
   for (i in 1:4) {
@@ -210,7 +210,7 @@ test_that("robust standard errors with few studies are the published formulas", 
 })
 
 test_that("the signs of the studies give the p-value and the limits", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(6)
   d <- meta_random(10, 3L, 0.05, 0.02)
   a <- aw_meta(d, study = id, checks = FALSE)
@@ -233,7 +233,7 @@ test_that("the signs of the studies give the p-value and the limits", {
 })
 
 test_that("the limits exclude zero exactly when p < 0.05", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(7)
   for (i in 1:24) {
     K <- c(4, 7, 10, 15)[1 + i %% 4]
@@ -325,7 +325,7 @@ test_that("averages of the effects of a study: imprecise ones count less, and al
 })
 
 test_that("several effects per study: the limits of the heterogeneity, also with a tiny part within the studies", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(1)
   id <- rep(1:12, each = 4)
   for (size in c(7, 0.3)) {
@@ -371,7 +371,7 @@ test_that("another heterogeneity: the t test that is exact for it, but no more e
 })
 
 test_that("moderators: groups, several effects and the wild bootstrap", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(9)
   d <- meta_random(14, 3L, 0.02, 0.02)
   a <- aw_meta(d, ~ x + z, study = id, B = 299, checks = FALSE)
@@ -432,7 +432,7 @@ test_that("moderators: groups, several effects and the wild bootstrap", {
 })
 
 test_that("units and the order of the rows do not matter", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(12)
   d <- meta_random(8, 1L, 0.05)
   one <- function(d, ...) {
@@ -548,7 +548,7 @@ test_that("the verdict says what was found", {
 })
 
 test_that("small and strange data", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   two <- aw_meta(data.frame(effect = c(0.3, 0.5), variance = c(0.02, 0.03)), B = 199)
   expect_true(all(is.finite(unlist(two$estimates))))
   same <- aw_meta(data.frame(effect = rep(0.2, 12), variance = 0.01))
@@ -581,7 +581,7 @@ test_that("small and strange data", {
 })
 
 test_that("rare data: one study with several effects, no intercept, very few studies", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # Without the only study with two effects, the variances between and within the studies cannot
   # be told apart; their sum is the variance of the others.
   d <- data.frame(effect = c(0.1, 0.3, seq(-0.5, 0.5, length.out = 9)), variance = 0.05, id = c(1, 1, 2:10))
@@ -621,7 +621,7 @@ test_that("rare data: one study with several effects, no intercept, very few stu
 })
 
 test_that("effects without any difference are no evidence, and nothing is 0 / 0", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   a <- aw_meta(data.frame(effect = numeric(5), variance = 0.05), B = 199)
   expect_identical(c(a$estimates$estimate, a$estimates$p.value, a$heterogeneity$Q), c(0, 1, 0))
   expect_equal(a$estimates$lower, -a$estimates$upper)
@@ -647,7 +647,7 @@ test_that("effects without any difference are no evidence, and nothing is 0 / 0"
 })
 
 test_that("a coefficient that one study alone decides", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(31)
   d <- meta_random(12, 2L)
   # Only the first study has two values: how much the studies differ says nothing about it.
@@ -689,7 +689,7 @@ test_that("a coefficient that one study alone decides", {
 })
 
 test_that("mean proportions have limits but no test, and the header counts the combinations", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   d <- aw_effect("PLO", c(24, 26, 25, 2, 3, 1), 50, data = data.frame(kind = rep(c("a", "b"), each = 3)))
   a <- aw_meta(d, ~ 0 + kind, B = 199)
   expect_true(all(is.na(a$estimates$p.value)) && is.na(a$joint$p.value))
@@ -712,7 +712,7 @@ test_that("mean proportions have limits but no test, and the header counts the c
 })
 
 test_that("random strange data: a result that agrees with itself, or a clear message", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   old <- options(warn = 2)
   grDevices::pdf(NULL)
   on.exit({ grDevices::dev.off(); options(old) })
@@ -736,7 +736,7 @@ test_that("random strange data: a result that agrees with itself, or a clear mes
 })
 
 test_that("the figures are drawn", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())
   a <- aw_meta(meta_trials())

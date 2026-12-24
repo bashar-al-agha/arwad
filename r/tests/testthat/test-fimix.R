@@ -57,7 +57,7 @@ fimix_as_seminrExtras <- function(run) {
 }
 
 test_that("aw_assess_fimix() is seminrExtras::assess_fimix() bit for bit on the test models, but for MDL5", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
   fits <- c(aw_pls_fit_models(), aw_pls_fit_interaction_models())
@@ -79,7 +79,7 @@ test_that("aw_assess_fimix() is seminrExtras::assess_fimix() bit for bit on the 
 })
 
 test_that("the compiled and plain paths give the same result", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_models()
   for (k in seq(1L, length(fits), by = 3L)) {
@@ -135,7 +135,7 @@ test_that("the random-number contract: set.seed(seed), then one block of exponen
 })
 
 test_that("a start whose system is singular is handed to GNU R and given up", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   # Two identical predictors of Satisfaction: every start's first M-step is
   # singular, on every platform.
@@ -153,7 +153,7 @@ test_that("a start whose system is singular is handed to GNU R and given up", {
 })
 
 test_that("small samples: the size warning, failing starts, and seminrExtras' result", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- fimix_head(fimix_mobi(), 25)
   a <- fimix_run(function() aw_assess_fimix(m, K = 4, nstart = 5, seed = 123))

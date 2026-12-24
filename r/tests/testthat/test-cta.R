@@ -64,7 +64,7 @@ cta_unit_info <- function() {
 }
 
 test_that("aw_assess_cta() is seminrExtras::assess_cta() bit for bit on the test models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
   fits <- c(aw_pls_fit_models(), aw_pls_fit_interaction_models())
@@ -286,7 +286,7 @@ test_that("common factors and Mode A higher-order constructs count as reflective
 })
 
 test_that("the compiled and plain paths give the same result", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- c(aw_pls_fit_models(), aw_pls_fit_interaction_models())
   for (k in seq(1L, length(fits), by = 4L)) {

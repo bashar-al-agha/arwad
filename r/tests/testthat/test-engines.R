@@ -103,7 +103,7 @@ test_that("powers and square roots are rounded as R rounds them", {
 })
 
 test_that("aw_boot_ols() equals the same bootstrap run in R, on 50 datasets", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   designs <- aw_designs()
   for (nm in names(designs)[seq_len(50L)]) {
     d <- designs[[nm]]
@@ -163,7 +163,7 @@ test_that("aw_boot_ols() keeps the column names of X", {
 })
 
 test_that("aw_glm_fit() equals glm.fit() on 55 designs for each family, warnings included", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   designs <- aw_designs()
   for (fn in c("binomial", "poisson", "gaussian")) {
     fam <- get(fn, envir = asNamespace("stats"))()
@@ -189,7 +189,7 @@ test_that("aw_glm_fit() equals glm.fit() on 55 designs for each family, warnings
 })
 
 test_that("aw_glm_fit() handles weights, aliased columns and families it hands to glm.fit()", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   X <- cbind(1, esoph$agegp == "25-34", as.numeric(esoph$alcgp), as.numeric(esoph$tobgp))
   y <- esoph$ncases / (esoph$ncases + esoph$ncontrols)
   w <- esoph$ncases + esoph$ncontrols
@@ -213,7 +213,7 @@ test_that("aw_glm_fit() handles weights, aliased columns and families it hands t
 })
 
 test_that("aw_boot_glm() equals the same bootstrap loop in R on 50 designs, warnings and seed included", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   designs <- aw_designs()
   r_boot <- function(X, y, family, B) {
     out <- matrix(NA_real_, B, ncol(X))
@@ -349,7 +349,7 @@ test_that("cov() and cor() of matrix columns keep column statistics only while t
 })
 
 test_that("the compiled PLS path algorithm equals seminr::estimate_pls() on at least 50 models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_models()
   inadmissible <- attr(fits, "inadmissible")
@@ -392,7 +392,7 @@ test_that("the compiled PLS path algorithm equals seminr::estimate_pls() on at l
 })
 
 test_that("aw_boot_pls() equals seminr::bootstrap_model() on at least 50 models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_models()
   expect_gte(length(fits), 50L)
@@ -431,7 +431,7 @@ test_that("aw_boot_pls() equals seminr::bootstrap_model() on at least 50 models"
 })
 
 test_that("with two-stage interaction terms the compiled PLS path algorithm equals estimate_pls() on at least 30 models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_interaction_models()
   expect_gte(length(fits), 30L)
@@ -457,7 +457,7 @@ test_that("with two-stage interaction terms the compiled PLS path algorithm equa
 })
 
 test_that("aw_boot_pls() equals bootstrap_model() on models with two-stage interaction terms", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_interaction_models()
   exact <- c("boot_paths", "boot_loadings", "boot_weights", "boot_total_paths", "paths_descriptives",
@@ -486,7 +486,7 @@ test_that("aw_boot_pls() equals bootstrap_model() on models with two-stage inter
 })
 
 test_that("product-indicator and orthogonal terms, and consistent PLS with a two-stage term, go to seminr", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   S <- asNamespace("seminr")
   img <- S$composite("Image", S$multi_items("IMAG", 1:5))
@@ -529,7 +529,7 @@ test_that("socket-cluster workers find the Goose this process uses, also when it
 })
 
 test_that("aw_boot_pls() leaves the random-number state as bootstrap_model() does, and hands other models to seminr", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- aw_pls_fit_models()[["mobi_ecsi_core"]]
   set.seed(77)
@@ -565,7 +565,7 @@ test_that("aw_boot_pls() leaves the random-number state as bootstrap_model() doe
 })
 
 test_that("aw_boot_pls() leaves out the resamples for which consistent PLS is undefined, as bootstrap_model() does", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   # In 4 of these 30 resamples a construct's rho_A is negative: seminr leaves
   # them out and reports the others. seminr 2.6.0 also leaves out the 23 with
@@ -597,7 +597,7 @@ test_that("aw_boot_pls() leaves out the resamples for which consistent PLS is un
 })
 
 test_that("aw_boot_pls() estimates the resamples with seminr's default maxIt and stopCriterion, as bootstrap_model() does", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   # seminr 2.5.0 does not pass a model's maxIt and stopCriterion on to the
   # resamples: they get 300 and 7 whatever the model was estimated with.

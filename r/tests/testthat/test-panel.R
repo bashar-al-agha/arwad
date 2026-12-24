@@ -387,10 +387,10 @@ test_that("the bootstrap gives plm's estimates on every resample", {
 })
 
 test_that("the compiled kernels give GNU R's results, balanced or not, more units or more periods", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   shapes <- list(c(24L, 5L), c(6L, 20L))
-  sum_native <- aw_compile(arwad:::aw_panel_sum_kernel, name = "panel_sum_test")
-  re_native <- aw_compile(arwad:::aw_panel_re_kernel, name = "panel_re_test")
+  sum_native <- aw_compile(arwad:::aw_panel_sum_kernel, name = "aw_panel_sum")
+  re_native <- aw_compile(arwad:::aw_panel_re_kernel, name = "aw_panel_re")
   for (sh in shapes) for (s in 2:3) {
     d <- panel_data(s, n = sh[1L], p = sh[2L], k = 2L)
     for (m in list(c("individual", "within"), c("time", "within"), c("twoways", "within"), c("individual", "random"))) {
@@ -410,6 +410,8 @@ test_that("the compiled kernels give GNU R's results, balanced or not, more unit
   expect_equal(sum(aw_stats(sum_native)$bailouts), 0L)
   expect_equal(sum(aw_stats(re_native)$bailouts), 0L)
   expect_true(all(aw_stats(sum_native)$native, aw_stats(re_native)$native))
+  expect_identical(aw_stats(sum_native)$signature, arwad:::aw_engines$aw_panel_sum[2L])
+  expect_identical(aw_stats(re_native)$signature, arwad:::aw_engines$aw_panel_re[2L])
 })
 
 test_that("resamples on hard data agree with a QR of their rows, and those without an estimate are left out", {

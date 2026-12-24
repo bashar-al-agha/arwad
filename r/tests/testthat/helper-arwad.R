@@ -7,6 +7,11 @@ skip_if_no_toolchain <- function() {
   skip_if_not(aw_toolchain()$ok, "Goose toolchain not available (set ARWAD_GOOSE)")
 }
 
+# For the package's own engines: they can also have come with it (ADR-0024).
+skip_if_no_engines <- function() {
+  skip_if_not(arwad:::aw_can_run("aw_pls"), "no native engines: neither Goose nor ready-made ones")
+}
+
 aw_stats <- function(g) {
   out <- NULL
   utils::capture.output(out <- aw_explain(g))

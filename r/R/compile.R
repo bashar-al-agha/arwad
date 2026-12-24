@@ -134,6 +134,14 @@ aw_specialise <- function(st, key) {
     aw_note_fallback(st$name, NULL, sp$reason)
     return(sp)
   }
+  # One of the package's own engines, whose native code came with it?
+  unit <- if (identical(environment(st$f), topenv())) aw_ready_unit(st$name, key)
+  if (!is.null(unit)) {
+    list2env(unit[c("signature", "bails", "sym", "hash")], envir = sp)
+    sp$method <- "ready"
+    sp$ok <- TRUE
+    return(sp)
+  }
   types <- if (key == "()") list() else aw_parse_key(key)
   code <- tryCatch(aw_codegen(st$info, st$f, types, st$name), arwad_unsupported = function(e) e)
   if (inherits(code, "condition")) {
@@ -242,7 +250,7 @@ aw_explain <- function(g) {
   rows <- lapply(specs, function(sp) {
     nb <- sum(sp$bailouts)
     if (sp$ok) {
-      how <- sprintf("native (%s)", if (isTRUE(sp$cached)) "from cache" else sprintf("built in %.1f s, %s", sp$seconds, sp$method))
+      how <- sprintf("native (%s)", if (identical(sp$method, "ready")) "came with the package" else if (isTRUE(sp$cached)) "from cache" else sprintf("built in %.1f s, %s", sp$seconds, sp$method))
     } else {
       how <- paste("GNU R:", sp$reason)
     }
@@ -267,6 +275,10 @@ aw_source <- function(g, signature = NULL) {
   st <- attr(g, "arwad_state")
   if (is.null(st)) stop("not a function returned by aw_compile()")
   keys <- ls(st$specs, sorted = TRUE)
+  # The source of an engine that came with the package is generated again.
+  for (sp in mget(keys, envir = st$specs)) if (identical(sp$method, "ready") && is.null(sp$goose)) {
+    sp$goose <- gsub("@H@", sub("^aw_", "", st$name), aw_codegen(st$info, st$f, aw_parse_key(sp$key), st$name)$goose, fixed = TRUE)
+  }
   keys <- keys[vapply(keys, function(k) !is.null(get(k, envir = st$specs)$goose), logical(1))]
   if (!is.null(signature)) keys <- intersect(keys, signature)
   if (length(keys) == 0L) stop("no generated code yet: call the function first")

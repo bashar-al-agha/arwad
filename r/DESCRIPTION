@@ -38,8 +38,9 @@ Suggests:
     seminrExtras,
     testthat (>= 3.0.0)
 SystemRequirements: Goose (>= 2026.3) <https://github.com/aardappel/goose>
-    for compilation, and the C compiler R uses for packages (Rtools on
-    Windows). Without them every function runs in GNU R.
+    and the C compiler R uses for packages (Rtools on Windows), to compile
+    functions of one's own and engines that did not come with the package.
+    Without them every such function runs in GNU R.
 Config/testthat/edition: 3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

@@ -31,7 +31,7 @@ aw_predict_both <- function(model, seed, ...) {
 }
 
 test_that("aw_predict_pls() equals seminr::predict_pls() on at least 50 models of composites", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_models()
@@ -53,7 +53,7 @@ test_that("aw_predict_pls() equals seminr::predict_pls() on at least 50 models o
 })
 
 test_that("aw_predict_pls() repeats the cross-validation and runs leave-one-out as predict_pls() does", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_models()
@@ -119,7 +119,7 @@ test_that("aw_predict_pls() repeats the cross-validation and runs leave-one-out 
 })
 
 test_that("the repetitions' average is mean() of each element, bit for bit, compiled", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # Signed zeros, extremes, small and repeating values, infinities; NA and
   # NaN only in elements of their own (R leaves to the platform which of
   # the two a mix of them gives). No element's finite values sum past the
@@ -238,7 +238,7 @@ test_that("a fold model predicts held-out cases as predict() does", {
 })
 
 test_that("aw_predict_pls() gives the same result on several cores", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   ecsi <- aw_pls_fit_models()[["mobi_ecsi_core"]]
@@ -251,7 +251,7 @@ test_that("aw_predict_pls() gives the same result on several cores", {
 })
 
 test_that("aw_predict_pls() hands consistent PLS and interaction terms to seminr", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_models()
@@ -308,7 +308,7 @@ aw_ref_q2_predict <- function(model, pls_oos, seed, noFolds = NULL, reps = NULL)
 }
 
 test_that("aw_predict_pls() and aw_q2_predict() compute Q2_predict from training-fold means", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_models()
@@ -372,7 +372,7 @@ test_that("aw_predict_pls() and aw_q2_predict() compute Q2_predict from training
 })
 
 test_that("aw_q2_predict() matches seminr's fold draws across versions, including seminr 2.5.0 with reps > 1", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   mm <- seminr::constructs(
     seminr::composite("Image", seminr::multi_items("IMAG", 1:5)),
@@ -423,7 +423,7 @@ test_that("aw_q2_predict() redraws a delegated model's folds from the same state
 })
 
 test_that("aw_pls_kernel() fold-only mode (wonly = 2L) matches full mode bit for bit across all composite models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_models()

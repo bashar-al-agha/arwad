@@ -23,7 +23,7 @@ aw_pos_setup <- function(seminr_model, native) {
   st <- list(model = seminr_model, N = nrow(seminr_model$data), targets = targets, preds = preds,
              y = lapply(targets, function(t) unname(G[, t])),
              X = lapply(preds, function(p) unname(G[, p, drop = FALSE])),
-             spec = if (native && aw_toolchain()$ok) aw_pos_spec(seminr_model))
+             spec = if (native && aw_can_run("aw_pls")) aw_pos_spec(seminr_model))
   if (!is.null(st$spec)) {
     cons <- st$spec$cons
     J <- length(cons)

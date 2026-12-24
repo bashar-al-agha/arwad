@@ -100,10 +100,16 @@ export(aw_test_micom)
 export(aw_toolchain)
 importFrom(stats,
   .lm.fit,
+  coef,
   confint,
   cor,
   cov,
   dnorm,
+  fitted,
+  logLik,
   nobs,
+  predict,
+  residuals,
+  sigma,
   vcov
 )

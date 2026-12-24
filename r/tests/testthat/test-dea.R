@@ -121,7 +121,7 @@ test_that("the textbook example: eight stores, one input, one output", {
 })
 
 test_that("the kernel's native code gives GNU R's results", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # From here on the native code is loaded, and used by the tests below.
   g <- arwad:::aw_dea_solver(Inf)
   for (seed in 1:12) {

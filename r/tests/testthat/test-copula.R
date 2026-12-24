@@ -160,7 +160,7 @@ test_that("arguments are checked", {
 })
 
 test_that("the compiled engine runs the resamples and the caller's random-number state is kept", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- copula_mobi()
   endo <- c("Image -> Satisfaction", "Value -> Satisfaction")
@@ -222,12 +222,12 @@ test_that("a resample that lacks a category of a discrete regressor is left out"
   # them has no covariance matrix of copula transforms there, and one with
   # none has a constant indicator, left out before the engine sees it (no
   # bailout of the compiled kernel).
-  b0 <- if (aw_toolchain()$ok) {
+  b0 <- if (arwad:::aw_can_run("aw_pls")) {
     utils::capture.output(info <- aw_explain(arwad:::aw_pls_unit()))
     sum(info$bailouts)
   }
   a <- aw_assess_copula(m, "Image -> Satisfaction", discrete = "Control", nboot = 40, seed = 1)
-  if (aw_toolchain()$ok) {
+  if (arwad:::aw_can_run("aw_pls")) {
     utils::capture.output(info <- aw_explain(arwad:::aw_pls_unit()))
     expect_identical(sum(info$bailouts), b0)
   }

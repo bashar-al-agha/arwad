@@ -704,11 +704,11 @@ aw_dea_kernel <- function(X, Y, Xr, Yr, mult, rts, ori, full) {
 }
 
 # The kernel for a number of programs. Building the native code takes about
-# half a minute, once per computer; a small analysis takes less in GNU R, with the
-# same result, and does not wait for it.
+# half a minute, once per computer, if it did not come with the package; a small
+# analysis takes less in GNU R, with the same result, and does not wait for it.
 aw_dea_solver <- function(programs) {
   if (is.null(aw_state$dea)) {
-    if (programs < 1500) return(aw_dea_kernel)
+    if (programs < 1500 && is.null(aw_ready_unit("aw_dea"))) return(aw_dea_kernel)
     aw_state$dea <- aw_compile(aw_dea_kernel, name = "aw_dea")
   }
   aw_state$dea

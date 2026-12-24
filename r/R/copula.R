@@ -182,7 +182,7 @@ aw_copula_impl <- function(model, endogenous, discrete, nboot, seed, alpha, nati
     usable <- vapply(seq_len(nboot), function(b) all(apply(spec$X[idx[, b], , drop = FALSE], 2L, stats::var) > 0), NA)
     W <- matrix(NA_real_, nboot, length(spec$items))
     if (any(usable)) {
-      run <- if (native && aw_toolchain()$ok) {
+      run <- if (native && aw_can_run("aw_pls")) {
         aw_micom_kernel(spec, idx[, usable, drop = FALSE], length(spec$items))
       } else {
         aw_pls_call(aw_pls_kernel, spec, idx[, usable, drop = FALSE])
@@ -194,7 +194,7 @@ aw_copula_impl <- function(model, endogenous, discrete, nboot, seed, alpha, nati
       S <- aw_copula_scores(spec, blocks, cons, idx[, b], W[b, ])
       boot[b, ] <- unlist(lapply(eqs, function(e) aw_copula_fit(S, e)))
     }
-    engine <- if (native && aw_toolchain()$ok) "compiled" else "R"
+    engine <- if (native && aw_can_run("aw_pls")) "compiled" else "R"
   } else {
     engine <- "seminr"
     st <- model$settings

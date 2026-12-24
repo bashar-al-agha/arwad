@@ -24,7 +24,7 @@ perm_mobi <- function() {
 }
 
 test_that("aw_test_mga_perm() is identical with the compiled engine and with seminr's estimates (Tier 1)", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- c(aw_pls_fit_models(), aw_pls_fit_interaction_models())
   unit_info <- function() {
@@ -112,7 +112,7 @@ test_that("the permutation test follows Chin and Dibbern (2010), recomputed from
 })
 
 test_that("a permutation the compiled kernel cannot estimate goes to seminr, with the same result", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- perm_mobi()$model
   cond <- seminr::mobi$CUSL1 < 8
@@ -198,7 +198,7 @@ test_that("aw_test_mga_perm() draws its seed from the caller's stream and restor
 })
 
 test_that("permutations with an indicator constant within a group are left out on both paths", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   set.seed(3)
   n <- 40L

@@ -48,7 +48,7 @@ arima_test_model <- function(s) {
 }
 
 test_that("the engine gives the same bits as GNU R", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   k <- arwad:::aw_arima_kernel
   g <- arwad:::aw_arima_unit()
   for (s in 1:10) {

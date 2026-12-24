@@ -25,7 +25,7 @@ micom_mobi <- function() {
 }
 
 test_that("aw_test_micom() is identical with the compiled engine and with seminr's estimates (Tier 1)", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_models()
   unit_info <- function() {
@@ -75,7 +75,7 @@ test_that("a model outside the compiled engine's subset is estimated by seminr, 
 })
 
 test_that("a permutation the compiled kernel cannot estimate goes to seminr, with the same result", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- micom_mobi()$model
   cond <- seminr::mobi$CUSL1 < 8
@@ -246,7 +246,7 @@ test_that("aw_test_micom() draws its seed from the caller's stream, as aw_boot_p
 })
 
 test_that("permutations with an indicator constant within a group are left out of Step 2 on both paths", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   set.seed(3)
   n <- 40L

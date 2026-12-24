@@ -20,6 +20,11 @@ aw_makevars <- c("PKG_CFLAGS = -ffp-contract=off -fno-math-errno", "PKG_LIBS = $
 #' `ARWAD_GOOSE` environment variable, then the `PATH`. The C compiler is the
 #' one R uses to build packages (Rtools on Windows).
 #'
+#' Both are needed to compile functions of your own with [aw_compile()]. The
+#' package's own engines, for example that of [aw_garch()], need neither if
+#' their native code came with the package; [aw_explain()] says so. Without
+#' native code, everything runs in GNU R, with the same results but slower.
+#'
 #' @param refresh Look again instead of using the result cached for the session.
 #' @return A list with `ok`, `goose` (the path), `version`, and `reason` when
 #'   `ok` is `FALSE`.

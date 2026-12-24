@@ -1,0 +1,7 @@
+Windows 11, R 4.6.0, metafor 5.0-1, one core of a laptop without other work, 24 December 2026.
+(rma.uni() and rma.mv() also calculate the heterogeneity statistics and check their arguments.)
+
+20 studies, REML                                      200,000 in   3.83 s   metafor   500 in   4.37 s   per analysis    456 times
+all subsets of 16 studies                              65,519 in   1.75 s   metafor   500 in   6.15 s   per analysis    461 times
+20 studies with 3 effects each, REML                    5,000 in   2.43 s   metafor    50 in   4.28 s   per analysis    176 times
+aw_meta() of 13 trials with all checks: 0.36 s

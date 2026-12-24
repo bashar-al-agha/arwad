@@ -302,7 +302,7 @@ aw_cta_impl <- function(seminr_model, constructs, nboot, seed, alpha, correction
   })
   R <- length(seq_len(nboot))
   hoc <- any(vapply(sets, function(z) z$hoc, NA))
-  native <- native && !hoc && aw_toolchain()$ok
+  native <- native && !hoc && aw_can_run("aw_cta")
   boot <- if (R == 0L) {
     matrix(NA_real_, 0L, at)
   } else if (native) {

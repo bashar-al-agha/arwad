@@ -12,5 +12,5 @@
 #' `R CMD SHLIB` instead of calling R's compiler directly).
 #'
 #' @keywords internal
-#' @importFrom stats .lm.fit cor cov dnorm
+#' @importFrom stats .lm.fit coef cor cov dnorm fitted logLik predict residuals sigma
 "_PACKAGE"

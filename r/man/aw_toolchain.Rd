@@ -18,6 +18,12 @@ Looks for the \code{goose} executable in \code{getOption("arwad.goose")}, then t
 \code{ARWAD_GOOSE} environment variable, then the \code{PATH}. The C compiler is the
 one R uses to build packages (Rtools on Windows).
 }
+\details{
+Both are needed to compile functions of your own with \code{\link[=aw_compile]{aw_compile()}}. The
+package's own engines, for example that of \code{\link[=aw_garch]{aw_garch()}}, need neither if
+their native code came with the package; \code{\link[=aw_explain]{aw_explain()}} says so. Without
+native code, everything runs in GNU R, with the same results but slower.
+}
 \examples{
 aw_toolchain()$ok
 }

@@ -259,13 +259,15 @@ aw_panel_re_kernel <- function(W1, W2, W3, P3, Tg, k1, k2, k3, B) {
 
 # The kernel for a job that takes GNU R about `secs` seconds. Building native
 # code takes 10 to 15 seconds, once per computer, so small jobs run in GNU R,
-# with identical results, unless the native code is there already.
+# with identical results, unless the native code came with the package or was built
+# before.
 aw_panel_unit <- function(which, secs) {
   kernel <- if (which == "sum") aw_panel_sum_kernel else aw_panel_re_kernel
   slot <- paste0("panel_", which)
   if (is.null(aw_state[[slot]])) {
-    if (secs < 5) return(kernel)
-    aw_state[[slot]] <- aw_compile(kernel, name = paste0("aw_panel_", which))
+    name <- paste0("aw_panel_", which)
+    if (secs < 5 && is.null(aw_ready_unit(name))) return(kernel)
+    aw_state[[slot]] <- aw_compile(kernel, name = name)
   }
   aw_state[[slot]]
 }

@@ -11,7 +11,7 @@ Checks of `aw_meta()` and `aw_effect()` ([`r/R/meta.R`](../../r/R/meta.R)) beyon
 - [`verdicts.R`](verdicts.R) shows how often the verdict says that a conclusion is the same with other choices, that it
   needs all studies or has weak evidence, or that it depends on the choice. Output: [`verdicts.log`](verdicts.log).
 - [`speed.R`](speed.R) measures many meta-analyses in one call against loops over `metafor::rma.uni()` and
-  `metafor::rma.mv()`, after a check that the results are the same.
+  `metafor::rma.mv()`, after a check that the results are the same. Output: [`speed.log`](speed.log).
 
 Run from the repository root with an installed `arwad`. `tests.R` can be divided: `PARTS=3 RESULTS=results Rscript
 research/meta/tests.R 1`, then `2` and `3`, at the same time or one after the other; `RESULTS=results Rscript

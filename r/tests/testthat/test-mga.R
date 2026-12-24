@@ -87,7 +87,7 @@ check_mga_model <- function(m, cond, seed, label, nboot = 12L) {
 mga_split <- function(k, n) if (k %% 2L == 1L) seq_len(n) %% 2L == 1L else seq_len(n) <= n %/% 2L
 
 test_that("aw_estimate_pls_mga() matches seminr::estimate_pls_mga() bit for bit on the PLS-SEM test models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_models()
@@ -118,7 +118,7 @@ test_that("aw_estimate_pls_mga() matches seminr::estimate_pls_mga() bit for bit 
 })
 
 test_that("aw_estimate_pls_mga() matches seminr::estimate_pls_mga() on the models with two-stage interaction terms", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_interaction_models()
@@ -131,7 +131,7 @@ test_that("aw_estimate_pls_mga() matches seminr::estimate_pls_mga() on the model
 })
 
 test_that("aw_estimate_pls_mga() handles unequal kept resamples, one path, seeds, cores and hand-overs to seminr", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   mm <- seminr::constructs(

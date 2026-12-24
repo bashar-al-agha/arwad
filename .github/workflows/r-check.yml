@@ -134,3 +134,122 @@ jobs:
         run: |
           export LD_PRELOAD="$(gcc -print-file-name=libasan.so)"
           Rscript -e 'library(testthat); library(arwad); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+
+  # The package for users: the same source and the native code of its engines, so that
+  # neither Goose nor, for the binary packages, a C compiler is needed (ADR-0024).
+  engines:
+    name: Package with ready-made engines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install Goose v2026.3
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/goose" && cd "$RUNNER_TEMP/goose"
+          curl -fsSL -o goose.tar.gz "https://github.com/aardappel/goose/releases/download/v2026.3/goose-v2026.3-linux-x64.tar.gz"
+          tar -xzf goose.tar.gz
+          exe=$(find "$RUNNER_TEMP/goose" -type f -name goose | head -n 1)
+          chmod +x "$exe"
+          echo "ARWAD_GOOSE=$exe" >> "$GITHUB_ENV"
+
+      - name: Write the engines into a copy of the package
+        shell: bash
+        run: |
+          R CMD INSTALL --no-docs r
+          mkdir package && cp -r r package/arwad
+          Rscript scripts/engines.R package/arwad
+          R CMD build package/arwad
+          mkdir -p repository/src/contrib && mv arwad_*.tar.gz repository/src/contrib/
+          Rscript -e 'tools::write_PACKAGES("repository/src/contrib", type = "source", verbose = TRUE)'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arwad-source
+          path: repository
+
+  # All tests with this package, without Goose, on three systems; for other versions of R
+  # and for Intel Macs only the binary package and its first calls. The artifacts together
+  # are a package repository.
+  ready:
+    name: Without Goose (${{ matrix.os }}, R ${{ matrix.r }})
+    needs: engines
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, r: release, tests: true}
+          - {os: macos-latest, r: release, tests: true}
+          - {os: windows-latest, r: release, tests: true}
+          - {os: macos-latest, r: oldrel-1}
+          - {os: windows-latest, r: oldrel-1}
+          - {os: macos-15-intel, r: release}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      MAKEFLAGS: -j4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: arwad-source
+          path: source
+
+      - name: Make the package for this system
+        shell: bash
+        run: |
+          mkdir made && cd made
+          time R CMD INSTALL --build ../source/src/contrib/arwad_*.tar.gz
+
+      - name: First calls, without Goose
+        shell: Rscript {0}
+        run: |
+          library(arwad)
+          stopifnot(!aw_toolchain()$ok)
+          set.seed(1)
+          e <- rnorm(500)
+          print(system.time(aw_garch(e, B = 99)))
+          print(system.time(aw_arima(e, c(1, 0, 1))))
+          print(system.time(aw_boot_ols(cbind(1, e), rnorm(500), 9999L)))
+          engines <- names(arwad:::aw_engines)
+          stopifnot(length(engines) > 0, vapply(engines, function(n) arwad:::aw_can_run(n), TRUE))
+
+      - name: Put it into a package repository
+        if: runner.os != 'Linux'
+        shell: Rscript {0}
+        run: |
+          type <- .Platform$pkgType
+          to <- file.path("repository", sub("^/", "", contrib.url("", type)))
+          dir.create(to, recursive = TRUE)
+          stopifnot(file.copy(Sys.glob("made/arwad_*"), to))
+          tools::write_PACKAGES(to, type = sub("^(win|mac)[.]binary.*", "\\1.binary", type), verbose = TRUE)
+          print(list.files("repository", recursive = TRUE))
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'Linux'
+        with:
+          name: arwad-${{ matrix.os }}-${{ matrix.r }}
+          path: repository
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        if: matrix.tests
+        with:
+          working-directory: r
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - name: All tests, without Goose
+        if: matrix.tests
+        shell: Rscript {0}
+        run: |
+          rcmdcheck::rcmdcheck(Sys.glob("source/src/contrib/arwad_*.tar.gz"), args = c("--no-manual", "--as-cran"), error_on = "error")

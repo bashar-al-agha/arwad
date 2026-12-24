@@ -236,7 +236,7 @@ aw_fimix_impl <- function(seminr_model, K, nstart, max_iter, stop_criterion, see
                     N, K), call. = FALSE)
   }
   mi <- length(seq_len(max_iter))
-  native <- native && aw_toolchain()$ok
+  native <- native && aw_can_run("aw_fimix")
   set.seed(seed)
   done <- 0L
   runs <- vector("list", length(seq_len(nstart)))

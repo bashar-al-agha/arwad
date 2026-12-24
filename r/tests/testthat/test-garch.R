@@ -2,7 +2,7 @@
 # (helper-garch.R), the estimates with those of other programs.
 
 test_that("the likelihood is that of the model written out in R", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(1)
   n <- 200L
   y <- as.numeric(garch_returns())[seq_len(n)]
@@ -42,7 +42,7 @@ test_that("the likelihood is that of the model written out in R", {
 })
 
 test_that("the gradient and the second derivatives are those of the scores", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- as.numeric(garch_returns("SMI"))[1:400]
   half <- matrix(as.numeric(1:401 > 200))
   for (spec in list(c(1L, 1L, 1L, 0L, 0L, 0L, 0L, 1L), c(2L, 2L, 1L, 1L, 1L, 1L, 1L, 1L), c(1L, 1L, 2L, 0L, 1L, 2L, 1L, 0L))) {
@@ -66,7 +66,7 @@ test_that("the gradient and the second derivatives are those of the scores", {
 })
 
 test_that("estimates and robust standard errors are those of tsgarch", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # tsgarch 1.0.5 on the same returns, with init = "unconditional" and vcov type "QMLE".
   want <- list(
     list("garch", "normal", -2594.796877, c(0.06535105115, 0.04754326469, 0.06841681743, 0.88761081880), c(0.02197138180, 0.03166320284, 0.02041258546, 0.03810054599)),
@@ -91,7 +91,7 @@ test_that("estimates and robust standard errors are those of tsgarch", {
 })
 
 test_that("the unit of the data does not matter", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- garch_returns("SMI")
   half <- cbind(half = as.numeric(seq_along(y) > 900))
   for (model in c("gjr", "egarch")) {
@@ -122,7 +122,7 @@ test_that("simulated series, filtered again, give the shocks back", {
 })
 
 test_that("the estimates without an effect are those of the model without it", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- as.numeric(garch_returns("SMI"))
   n <- length(y)
   half <- matrix(as.numeric(seq_len(n) > n / 2), dimnames = list(NULL, "half"))
@@ -144,7 +144,7 @@ test_that("the estimates without an effect are those of the model without it", {
 })
 
 test_that("the share of falls counts in the persistence of GJR models", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(3)
   e <- rnorm(4000)
   expect_equal(arwad:::aw_garch_falls(e), 0.5, tolerance = 0.05)
@@ -172,7 +172,7 @@ test_that("the share of falls counts in the persistence of GJR models", {
 })
 
 test_that("a false peak of the likelihood of EGARCH is no estimate", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # The highest value that nlminb() finds from 40 starts (research/garch/false-peaks.R): a
   # change of one variance grows 70,000 times in the later ones.
   set.seed(3)
@@ -195,7 +195,7 @@ test_that("a false peak of the likelihood of EGARCH is no estimate", {
 })
 
 test_that("p-values, limits and verdict fit together", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- garch_returns("SMI")
   set.seed(5)
   a <- aw_garch(y, "gjr", dist = "t", B = 99, checks = FALSE)
@@ -225,7 +225,7 @@ test_that("p-values, limits and verdict fit together", {
 })
 
 test_that("without simulated series the limits are those of the normal distribution", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   a <- aw_garch(garch_returns("CAC"), "gjr", dist = "t", in.mean = "sd", B = 0, vcov = "opg", level = 0.9)
   e <- a$estimates
   expect_equal(e["mu", "upper"], e["mu", "estimate"] + stats::qnorm(0.95) * e["mu", "se"])
@@ -237,7 +237,7 @@ test_that("without simulated series the limits are those of the normal distribut
 })
 
 test_that("estimates at an edge have limits, but no standard error", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # Independent shocks to which the variance does not react.
   set.seed(2)
   a <- aw_garch(stats::rnorm(500), "gjr", B = 99, checks = FALSE)
@@ -259,7 +259,7 @@ test_that("estimates at an edge have limits, but no standard error", {
 })
 
 test_that("the residual tests notice what is left", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(9)
   z <- stats::rnorm(1500)
   y <- garch_series(c(0, 0.05, 0.1, 0.85), z)
@@ -284,7 +284,7 @@ test_that("the residual tests notice what is left", {
 })
 
 test_that("the checks repeat the analysis with other choices", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- garch_returns("SMI")[1:900]
   set.seed(10)
   a <- aw_garch(y, "gjr", dist = "t", B = 99)
@@ -338,7 +338,7 @@ test_that("a conclusion holds, has weaker evidence, or depends on the choices", 
 })
 
 test_that("Student's t is not trusted with skewed shocks", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   set.seed(13)
   y <- garch_series(c(0, 0.02, 0.03, 0.1, 0.9), (stats::rchisq(2300, 4) - 4) / sqrt(8), "gjr")[-(1:300)]
   a <- aw_garch(y, "gjr", dist = "t", B = 0)
@@ -358,14 +358,14 @@ test_that("Student's t is not trusted with skewed shocks", {
 })
 
 test_that("the verdict names an unclear peak", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   a <- aw_garch(garch_returns("SMI")[1:500], "egarch", B = 0, checks = FALSE)
   a$model$edge <- "no peak"
   expect_match(arwad:::aw_garch_verdict(a)$verdict, "^The likelihood has no clear peak for this model and this series, .*Take a simpler model, for example model = \"gjr\", or a longer series.$")
 })
 
 test_that("special cases end with a sentence, not with an error", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # So few values that no other model can be estimated.
   set.seed(1)
   a <- aw_garch(rnorm(25), vreg = cbind(v = rnorm(25)), B = 0)
@@ -407,7 +407,7 @@ test_that("special cases end with a sentence, not with an error", {
 })
 
 test_that("the usual functions work", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- garch_returns("FTSE")
   a <- aw_garch(y, mean = c(1, 0), B = 0, checks = FALSE)
   expect_equal(stats::AIC(a), 2 * 5 - 2 * a$loglik)
@@ -433,7 +433,7 @@ test_that("the usual functions work", {
 })
 
 test_that("forecasts are those of rugarch", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   # ugarchforecast() of rugarch 1.5.6 with these parameters, five days ahead.
   want <- list(
     garch = list(c(1.222024334, 1.180681636, 1.142194472, 1.106411944, 1.073188078), c(0.18394577660, 0.11346521970, 0.09179936553, 0.08481488172, 0.08226975442)),
@@ -457,7 +457,7 @@ test_that("forecasts are those of rugarch", {
 })
 
 test_that("one period ahead the forecast is that of the likelihood", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- garch_returns("CAC")
   x <- cbind(half = as.numeric(seq_along(y) > 900))
   for (model in c("gjr", "egarch")) {
@@ -477,7 +477,7 @@ test_that("one period ahead the forecast is that of the likelihood", {
 })
 
 test_that("aw_garch_check() replays the past", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   y <- as.numeric(garch_returns())[1:800]
   a <- aw_garch(y, dist = "t", B = 0, checks = FALSE)
   k <- aw_garch_check(a, first = 600, every = 50)
@@ -527,6 +527,6 @@ test_that("wrong input is named", {
   expect_error(aw_garch(y, vreg = cbind(a = 1:300, b = 2 * (1:300))), "linearly dependent")
   expect_error(aw_garch(y, level = 2), "level")
   expect_error(aw_garch(y, searches = 0), "`searches` must be one whole number of at least 1.", fixed = TRUE)
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   expect_warning(aw_garch(EuStockMarkets[1:300, "DAX"], B = 0, checks = FALSE), "looks like prices")
 })

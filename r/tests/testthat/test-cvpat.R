@@ -16,7 +16,7 @@ expect_same_cvpat <- function(got, want, label) {
 }
 
 test_that("aw_assess_cvpat() matches seminrExtras::assess_cvpat() on at least 50 models of composites", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
   skip_if_old_seminr()
@@ -48,7 +48,7 @@ test_that("aw_assess_cvpat() matches seminrExtras::assess_cvpat() on at least 50
 })
 
 test_that("aw_assess_cvpat() handles repetitions, leave-one-out, single indicator, cores, seed = NULL, and testtype = 'less'", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
   skip_if_old_seminr()
@@ -107,7 +107,7 @@ test_that("aw_assess_cvpat() handles repetitions, leave-one-out, single indicato
 })
 
 test_that("aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare() and supports testtype = 'less'", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
   skip_if_old_seminr()
@@ -212,7 +212,7 @@ test_that("aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare(
 })
 
 test_that("CVPAT validates arguments, warns on unsupported objects, and delegates or falls back cleanly", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_old_seminr()
   fits <- aw_pls_fit_models()

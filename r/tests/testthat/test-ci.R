@@ -17,7 +17,7 @@ ci_model <- function() {
 ci_shared <- c(1L, 2L, 4L, 5L, 7L, 8L)
 
 test_that("aw_pls_ci(type = \"percentile\") equals seminr's summary() on every test model", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_models()
   expect_gte(length(fits), 50L)
@@ -57,7 +57,7 @@ test_that("aw_pls_ci(type = \"percentile\") equals seminr's summary() on every t
 })
 
 test_that("the bias correction is boot::boot.ci()'s with zero acceleration", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("boot")
   m <- ci_model()
@@ -107,7 +107,7 @@ test_that("the limits follow the rules for unbiased, one-sided and rounding-only
 })
 
 test_that("aw_pls_ci() computes specific indirect effects as seminr does, and uses alpha for every table", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- ci_model()
   b <- aw_boot_pls(m, nboot = 300L, seed = 5L)
@@ -129,7 +129,7 @@ test_that("aw_pls_ci() computes specific indirect effects as seminr does, and us
 })
 
 test_that("aw_pls_ci() gives the same tables for seminr's and Arwad's bootstrap, and checks its input", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   m <- ci_model()
   want <- aw_pls_ci(suppressMessages(seminr::bootstrap_model(m, nboot = 200L, cores = 1L, seed = 9L)))
@@ -152,7 +152,7 @@ test_that("aw_pls_ci() gives the same tables for seminr's and Arwad's bootstrap,
 })
 
 test_that("BCa: the jackknife equals seminr's estimates on every leave-one-out sample, and the limits follow Efron's formula", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   fits <- aw_pls_fit_models()
   designs <- aw_pls_models()
@@ -215,7 +215,7 @@ test_that("BCa: the jackknife equals seminr's estimates on every leave-one-out s
 })
 
 test_that("BCa with zero acceleration is the BC interval, and needs a model in the native subset", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   x <- stats::qnorm(seq(0.001, 0.999, length.out = 501)) * 0.1 + 0.3
   for (t0 in c(0.25, 0.3, 0.37)) {
@@ -233,7 +233,7 @@ test_that("BCa with zero acceleration is the BC interval, and needs a model in t
 })
 
 test_that("BCa works with two-stage interaction terms: the jackknife equals seminr's leave-one-out estimates", {
-  skip_if_no_toolchain()
+  skip_if_no_engines()
   skip_if_not_installed("seminr")
   designs <- aw_pls_interaction_models()
   fits <- aw_pls_fit_interaction_models()
