@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arwad share card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Crimson+Pro:wght@600&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+  /* The picture that LinkedIn, WhatsApp and search engines show for https://arwad.dev (og:image), 1200 x 630.
+     Rendered with headless Chrome at device scale 2 and saved as r/pkgdown/assets/arwad-card.jpg. */
+  html, body { margin:0; padding:0; }
+  .card { position:relative; width:1200px; height:630px; box-sizing:border-box; padding:58px 72px 52px;
+          background:linear-gradient(125deg, #0B1B30 0%, #12294A 62%, #1E3A5F 100%);
+          color:#F4F8FD; font-family:'Atkinson Hyperlegible', sans-serif; overflow:hidden; }
+  .eyebrow { font-family:'JetBrains Mono', monospace; font-weight:500; font-size:22px; letter-spacing:0.14em;
+             text-transform:uppercase; color:#9CCBFF; margin:0; }
+  h1 { font-family:'Crimson Pro', serif; font-weight:600; font-size:190px; line-height:0.94; letter-spacing:-0.015em; margin:16px 0 0 -6px; }
+  .tag { font-size:46px; font-weight:700; margin:18px 0 0; }
+  .sub { font-size:31px; line-height:1.32; color:#D5E2F2; margin:12px 0 0; width:610px; }
+  .foot { position:absolute; left:72px; right:72px; bottom:44px; display:flex; justify-content:space-between; align-items:baseline;
+          font-size:24px; color:#B9CCE4; border-top:2px solid rgba(156,203,255,.35); padding-top:20px; }
+  .foot b { font-family:'JetBrains Mono', monospace; font-weight:500; font-size:28px; color:#FFFFFF; }
+  svg { position:absolute; right:66px; top:128px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <p class="eyebrow">Open-source statistics for researchers</p>
+  <h1>Arwad</h1>
+  <p class="tag">R, compiled.</p>
+  <p class="sub">Install it with one line, follow a guide, and check whether the conclusion holds.</p>
+  <svg id="hist" width="470" height="300" viewBox="0 0 470 300" aria-hidden="true"></svg>
+  <div class="foot"><span>Panel data · Time series · GARCH · Meta-analysis · DEA · PLS-SEM</span><b>arwad.dev</b></div>
+</div>
+<script>
+  // Real output: coefficient x9, Phase 0 bootstrap (bench/phase0), bins of width 0.005 from 0.885.
+  const counts = [4,2,2,8,13,14,16,29,55,68,100,144,159,207,270,320,360,417,495,512,606,614,625,618,596,566,557,497,407,339,323,246,232,165,139,80,58,58,27,13,17,10,4,5,2,0,0,0,0,1];
+  const L = 4, R = 466, T = 8, B = 290, max = Math.max(...counts), bw = (R - L) / counts.length;
+  const svg = document.getElementById('hist'), ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); };
+  counts.forEach((c, i) => { const h = (B - T) * c / max; if (h > 0) el('rect', { x: L + i * bw + 0.8, y: B - h, width: bw - 1.6, height: h, rx: 1.4, fill: '#7FA6D6', 'fill-opacity': 0.85 }); });
+  el('line', { x1: L, y1: B + 1, x2: R, y2: B + 1, stroke: '#7FA6D6', 'stroke-width': 2 });
+  const ex = L + (0.999621 - 0.885) / 0.005 * bw;
+  el('line', { x1: ex, y1: T - 4, x2: ex, y2: B, stroke: '#FFFFFF', 'stroke-width': 4, 'stroke-linecap': 'round' });
+</script>
+</body>
+</html>

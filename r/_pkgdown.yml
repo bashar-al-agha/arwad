@@ -25,16 +25,15 @@ template:
     code_font: {google: "JetBrains Mono"}
   opengraph:
     image:
-      src: arwad-banner-light.png
-      alt: "Arwad: R, compiled. A statistical programming language."
+      src: arwad-card.jpg
+      alt: "Arwad: R, compiled. Open-source statistics for researchers: install it with one line, follow a guide, and check whether the conclusion holds."
 
 home:
   title: "Arwad: R, compiled"
   description: >
-    Arwad keeps R's syntax and its packages and compiles numerical work to native
-    code. Regression, panel models, time series, PLS-SEM and efficiency analysis
-    (DEA) give the results of the R packages researchers already use, in a fraction
-    of the time.
+    Open-source statistics for researchers. Install Arwad in R with one line, follow
+    a step-by-step guide for panel data, time series, volatility, meta-analysis,
+    efficiency analysis (DEA) or PLS-SEM, and check whether your conclusion holds.
   sidebar:
     structure: [links, license, citation, authors, dev]
   links:
