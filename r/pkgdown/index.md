@@ -3,7 +3,7 @@
 <img class="arwad-banner arwad-banner-light" src="arwad-banner-light.png" alt="Arwad: R, compiled. Open-source statistics for researchers.">
 <img class="arwad-banner arwad-banner-dark" src="arwad-banner-dark.png" alt="Arwad: R, compiled. Open-source statistics for researchers.">
 
-<p class="arwad-lead"><strong>Statistics for your study, in R.</strong> Install Arwad with one line, follow a step-by-step guide, and check whether your conclusion holds. The heavy computing runs as native code, and every engine is checked against the R package that researchers already use.</p>
+<p class="arwad-lead"><strong>Statistics for your study, in R.</strong> Install Arwad with one line, follow a step-by-step guide, and check whether your conclusion holds. The heavy computing runs as native code, and the results are checked against the R packages that researchers already use, wherever there is one.</p>
 
 ```r
 install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))
