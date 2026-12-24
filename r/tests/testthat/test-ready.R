@@ -61,7 +61,11 @@ test_that("engines that came with the package are used, and are those of this ve
     expect_s3_class(unit$sym, "NativeSymbolInfo")
     # The first line has the version of arwad.
     code <- arwad:::aw_codegen(arwad:::aw_check(f), f, arwad:::aw_parse_key(engines[[name]][2L]), name)
-    expect_identical(unit$hash, arwad:::aw_hash(sub("^[^\n]*\n", "", gsub("@H@", sub("^aw_", "", name), code$goose, fixed = TRUE))), label = paste(name, "is up to date"))
+    # Without long doubles (Apple silicon) R reads constants such as 1e300 with another last
+    # digit, and the text differs. The files are the same everywhere: the others check them.
+    if (capabilities("long.double")) {
+      expect_identical(unit$hash, arwad:::aw_hash(sub("^[^\n]*\n", "", gsub("@H@", sub("^aw_", "", name), code$goose, fixed = TRUE))), label = paste(name, "is up to date"))
+    }
     expect_identical(unit[c("signature", "bails")], code[c("signature", "bails")])
   }
   g <- aw_compile(arwad:::aw_boot_ols_kernel, name = "aw_boot_ols")
