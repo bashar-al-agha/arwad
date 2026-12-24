@@ -5,7 +5,7 @@
 
 <p class="arwad-lead"><strong>Keep writing R and keep all of CRAN.</strong> Arwad compiles the numerical work to native code and returns exactly the answers R gives, bit for bit.</p>
 
-<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/panel.html">Panel data</a><a href="articles/time-series.html">Time series</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
+<p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/panel.html">Panel data</a><a href="articles/time-series.html">Time series</a><a href="articles/meta-analysis.html">Meta-analysis</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
 
 - <span class="arwad-figure">19.3×</span> faster PLS-SEM bootstrap than `seminr` on the same four cores: 10,000 resamples of the ECSI model in 12.5 s instead of 241.4 s.
 - <span class="arwad-figure">43.7×</span> faster regression bootstrap than the usual `lm()` loop.
@@ -20,6 +20,7 @@ Preliminary figures from one laptop; the method and the raw data are in the [ben
 
 *December 2026, in the development version.*
 
+- **Meta-analysis: what do the studies say together?** `aw_meta()` gives the mean effect, the effect to expect in the next study and the reasons why studies differ, with limits that hold with few studies and a verdict in words. [Step-by-step guide](articles/meta-analysis.html)
 - **Volatility: did the rule calm the market?** Prices have calm and restless times. `aw_garch()` says whether a rule changed the volatility, whether falls shake a market more than rises, and how large the risk of tomorrow is, with a verdict in words. [Step-by-step guide](articles/volatility.html)
 - **Time series: did the change work?** A new law, a price, a treatment: `aw_its()` says whether the numbers changed because of it, with tests that hold in short series and a verdict in words. `aw_arima_select()` finds the best forecasting model, and `aw_forecast_check()` says whether its forecasts are any good. [Step-by-step guide](articles/time-series.html)
 - **Panel data: fixed or random effects.** The same firms, hospitals or countries over several years, with clustered standard errors, the tests that studies report, a fast bootstrap, and p-values that hold with only 10 or 20 units. [Step-by-step guide](articles/panel.html)
@@ -27,7 +28,7 @@ Preliminary figures from one laptop; the method and the raw data are in the [ben
 - **Does the conclusion hold?** One call estimates every model a reviewer might ask for and says whether a panel result stands ([guide](articles/panel.html#does-the-conclusion-hold)). Four checks do the same for surveys with wrong answers or weak scales ([guide](articles/conclusion-checks.html))
 - **The rest of a PLS-SEM study.** Group comparison, hidden groups, endogeneity, importance and necessity: ten more analyses since release 0.2.0.
 
-**In preparation:** meta-analysis. [Everything new, in preparation and planned](articles/progress.html)
+**In preparation:** engines that run at once, without building native code first. [Everything new, in preparation and planned](articles/progress.html)
 
 ## For PLS-SEM researchers
 
@@ -104,6 +105,21 @@ aw_garch_check(fit)   # is the forecast of the risk any good?
 
 The usual test of such a model needs very long series: with 500 values it reported a rule that does nothing in 18% to 21% of the simulated cases, not in 5%; `aw_garch()` did so in 6% to 7%. The [guide](articles/volatility.html) goes from the prices to the effect, the checks, the value at risk and the text for the paper.
 
+## For reviews of many studies
+
+**Sixteen studies, sixteen answers: what do they say together?** `aw_effect()` turns means, counts or correlations into effects, and `aw_meta()` combines them.
+
+```r
+effects <- aw_effect("ZCOR", r, n, data = studies)
+fit <- aw_meta(effects, labels = study)
+fit                              # the mean, a new study, and does it hold?
+plot(fit)                        # forest plot; "funnel" for the funnel plot
+aw_meta(effects, ~ adjusted)     # why do the studies differ?
+aw_meta(effects, study = paper)  # several results from one study
+```
+
+Most meta-analyses have few studies, and then the usual limits are too narrow: in simulated ones of 3 to 20 studies without an effect, the most used method found one in up to 34% of the cases, not in 5%. `aw_meta()` did so in at most 6%. The [guide](articles/meta-analysis.html) goes from the numbers in the papers to the mean effect, the checks, the figures and the text for the paper.
+
 ## Does the conclusion hold?
 
 **Four checks for survey studies (experimental).** Would your conclusion still stand if some answers were wrong, the scales less reliable than they look, or one question measured something else? `aw_ordinal_items()`, `aw_measurement_robustness()`, `aw_latent_robustness()` and `aw_path_robustness()` answer from the data you already have. The [guide](articles/conclusion-checks.html) says which one fits your worry, how to run it and how to report it.
@@ -142,7 +158,7 @@ Each analysis is checked against its reference package; the design decision reco
 | Interrupted time series: did a change have an effect? * | `aw_its()` | `nlme::gls`; simulations | the same estimates; false findings in 4% to 8% of series without a change ([ADR-0021](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md)) |
 | ARIMA models, their choice and forecasts * | `aw_arima()`, `aw_arima_select()`, `predict()`, `aw_forecast_check()` | the multivariate normal distribution; `stats::arima` | likelihood within 1e-9 per value; the same results where `arima()` is right ([ADR-0020](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0020-arima.md)) |
 | GARCH models of volatility: tests of their effects, forecasts, value at risk * | `aw_garch()`, `predict()`, `aw_garch_check()` | the published benchmark; `tsgarch`, `rugarch`; simulations | all digits of the benchmark, the same maxima; false findings in 1% to 7% of series without an effect ([ADR-0022](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0022-garch.md)) |
-| Meta-analysis: fixed and random effects (REML) | planned | `metafor` | |
+| Meta-analysis: random effects (REML), several effects per study, moderators, publication bias * | `aw_effect()`, `aw_meta()`, `predict()`, `plot()` | `metafor`, `clubSandwich`; simulations | within 1e-9 on 500 random meta-analyses; false findings in at most 6% of meta-analyses without an effect ([ADR-0023](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0023-meta-analysis.md)) |
 
 \* In the development version on GitHub, not in release 0.2.0.
 
@@ -157,7 +173,7 @@ Compiling needs Goose v2026.3 and the C compiler R uses for packages (Rtools on 
 
 ## Status
 
-This site documents the development version on GitHub (0.2.0.9000); see [what is new and what comes next](articles/progress.html) and the [changelog](news/index.html). The latest archived release is **0.2.0** (24 November 2026). Phase 1, the compiler slice, is complete; Phase 2, the statistical engines, is under way ([roadmap](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md)).
+This site documents the development version on GitHub (0.2.0.9000); see [what is new and what comes next](articles/progress.html) and the [changelog](news/index.html). The latest archived release is **0.2.0** (24 November 2026). Phase 1, the compiler slice, is complete; all eight engines of phase 2, the statistical engines, are in the development version ([roadmap](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md)).
 
 ## Cite
 

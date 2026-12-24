@@ -7,7 +7,7 @@ description: >
 
 *Updated 24 December 2026.*
 
-Arwad began on 24 October 2026. Two months later it is a compiler for R with ready-made engines for regression, panel data, time series, volatility, PLS-SEM and efficiency analysis, checked against the R packages that researchers already use.
+Arwad began on 24 October 2026. Two months later it is a compiler for R with ready-made engines for regression, panel data, time series, volatility, meta-analysis, PLS-SEM and efficiency analysis, checked against the R packages that researchers already use.
 
 ## Where Arwad stands
 
@@ -19,10 +19,11 @@ Arwad began on 24 October 2026. Two months later it is a compiler for R with rea
 | Panel data | Fixed and random effects, clustered standard errors, the Hausman test and its companions, the bootstrap over units, p-values for studies with few units, and a check of the conclusion over all defensible models |
 | Time series | Interrupted time series (did a change work?), ARIMA models at the maximum of the exact likelihood, the choice of the model, forecasts, and a check of the forecasts |
 | Volatility | GARCH, GJR and EGARCH models: did a rule calm the market, do falls shake it more than rises, how large is the risk, and is the forecast any good? |
+| Meta-analysis | The mean effect of many studies, the effect to expect in a new one, moderators, several effects per study, publication bias, and limits that hold with few studies |
 | Efficiency | Data envelopment analysis with four returns to scale and two directions, and its bootstrap |
 | Conclusion checks | Four experimental checks of whether a survey's conclusion survives wrong answers or weak scales |
 | Your own code | `aw_compile()` turns R functions into native code; 206 test functions, every one with R's results bit for bit |
-| Tests | More than 26,000 checks on each of Linux, macOS and Windows after every change |
+| Tests | More than 26,800 checks on each of Linux, macOS and Windows after every change |
 
 What each analysis is compared with, and how closely it agrees, is in the table [What Arwad covers](../index.html#what-arwad-covers).
 
@@ -30,6 +31,7 @@ What each analysis is compared with, and how closely it agrees, is in the table 
 
 These are in the development version on GitHub, not in release 0.2.0.
 
+- **What do the studies say together?** `aw_meta()` combines the effects of many studies, says what to expect in the next one and why studies differ, and checks whether the conclusion holds without any single study, with other assumptions and in spite of unpublished results. In simulated meta-analyses of 3 to 20 studies without an effect, the most used method found one in up to 34% of the cases, `aw_meta()` in at most 6%. [Step-by-step guide](meta-analysis.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0023-meta-analysis.md)
 - **Did the rule calm the market?** Prices have calm and restless times. `aw_garch()` says whether a rule changed the volatility, whether falls shake a market more than rises, and whether risk is rewarded, with a verdict in words; `aw_garch_check()` says whether the forecast of the risk is any good. In simulated series of 500 values without a rule, the usual test of these models reported one in 18% to 21% of the cases, `aw_garch()` in 6% to 7%. [Step-by-step guide](volatility.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0022-garch.md)
 - **Did the change work?** A new law, a price, a treatment: `aw_its()` compares the numbers after it with the course they had before, repeats the analysis with every choice a reviewer might question, and gives the conclusion in words. In simulated series of 48 values without any change, the usual regression found one in up to 48% of the cases, `aw_its()` in 5% to 6% when its model of the autocorrelation was right; its checks test that too. [Step-by-step guide](time-series.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md)
 - **What comes next?** `aw_arima_select()` compares all ARIMA models up to a size, `predict()` forecasts with the best one, and `aw_forecast_check()` says whether the forecast is better than "the same as last year". The models are estimated at the maximum of the exact likelihood, which R's own `arima()` misses for one model in five on the series that ship with R. [Step-by-step guide](time-series.html#what-comes-next-a-forecast) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0020-arima.md)
@@ -46,7 +48,7 @@ These are in the development version on GitHub, not in release 0.2.0.
 
 ## In preparation
 
-**Meta-analysis:** many studies, one answer. Random and common effects, heterogeneity, moderators, publication bias, and tests that hold with few studies, checked against `metafor`.
+**Ready-made engines.** Today the first call of each analysis builds its native code, which needs Goose and a C compiler. The engines will come with the package, so that they run at once on every computer with R.
 
 ## After that
 
@@ -63,6 +65,7 @@ The whole plan, from the first tests to a runtime of its own, is in the [roadmap
 
 ## Every milestone
 
+- **24 Dec 2026. [Meta-analysis: what do the studies say together?](meta-analysis.html)** With `aw_effect()` and `aw_meta()` all eight engines of phase 2 of the [roadmap](about.html#roadmap) are in the development version. The estimates are those of `metafor` on 500 random meta-analyses. The limits are new: with ten studies or more they come from the signs of the studies, with fewer from the largest p-value over every heterogeneity that fits ([ADR-0023](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0023-meta-analysis.md)). In simulations without an effect the usual method was wrong in up to 34% of the cases, several effects per study treated as independent in up to 47%, `aw_meta()` in at most 6% ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/meta/README.md)).
 - **24 Dec 2026. [Volatility: did the rule calm the market, and how large is the risk?](volatility.html)** `aw_garch()` estimates GARCH, GJR and EGARCH models with the numbers of the published benchmark for GARCH software and tests their effects with simulated series ([ADR-0022](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0022-garch.md)). Three findings on the way: the usual tests with robust standard errors report effects that are not there in 3% to 21% of the series, depending on the effect and the shocks; the highest peak of the EGARCH likelihood was no estimate in 9% to 68% of the simulated series, because its variances depend on the first one for ever; and the persistence of GJR models is wrong when the shocks are skewed, because half of them are taken to be falls ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/garch/README.md)).
 - **23 Dec 2026. [Time series: did the change work, and what comes next?](time-series.html)** `aw_its()` tests the effect of a change at a known date with p-values from simulated series, so that they hold in short series ([ADR-0021](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md)). `aw_arima()` and `aw_arima_select()` estimate and choose ARIMA models by the exact likelihood ([ADR-0020](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0020-arima.md)). An independent calculation showed that R's `arima()` reports a wrong likelihood, or stops with an error or below the maximum, for 56 of 245 models of series that ship with R ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/arima/README.md)).
 - **23 Dec 2026. [Few hospitals](panel.html#few-hospitals), and [does the conclusion hold?](panel.html#does-the-conclusion-hold)** Two functions for the questions that reviewers ask about a panel study. `aw_panel_wild()` tests with few units; every draw of its bootstrap equals a refit of the model ([ADR-0018](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0018-few-units.md)). `aw_panel_robustness()` checks the conclusion over all defensible models, without each unit and without each year ([ADR-0019](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0019-panel-robustness.md)).

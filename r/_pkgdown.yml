@@ -72,6 +72,8 @@ navbar:
         href: articles/time-series.html
       - text: "Volatility: did the rule calm the market, and how large is the risk?"
         href: articles/volatility.html
+      - text: "Meta-analysis: what do the studies say together?"
+        href: articles/meta-analysis.html
       - text: Does the conclusion hold? Four checks for survey studies
         href: articles/conclusion-checks.html
       - text: About Arwad, results and roadmap
@@ -125,6 +127,7 @@ articles:
   - articles/panel
   - articles/time-series
   - articles/volatility
+  - articles/meta-analysis
   - articles/conclusion-checks
   - articles/progress
   - articles/about
@@ -233,6 +236,17 @@ reference:
   - aw_garch
   - predict.aw_garch
   - aw_garch_check
+- title: Meta-analysis
+  desc: >
+    What the studies on a question say together: effects from means, counts and
+    correlations, their mean with limits that hold with few studies, the effect to
+    expect in a new study, moderators, several effects per study and publication
+    bias. [Step by step guide](../articles/meta-analysis.html). Development version:
+    not in release 0.2.0.
+  contents:
+  - aw_effect
+  - aw_meta
+  - predict.aw_meta
 - title: Conclusion checks (experimental)
   desc: >
     How far a research conclusion survives measurement problems: item omissions,

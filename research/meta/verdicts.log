@@ -1,0 +1,27 @@
+In percent of 100 simulated meta-analyses: an effect is shown; of those with an effect shown, the conclusion
+is the same, needs all of the studies, has weaker evidence, or depends on the choice; the same for those without
+
+ 5 studies, tau2 0, mean effect 0.0 standard errors: shown   0; then the same / all / weaker / no                 -; otherwise 100 /   0 /   0 /   0
+ 5 studies, tau2 0, mean effect 2.8 standard errors: shown  31; then the same / all / weaker / no  10 /  74 /  16 /   0; otherwise  86 /   0 /  14 /   0
+ 5 studies, tau2 0, mean effect 4.5 standard errors: shown  84; then the same / all / weaker / no  36 /  44 /  20 /   0; otherwise  62 /   0 /  38 /   0
+ 5 studies, tau2 1, mean effect 0.0 standard errors: shown   3; then the same / all / weaker / no   0 /  67 /  33 /   0; otherwise  91 /   0 /   9 /   0
+ 5 studies, tau2 1, mean effect 2.8 standard errors: shown  46; then the same / all / weaker / no  39 /  54 /   7 /   0; otherwise  50 /   0 /  50 /   0
+ 5 studies, tau2 1, mean effect 4.5 standard errors: shown  90; then the same / all / weaker / no  59 /  39 /   2 /   0; otherwise  20 /   0 /  80 /   0
+ 8 studies, tau2 0, mean effect 0.0 standard errors: shown   3; then the same / all / weaker / no   0 /  67 /  33 /   0; otherwise  97 /   0 /   3 /   0
+ 8 studies, tau2 0, mean effect 2.8 standard errors: shown  46; then the same / all / weaker / no  59 /  30 /  11 /   0; otherwise  61 /   0 /  39 /   0
+ 8 studies, tau2 0, mean effect 4.5 standard errors: shown  93; then the same / all / weaker / no  74 /  24 /   2 /   0; otherwise   0 /   0 / 100 /   0
+ 8 studies, tau2 1, mean effect 0.0 standard errors: shown   5; then the same / all / weaker / no  40 /  20 /  40 /   0; otherwise  85 /   0 /  15 /   0
+ 8 studies, tau2 1, mean effect 2.8 standard errors: shown  57; then the same / all / weaker / no  70 /  18 /  12 /   0; otherwise  56 /   0 /  44 /   0
+ 8 studies, tau2 1, mean effect 4.5 standard errors: shown  96; then the same / all / weaker / no  85 /  15 /   0 /   0; otherwise   0 /   0 / 100 /   0
+12 studies, tau2 0, mean effect 0.0 standard errors: shown   2; then the same / all / weaker / no  50 /  50 /   0 /   0; otherwise  92 /   0 /   8 /   0
+12 studies, tau2 0, mean effect 2.8 standard errors: shown  62; then the same / all / weaker / no  66 /  21 /  13 /   0; otherwise  47 /   0 /  53 /   0
+12 studies, tau2 0, mean effect 4.5 standard errors: shown  99; then the same / all / weaker / no  93 /   3 /   4 /   0; otherwise   0 /   0 / 100 /   0
+12 studies, tau2 1, mean effect 0.0 standard errors: shown   3; then the same / all / weaker / no  67 /   0 /  33 /   0; otherwise  85 /   0 /  15 /   0
+12 studies, tau2 1, mean effect 2.8 standard errors: shown  70; then the same / all / weaker / no  73 /  21 /   6 /   0; otherwise  53 /   0 /  47 /   0
+12 studies, tau2 1, mean effect 4.5 standard errors: shown 100; then the same / all / weaker / no  97 /   3 /   0 /   0; otherwise                 -
+25 studies, tau2 0, mean effect 0.0 standard errors: shown   2; then the same / all / weaker / no  50 /   0 /  50 /   0; otherwise  96 /   0 /   4 /   0
+25 studies, tau2 0, mean effect 2.8 standard errors: shown  70; then the same / all / weaker / no  74 /  14 /  11 /   0; otherwise  47 /   0 /  53 /   0
+25 studies, tau2 0, mean effect 4.5 standard errors: shown 100; then the same / all / weaker / no  98 /   1 /   1 /   0; otherwise                 -
+25 studies, tau2 1, mean effect 0.0 standard errors: shown   4; then the same / all / weaker / no  50 /   0 /  50 /   0; otherwise  88 /   0 /  12 /   0
+25 studies, tau2 1, mean effect 2.8 standard errors: shown  76; then the same / all / weaker / no  78 /  14 /   8 /   0; otherwise  33 /   0 /  67 /   0
+25 studies, tau2 1, mean effect 4.5 standard errors: shown 100; then the same / all / weaker / no  98 /   2 /   0 /   0; otherwise                 -

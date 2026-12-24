@@ -10,7 +10,7 @@
   <a href="https://arwad.dev"><img alt="Website: arwad.dev" src="https://img.shields.io/badge/Website-arwad.dev-1E3A5F?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-1E3A5F?style=flat-square"></a>
   <a href="https://doi.org/10.5281/zenodo.23725077"><img alt="DOI 10.5281/zenodo.23725077" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23725077.svg"></a>
-  <a href="docs/ROADMAP.md"><img alt="Status: Phase 2, 7 of 8 engines" src="https://img.shields.io/badge/Status-Phase%202%2C%207%20of%208%20engines-1E3A5F?style=flat-square"></a>
+  <a href="docs/ROADMAP.md"><img alt="Status: Phase 2, all 8 engines" src="https://img.shields.io/badge/Status-Phase%202%2C%20all%208%20engines-1E3A5F?style=flat-square"></a>
   <a href="https://github.com/bashar-al-agha/arwad/actions/workflows/r-check.yml"><img alt="R-CMD-check" src="https://github.com/bashar-al-agha/arwad/actions/workflows/r-check.yml/badge.svg"></a>
   <a href="bench/phase2/REPORT.md"><img alt="Benchmark report" src="https://img.shields.io/badge/Benchmarks-Phase%202%20report-1E3A5F?style=flat-square"></a>
   <a href="https://github.com/aardappel/goose"><img alt="Built on Goose" src="https://img.shields.io/badge/Built%20on-Goose%20v2026.3-1E3A5F?style=flat-square"></a>
@@ -40,7 +40,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** latest release **v0.2.0** (24 Nov 2026; first citable release v0.1.0, 28 Oct 2026) · Phase 1, the compiler, is complete · Phase 2, the statistical engines, is under way: 7 of 8 are done · Apache License 2.0
+> **Status:** latest release **v0.2.0** (24 Nov 2026; first citable release v0.1.0, 28 Oct 2026) · Phase 1, the compiler, is complete · Phase 2, the statistical engines: all 8 are done in the development version · Apache License 2.0
 >
 > **Project lead:** Dr. Bashar Al Agha · [ORCID 0009-0004-5178-2345](https://orcid.org/0009-0004-5178-2345)
 
@@ -53,6 +53,7 @@
 | The same firms, hospitals or countries over several years | `aw_panel()`, `aw_boot_panel()`, `aw_panel_wild()`, `aw_panel_robustness()` ([guide](https://arwad.dev/articles/panel.html)) * | 1,000 resamples of a random-effects model in 0.04 s instead of 40 s with a loop over `plm()`; p-values that hold with 10 units; an answer to "does the conclusion hold in every defensible model?" |
 | Did a law, a price or a treatment work? What comes next? | `aw_its()`, `aw_arima_select()`, `aw_forecast_check()` ([guide](https://arwad.dev/articles/time-series.html)) * | Tests that hold in short series, ARIMA models at the maximum of the exact likelihood, and a check of whether the forecasts are any good |
 | Did a rule calm the market? How large is the risk? | `aw_garch()`, `aw_garch_check()` ([guide](https://arwad.dev/articles/volatility.html)) * | GARCH models with the estimates of the published benchmark, tests of their effects that hold, and a verdict in words |
+| What do the studies on a question say together? | `aw_effect()`, `aw_meta()` ([guide](https://arwad.dev/articles/meta-analysis.html)) * | The estimates of `metafor`, limits that hold with few studies, the effect to expect in a new study, and a verdict in words |
 | How efficient are hospitals, banks or schools? | `aw_dea()`, `aw_boot_dea()` ([guide](https://arwad.dev/articles/dea.html)) * | Every score proved optimal from the data; the bootstrap 8.1× faster than `Benchmarking` |
 | Does a survey's conclusion survive wrong answers or weak scales? | Four experimental checks ([guide](https://arwad.dev/articles/conclusion-checks.html)) * | New methods, tested by simulation |
 | Your own loops in R | `aw_compile()` ([start here](https://arwad.dev/articles/get-started.html)) | 11 to 33× faster than R's byte code, with R's results bit for bit on a corpus of 206 functions |

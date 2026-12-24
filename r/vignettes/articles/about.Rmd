@@ -197,7 +197,7 @@ Source: [docs/ROADMAP.md](https://github.com/bashar-al-agha/arwad/blob/main/docs
 | Panel fixed and random effects, clustered standard errors, Hausman test and the bootstrap over units | `plm` | Done in the development version |
 | ARIMA likelihood, the choice of the model, forecasts, and interrupted time series | `stats::arima`, `nlme` | Done in the development version |
 | GARCH models of volatility, tests of their effects, forecasts and value at risk | `rugarch`, `tsgarch` | Done in the development version |
-| Meta-analysis: fixed effect and random effects (REML) | `metafor` | Planned |
+| Meta-analysis: random effects (REML), several effects per study, moderators, publication bias | `metafor` | Done in the development version |
 
 Each engine is validated against its reference package on at least 50 datasets.
 

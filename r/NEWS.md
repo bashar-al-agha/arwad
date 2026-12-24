@@ -1,5 +1,23 @@
 # arwad 0.2.0.9000
 
+* New `aw_meta()`: what do the studies on a question say together? The mean effect of a
+  random-effects model (REML), the effect to expect in a new study, how much the studies
+  differ, and which of their properties (`moderators`) explain it, for studies with one or
+  several effects each. The estimates are those of `metafor`, the robust tests for
+  moderators that differ within studies those of `clubSandwich`, combined with a wild
+  bootstrap: the more careful one counts. The limits and p-values also hold with few
+  studies: in simulated meta-analyses of 3 to 20 studies without an effect, the usual
+  method finds one in up to 34% of the cases, that of Hartung and Knapp in up to 26%, and
+  `aw_meta()` in at most 6%. The checks repeat the analysis with every heterogeneity that
+  fits the data, without each study, for subsets of the studies and without the normal
+  distribution, look for a bias from small or unpublished studies, and the verdict says in
+  words whether the conclusion holds. `plot()` draws forest and funnel plots in greyscale.
+  Studies with one effect each need no compiler (ADR-0023).
+
+* New `aw_effect()`: effects and their variances from means, counts, correlations or t
+  values, for ten measures, as `metafor::escalc()` calculates them, with a measure of the
+  studies' sizes that does not contain the effect.
+
 * New `aw_garch()`: how does the volatility of a series move, and what changes it?
   GARCH, GJR-GARCH and EGARCH models with ARMA terms, regressors in the mean and in
   the variance (did a rule calm the market?), the volatility in the mean (is risk

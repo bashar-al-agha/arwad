@@ -1,0 +1,282 @@
+---
+title: "Meta-analysis with Arwad: what do the studies say together?"
+description: >
+  Sixteen studies, sixteen correlations, some clear, some zero. What is the mean, how sure
+  is it, what will the next study find, and why do the studies differ? What to type, what
+  you should see and what to write in the paper.
+---
+
+Do conscientious patients take their medicine as prescribed? Sixteen studies have asked. Their correlations go from −0.09 to 0.37. Counting the significant ones does not answer the question: small studies miss real effects, and large ones find tiny ones. A meta-analysis weighs all of them together. This guide goes from the numbers in the papers to the mean effect, the effect to expect in the next study, the checks of the conclusion, the reasons why studies differ and the text for the paper. About twenty minutes.
+
+## Before you start
+
+- The development version of Arwad, step 1 of [Get started](get-started.html). Only step 7 here, several results from one study, also needs **Goose** (step 2 there): its first call builds native code, which takes about half a minute, once per computer
+- A table with one row per study and what its paper reports. For correlations: the correlation and the number of persons. For means: mean, standard deviation and number of persons of both groups. For events: events and persons of both groups
+
+## 1. Decide before you look
+
+Write these choices in the study's design file **before** you see a result.
+
+| Decision | What to write | Why |
+|---|---|---|
+| Which studies | Where you search, with which words, and the reasons for leaving a study out, as PRISMA asks (Page et al., 2021) | Leaving out studies after a look at their results can create any result |
+| The measure | One for all: `"ZCOR"` for correlations, `"SMD"` for means on different scales, `"OR"` or `"RR"` for events | Other measures can be calculated into it, but not chosen by their result |
+| Several results of one study | Keep them all and name the study (step 7) | Picking one is one more chance of a false finding |
+| Reasons for differences | One or two properties of the studies, each with a reason; about ten studies for each | With many properties and few studies, something always seems to matter |
+
+## 2. Load the package and the data
+
+Molloy, O'Carroll and Ferguson (2014) collected these studies. `adjusted` says whether a study held several other influences constant:
+
+```r
+library(arwad)
+studies <- data.frame(
+  study = c("Axelsson 2009", "Axelsson 2011", "Bruce 2010", "Christensen 1999",
+            "Christensen 1995", "Cohen 2004", "Dobbels 2005", "Ediger 2007",
+            "Insel 2006", "Jerant 2011", "Moran 1997", "O'Cleirigh 2007",
+            "Penedo 2003", "Quine 2012", "Stilley 2004", "Wiebe 1997"),
+  r = c(0.187, 0.162, 0.34, 0.32, 0.27, 0, 0.175, 0.05, 0.26, 0.01, -0.09, 0.37,
+        0, 0.15, 0.24, 0.04),
+  n = c(109, 749, 55, 107, 72, 65, 174, 326, 58, 771, 56, 91, 116, 537, 158, 65),
+  adjusted = c("no", "no", "no", "no", "no", "no", "no", "yes", "no", "yes", "yes",
+               "no", "no", "no", "no", "no"))
+head(studies, 4)
+#>              study     r   n adjusted
+#> 1    Axelsson 2009 0.187 109       no
+#> 2    Axelsson 2011 0.162 749       no
+#> 3       Bruce 2010 0.340  55       no
+#> 4 Christensen 1999 0.320 107       no
+```
+
+For your own study, save the table as a CSV file and load it with `studies <- read.csv("studies.csv")`.
+
+## 3. The mistake to avoid
+
+Most meta-analyses use the method of DerSimonian and Laird (1986) with the normal distribution. It treats the differences between the studies as known exactly, but a few studies say little about them. How often does it find an effect when there is none? Here are 10,000 meta-analyses of five studies whose true effects lie around zero:
+
+```r
+set.seed(1)
+n <- c(40, 60, 100, 200, 400)
+v <- 1 / (n - 3)
+p <- replicate(10000, {
+  y <- rnorm(5, 0, sqrt(v + 0.02))
+  w <- 1 / v
+  Q <- sum(w * (y - weighted.mean(y, w))^2)
+  tau2 <- max(0, (Q - 4) / (sum(w) - sum(w^2) / sum(w)))
+  w <- 1 / (v + tau2)
+  2 * pnorm(-abs(weighted.mean(y, w)) * sqrt(sum(w)))
+})
+mean(p < 0.05)
+#> [1] 0.1299
+```
+
+It should be 0.05. In our [simulations](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0023-meta-analysis.md) of 3 to 20 studies this method was wrong in up to 34% of the cases, the better one of Hartung and Knapp in up to 26%, and `aw_meta()` in at most 6%.
+
+## 4. The mean effect
+
+First the effects. `aw_effect()` puts the correlations on a scale on which their errors are nearly normal (Fisher's z), with a variance that depends on the number of persons:
+
+```r
+effects <- aw_effect("ZCOR", r, n, data = studies)
+```
+
+Then the meta-analysis:
+
+```r
+set.seed(1)
+fit <- aw_meta(effects, labels = study)
+fit
+#> Meta-analysis of 16 studies: correlation
+#> Random effects (REML); limits and p-values from 5,000 combinations of the studies' signs
+#>
+#>                       Correlation    2.5% 97.5%      p
+#> Mean effect                 0.149  0.0859  0.22 0.0016
+#> Effect in a new study             -0.0875 0.377
+#>
+#> Heterogeneity: tau 0.0901 (0.0412 to 0.194), I2 62%, Q(15) = 38.2, p < 0.001
+#>
+#> Usual analyses, for comparison
+#>                           Correlation   2.5% 97.5%      p
+#> common effect                   0.125 0.0916 0.157 <0.001
+#> DerSimonian-Laird, normal       0.148 0.0883 0.208 <0.001
+#> REML, normal                    0.149 0.0878 0.209 <0.001
+#> REML, Hartung-Knapp             0.149 0.0799 0.216 <0.001
+#>
+#> The same with other choices
+#>                                             Correlation                p
+#> every heterogeneity that fits            0.136 to 0.156 <0.001 to 0.0016
+#> without one study                        0.134 to 0.163 <0.001 to 0.0026
+#> 15,406 subsets of at least half of them 0.0979 to 0.201
+#> very large study                                 0.0788
+#> 2 studies added (trim and fill)                   0.128
+#>
+#> The mean correlation is 0.149 (95% confidence interval 0.0859 to 0.22, p = 0.0016). This
+#> is the same with every amount of heterogeneity that fits the data and without any single
+#> study. The studies differ by more than chance (p < 0.001): in a new study the correlation
+#> can lie between -0.0875 and 0.377, so no effect or the opposite one is possible there
+#> too. It is not shown that small studies have other effects than large ones (p = 0.37).
+#> Selective publication alone could explain the effect only if significant results were
+#> published at least 13 times as often as others.
+```
+
+How to read it:
+
+- **Mean effect** is the mean correlation over all studies, with its 95% limits
+- **Effect in a new study** says where the true correlation of the next study can lie. This is often the real question: a mean above zero does not mean that every hospital will see it
+- **tau** says how much the true effects differ from study to study, **I2** which part of the differences is not chance
+- **Usual analyses** shows what other programs print, for comparison with earlier papers
+- The last paragraph says it in words
+
+✅ The mean correlation is 0.149, and the limits for a new study contain zero.
+
+```r
+plot(fit, sort = TRUE)
+```
+
+![Forest plot: sixteen studies in the order of their correlations, each a black square with a line for its 95% limits, larger squares for larger studies. Below them a black diamond for the mean correlation of 0.15 and a wide grey bar for a new study, which crosses the dashed line at zero.](meta-forest.png){.arwad-plot}\
+
+Each square is a study, larger ones count more. The diamond is the mean effect, the grey bar the effect to expect in a new study.
+
+## 5. Does the conclusion hold?
+
+The last table repeats the analysis with choices that others might have made:
+
+- **every heterogeneity that fits**: nobody knows exactly how much the studies differ. The analysis is repeated with all values that fit the data, as if each were the true one
+- **without one study**: each of the sixteen left out in turn
+- **subsets of at least half of them**: what other reviews would have found that missed some of the studies
+- **very large study**: the effect without the pull of small studies, which are published more easily when their effects are large
+- **added (trim and fill)**: the mean after adding the studies that seem to be missing on one side
+- The last sentence of the verdict says how selective publication would have to be to explain the effect alone
+
+The verdict then says one of four things: the conclusion is the same; it needs all of the studies, because chance can explain it without one of them; the evidence is not strong, because chance can explain it with another choice; or the conclusion depends on the choices. The second is common when a review has few studies: each of them carries much of the evidence.
+
+```r
+plot(fit, "funnel")
+```
+
+![Funnel plot: the correlations of the studies against their standard errors, large studies at the top. The points spread out downwards on both sides of the mean; two white points on the left stand for studies that seem to be missing. In the white area in the middle a single study is not significant.](meta-funnel.png){.arwad-plot}\
+
+White points are the studies that seem to be missing. When they lie in the white area, where a single study is not significant, unpublished results are a likely reason.
+
+## 6. Why do the studies differ?
+
+Three studies held several other influences constant. Do they find less?
+
+```r
+set.seed(1)
+why <- aw_meta(effects, ~ adjusted, labels = study)
+why
+#> Meta-analysis of 16 studies: correlation
+#> Random effects (REML); limits and p-values from simulated data for every heterogeneity that fits
+#>
+#>             Coefficient Std. Error   2.5%   97.5%      p
+#> (Intercept)       0.179     0.0236  0.127   0.231 <0.001
+#> adjustedyes      -0.162      0.041 -0.258 -0.0662 0.0043
+#>
+#>                Mean correlation   2.5%  97.5%
+#> adjusted = no             0.177  0.126  0.227
+#> adjusted = yes           0.0167 -0.064 0.0971
+#>
+#> Heterogeneity left: tau 0 (0 to 0.156), I2 0%, Q(14) = 18, p = 0.21
+#>
+#> Usual p-values, for comparison
+#>             REML, normal REML, Hartung-Knapp
+#> (Intercept)       <0.001              <0.001
+#> adjustedyes       <0.001              0.0014
+#>
+#> The same with other choices
+#>                                      adjustedyes               p
+#> every heterogeneity that fits   -0.195 to -0.162 0.0043 to 0.017
+#> without the normal distribution           -0.162           0.002
+#> without one study               -0.175 to -0.148 0.0018 to 0.055
+#>
+#> With `adjusted` = yes the effect differs from that with no: the difference is -0.162 (95%
+#> confidence interval -0.258 to -0.0662, p = 0.0043). But it needs all of the studies:
+#> chance can explain it without Jerant 2011 (p = 0.055). It accounts for 100% of the
+#> variance between the studies; it is not shown that more than chance is left (p = 0.21).
+#> It is not shown that small studies have other effects than large ones (p = 0.54).
+```
+
+The second table has the mean effect of both groups. The studies without adjustment find 0.18; the three with it find almost nothing. (The coefficients are on the scale of Fisher's z, which is nearly the same for small correlations.) That is a warning: part of the correlation may come from other properties of conscientious patients. It is no proof. Nobody drew lots for which study adjusts, so these three can differ in other ways too, and three studies are few: the verdict says what happens without one of them.
+
+A number works in the same way, for example `~ year`. `predict(why, data.frame(adjusted = "yes"))` gives the mean effect for studies of one kind and the limits for a new one.
+
+## 7. Several results from one study
+
+Studies often report several results: two scales, three outcomes, two samples. They belong together, because the same persons and the same methods stand behind them. Keep one row for each result and name the study:
+
+```r
+set.seed(2)
+several <- data.frame(study = rep(1:12, times = rep(c(1, 2, 3), 4)))
+several$r <- round(tanh(rnorm(12, 0.2, 0.12)[several$study] + rnorm(24, 0, 0.1)), 2)
+several$n <- rep(c(80, 120, 200, 150), 3)[several$study]
+together <- aw_meta(aw_effect("ZCOR", r, n, data = several), study = study)
+together$usual
+#>                         estimate         se     lower     upper      p.value
+#> effects as independent 0.2790876 0.02882243 0.2225967 0.3355786 3.560992e-22
+#> three levels           0.2706576 0.03345520 0.2050867 0.3362286 5.959013e-16
+#> robust t               0.2706576 0.02973131 0.2052195 0.3360958 1.874120e-06
+#> robust CR2             0.2706576 0.02980830 0.2040421 0.3372731 4.455136e-06
+round(tanh(unlist(together$estimates[c("estimate", "lower", "upper")])), 3)
+#> estimate    lower    upper
+#>    0.264    0.193    0.319
+```
+
+The first table shows what happens when all rows count as independent studies: limits that look too good. The last line is the mean correlation of `aw_meta()` with limits that hold. `aw_meta()` needs to assume how strongly the errors of two results of one study go together (`rho = 0.6`), and the checks repeat the analysis with other values.
+
+Properties that explain differences work here too. One of the whole study, such as its country, compares studies: the results of each study are averaged first. One that differs between the results of a study, such as the scale, is also judged by the differences within the studies.
+
+## 8. Other kinds of studies
+
+| The papers report | Type |
+|---|---|
+| Mean, standard deviation and persons of two groups | `aw_effect("SMD", mean1, sd1, n1, mean2, sd2, n2, data = d)` |
+| The t value of a comparison of two groups | `aw_effect("SMD", t = t, n1 = n1, n2 = n2, data = d)` |
+| Events and persons of two groups | `aw_effect("RR", events1, n1, events2, n2, data = d)`, or `"OR"` |
+| Correlations, corrected for the reliabilities of the scales | `aw_effect("COR", r, n, rel1 = alpha1, rel2 = alpha2, data = d)` |
+| How many of all persons | `aw_effect("PLO", events, n, data = d)` |
+| Effects with standard errors, already calculated | `aw_meta(d, effect = b, se = se)` |
+
+## 9. What to report
+
+| Item | From |
+|---|---|
+| Search, reasons for leaving studies out, the flow of studies | Step 1; the PRISMA statement has a diagram for it |
+| The measure and how it was calculated | Step 2 |
+| The model: random effects, restricted maximum likelihood; how the limits were found | Step 4: the second line of the output |
+| The mean effect with limits and p-value; the limits for a new study | Step 4 |
+| tau, I2 and Q | Step 4 |
+| Forest plot and funnel plot | Steps 4 and 5 |
+| The checks, and whether the conclusion changes | Step 5 |
+| Moderators: the coefficient with limits and p-value, and the variance that is left | Step 6 |
+
+Text for the paper, with your own numbers:
+
+> We combined the correlations of 16 studies with 3,509 persons (Fisher's z, random effects, restricted maximum likelihood). Limits and p-values of the mean come from changing the signs of the studies (Follmann & Proschan, 1999), those of the moderator from simulated data for every heterogeneity that fits; both hold with few studies (R package arwad). The mean correlation is 0.15 (95% confidence interval 0.09 to 0.22, p = 0.002). The studies differ by more than chance (tau = 0.09, I² = 62%, Q(15) = 38.2, p < 0.001): in a new study the correlation can lie between −0.09 and 0.38. The conclusion is the same with every heterogeneity that fits the data and without any single study. Studies that held other influences constant found less (difference in Fisher's z −0.16, −0.26 to −0.07, p = 0.004), but without one of these three chance can explain the difference (p = 0.055).
+
+## If something looks wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| "Which column has the effects?" | The table has no column `effect` | Calculate the effects with `aw_effect()`, or name the column: `effect = b` |
+| "The sampling variances must be larger than zero (row 4)" | A standard error of zero or a typing error | Look at that row in the paper |
+| "The moderators cannot be told apart" | Two properties say the same, or a group has no study | Leave one out |
+| "There are 6 studies for 6 coefficients" | Too many moderators | Leave some out |
+| "It needs all of the studies" | Without one of them chance can explain the result. Common with few studies | Name that study in the paper and read it again: is anything special about it? |
+| "The evidence is not strong" | The estimate stays, but with another reasonable choice chance can explain it | Report both |
+| "It is not shown that the studies differ by more than chance … but this can be missed" | Few studies cannot show differences | Do not write that the studies agree |
+| "With so few studies … cannot be seen" | Fewer than ten studies say nothing about publication bias | Say so in the paper |
+| Step 7 takes long the first time | Native code is being built, once per computer | Wait about half a minute; without Goose it stays slow, see [Get started](get-started.html) |
+
+## How the results were checked
+
+After every change, the estimates, standard errors, limits of tau and usual p-values are compared with those of the package metafor within 1e-9, also for moderators and for studies with several effects, and the likelihood and the robust standard errors with the model written out in R. The effects of `aw_effect()` are those of metafor for all ten measures. How often the limits are wrong was counted in 1,000 to 10,000 simulated meta-analyses for each of 312 cases; the [design record](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0023-meta-analysis.md) has the tables, also for the usual methods.
+
+## References
+
+- DerSimonian, R., & Laird, N. (1986). Meta-analysis in clinical trials. *Controlled Clinical Trials*, 7(3), 177-188. https://doi.org/10.1016/0197-2456(86)90046-2
+- Follmann, D. A., & Proschan, M. A. (1999). Valid inference in random effects meta-analysis. *Biometrics*, 55(3), 732-737. https://doi.org/10.1111/j.0006-341x.1999.00732.x
+- Knapp, G., & Hartung, J. (2003). Improved tests for a random effects meta-regression with a single covariate. *Statistics in Medicine*, 22(17), 2693-2710. https://doi.org/10.1002/sim.1482
+- Molloy, G. J., O'Carroll, R. E., & Ferguson, E. (2014). Conscientiousness and medication adherence: A meta-analysis. *Annals of Behavioral Medicine*, 47(1), 92-101. https://doi.org/10.1007/s12160-013-9524-4
+- Page, M. J., McKenzie, J. E., Bossuyt, P. M., et al. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. *BMJ*, 372, n71. https://doi.org/10.1136/bmj.n71
+- Viechtbauer, W. (2010). Conducting meta-analyses in R with the metafor package. *Journal of Statistical Software*, 36(3), 1-48. https://doi.org/10.18637/jss.v036.i03
