@@ -1,51 +1,74 @@
 ---
-title: "Install Arwad and compile your first function"
+title: "Install Arwad and run a first analysis"
 description: >
-  Install the arwad package, point it at the Goose compiler, check the toolchain,
-  compile a function and run an engine.
+  Install the arwad package with one line, run a first analysis with data that
+  come with R, and compile functions of your own.
 ---
 
-Arwad is an R package today. Install it, tell it where the Goose compiler is, and the functions you choose run as native code; everything else stays in R.
-
-## What you need
-
-- R 4.2 or later
-- The C compiler R uses for packages: Rtools on Windows, the Xcode command-line tools on macOS, gcc on Linux
-- Goose v2026.3 or later, from the [Goose releases](https://github.com/aardappel/goose/releases) (Apache-2.0)
-
-Without Goose, every function still runs, in GNU R; Arwad tells you so.
+One line installs Arwad with all its analyses. They are compiled already, so they run at once. The Goose compiler is only needed for [functions of your own](#compile-functions-of-your-own).
 
 ## 1. Install the package
 
-From GitHub, with the `remotes` package:
+Copy this line into the R console and press **Enter**:
 
 ```r
-install.packages("remotes")
-remotes::install_github("bashar-al-agha/arwad", subdir = "r")
+install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))
 ```
 
-## 2. Point Arwad at Goose
+| Your computer | What happens |
+|---|---|
+| Windows or a Mac with Apple silicon, with R 4.6 or 4.5; a Mac with an Intel processor, with R 4.6 | The finished package is installed. This takes a few seconds |
+| Linux, or an older R (4.2 or later) | R compiles the package. This takes a few minutes, once, and needs the C compiler that R uses for packages: gcc on Linux, Rtools on Windows, the Xcode command-line tools on a Mac |
 
-Download Goose for your system and unpack it. Then give Arwad the path to the `goose` executable, for this session or permanently in `~/.Renviron`:
+You get the development version, as it last passed all tests on Linux, macOS and Windows. To update it, restart R and run the same line again.
+
+## 2. Run a first analysis
+
+In Great Britain, car drivers have had to wear seat belts since 31 January 1983. Were fewer of them killed? The monthly numbers from 1969 to 1984 come with R:
+
+```r
+library(arwad)
+set.seed(1)
+fit <- aw_its(Seatbelts[, "DriversKilled"], start = c(1983, 2), log = TRUE)
+writeLines(strwrap(fit$verdict))
+#> The series changed: from February 1983 on, the values were on average
+#> 12.8% lower than if the earlier course had gone on (95% confidence
+#> interval -22.2% to -2.2%, p = 0.018). The conclusion is the same with
+#> the other error model that fits about as well and without any single
+#> value. The series itself places the change at February 1983 to July
+#> 1983. The earlier course is not a line (p = 0.002); it changes most
+#> around November 1973. So its continuation is a doubtful yardstick: look
+#> for the reason, and put it into `xreg`.
+```
+
+One call gives the effect, its limits and the checks of the conclusion; `fit` prints all of them. The checks also find a second change, late in 1973, when the oil crisis began. The guide [Did a change work?](time-series.html) shows what to do about it.
+
+There is a guide like this for [PLS-SEM](pls-sem.html), [panel data](panel.html), [volatility](volatility.html), [meta-analysis](meta-analysis.html), [efficiency](dea.html) and the [reliability of a survey's conclusion](conclusion-checks.html).
+
+## 3. Compile functions of your own
+
+`aw_compile()` turns your own loops into native code. On your computer this needs two tools:
+
+- The C compiler that R uses for packages (see the table above)
+- Goose v2026.3 or later, from the [Goose releases](https://github.com/aardappel/goose/releases) (Apache-2.0)
+
+Unpack Goose and tell Arwad where the `goose` program is, for this session or permanently in `~/.Renviron`:
 
 ```r
 Sys.setenv(ARWAD_GOOSE = "/path/to/goose")
 # or, in ~/.Renviron:  ARWAD_GOOSE=/path/to/goose
 ```
 
-## 3. Check the toolchain
+Then check both:
 
 ```r
-library(arwad)
 aw_toolchain()$ok
 #> [1] TRUE
 ```
 
-If it says `FALSE`, `aw_toolchain()` also gives the reason: usually Goose or the C compiler was not found.
+If it says `FALSE`, `aw_toolchain()` also gives the reason: usually Goose or the C compiler was not found. Without them your function still runs, in GNU R; Arwad tells you so.
 
-## 4. Compile a function
-
-Any R function written in the compilable subset (loops, vectors, matrices, R's random-number generators, `solve()`, `.lm.fit()` and more):
+This works for any R function written in the compilable subset (loops, vectors, matrices, R's random-number generators, `solve()`, `.lm.fit()` and more):
 
 ```r
 collatz <- function(n) {
@@ -72,27 +95,8 @@ attr(aw_compile(function(x) paste(x, "!")), "arwad_fallback")
 
 The accepted subset, with its implementation status, is specified in [`spec/subset-v0.md`](https://github.com/bashar-al-agha/arwad/blob/main/spec/subset-v0.md).
 
-## 5. Use an engine
-
-The engines are ready-made compiled functions. For example, a PLS-SEM bootstrap that is a drop-in replacement for `seminr::bootstrap_model()`:
-
-```r
-library(seminr)
-mm <- constructs(
-  composite("Image", multi_items("IMAG", 1:5)),
-  composite("Value", multi_items("PERV", 1:2)),
-  composite("Satisfaction", multi_items("CUSA", 1:3)))
-sm <- relationships(
-  paths(from = "Image", to = c("Value", "Satisfaction")),
-  paths(from = "Value", to = "Satisfaction"))
-model <- estimate_pls(mobi, mm, sm)
-boot <- aw_boot_pls(model, nboot = 10000, seed = 123)
-summary(boot)
-```
-
 ## Where next
 
-- [A PLS-SEM study with Arwad, step by step](pls-sem.html): bootstrap, BC and BCa intervals, indirect effects, predictive power, what to report
 - [Reference](../reference/index.html): every function, with its help page
 - [Verified results](about.html#verified-results): how fast, measured how
 - [Report an issue](https://github.com/bashar-al-agha/arwad/issues) on GitHub

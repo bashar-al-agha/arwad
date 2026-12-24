@@ -1,13 +1,14 @@
 # arwad 0.2.0.9000
 
-* The native code of arwad's own engines can now come with the package, so that they run
-  at once, without Goose and, in a binary package, without a C compiler. In a new
-  installation the first `aw_garch()` takes 0.7 seconds instead of 49, the first
-  `aw_arima()` 0.2 instead of 24, with the same results to the last bit.
-  `scripts/engines.R` writes this code into a copy of the package; GitHub builds the copy
-  after every change and runs all tests with it, without Goose, on Linux, macOS and
-  Windows. The package in the repository has no such code yet: there the engines are
-  still built at their first call. Goose stays necessary for functions of your own
+* arwad can be installed with one line, and its own engines come compiled:
+  `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))`.
+  They run at once, without Goose and, on Windows and macOS, without a C compiler. In a
+  new installation the first `aw_garch()` takes 0.7 seconds instead of 49, the first
+  `aw_arima()` 0.2 instead of 24, with the same results to the last bit. GitHub builds
+  the packages after every change, with `scripts/engines.R`, and runs all tests with them,
+  without Goose, on Linux, macOS and Windows; the website offers those of the last check
+  that passed. The package in the repository has no compiled engines: there they are still
+  built at their first call. Goose stays necessary for functions of your own
   (`aw_compile()`) (ADR-0024).
 
 * New `aw_meta()`: what do the studies on a question say together? The mean effect of a

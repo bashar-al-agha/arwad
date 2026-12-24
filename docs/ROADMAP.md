@@ -87,7 +87,7 @@ remain open.
 
 ## Phase 3: Parallel and WebAssembly (2–4 months)
 
-- ✅ Engines that come ready-made with the package (24 Dec 2026): the native code of all 14 engines, written by [`scripts/engines.R`](../scripts/engines.R), so that users need neither Goose nor, for binary packages, a C compiler. Built and tested on GitHub after every change, without Goose, on Linux, macOS and Windows ([ADR-0024](adr/0024-ready-made-engines.md)). This C code is also the basis of the WebAssembly build. Still to decide: where the packages are published.
+- ✅ Engines that come ready-made with the package (24 Dec 2026): the native code of all 14 engines, written by [`scripts/engines.R`](../scripts/engines.R), so that users need neither Goose nor, for binary packages, a C compiler. Built and tested on GitHub after every change, without Goose, on Linux, macOS and Windows ([ADR-0024](adr/0024-ready-made-engines.md)). Installed with `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))`. This C code is also the basis of the WebAssembly build.
 - Share-nothing parallel resampling through Goose worker programs.
 - WebAssembly build of the static tier (Goose → C → wasm) and a browser demo: load a CSV and run a 5,000-replicate bootstrap locally.
 - Methods paper submitted (*Journal of Statistical Software* or *The R Journal*).

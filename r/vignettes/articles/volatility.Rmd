@@ -10,7 +10,7 @@ A government opens a buffer stock of onions to calm the price. Months later the 
 
 ## Before you start
 
-- The development version of Arwad **with Goose**, steps 1 and 2 of [Get started](get-started.html). Without Goose the same results take many minutes instead of seconds. The first call builds native code, which takes about half a minute, once per computer
+- The development version of Arwad, step 1 of [Get started](get-started.html)
 - Your data: one price per day, week or month without missing values. Volatility needs long series: at least 500 values, better 1,000 or more
 
 ## 1. Decide before you look
@@ -264,7 +264,7 @@ Text for the paper, with your own numbers:
 | "Another model fits clearly better" | The named choice suits the series better | Use it, and report both |
 | "there is still autocorrelation … try mean = c(1, 0)" | The mean depends on the day before | Do what it says |
 | "The likelihood has no clear peak" | The model is too rich for the series | Take the simpler model it names |
-| The first call takes long | Native code is being built, once per computer | Wait about half a minute; without Goose everything is slow, see [Get started](get-started.html) |
+| Everything is slow | The package comes from GitHub, without compiled analyses | Install it as in step 1 of [Get started](get-started.html) |
 
 ## How the results were checked
 

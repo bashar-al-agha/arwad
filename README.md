@@ -63,11 +63,10 @@
 ## Install
 
 ```r
-# install.packages("remotes")
-remotes::install_github("bashar-al-agha/arwad", subdir = "r")
+install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))
 ```
 
-Compiling needs Goose v2026.3 and the C compiler R uses for packages (Rtools on Windows); `aw_toolchain()` says whether both were found. Without them every function still runs, in GNU R. A step-by-step guide is at [arwad.dev](https://arwad.dev/articles/get-started.html).
+This installs the development version with all its analyses, compiled and ready: on Windows and macOS no other tool is needed, on Linux only the C compiler that R uses for packages. [Goose](https://github.com/aardappel/goose) is needed only to compile functions of your own with `aw_compile()`. Step by step: [Get started](https://arwad.dev/articles/get-started.html).
 
 ## Cite
 

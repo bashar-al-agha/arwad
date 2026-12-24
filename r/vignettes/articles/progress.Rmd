@@ -29,8 +29,9 @@ What each analysis is compared with, and how closely it agrees, is in the table 
 
 ## Added in December 2026
 
-These are in the development version on GitHub, not in release 0.2.0.
+These are in the development version, not in release 0.2.0.
 
+- **One line to install, no other tools.** `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))` installs Arwad with all its analyses, compiled and ready. Until now the first call of each analysis had to build its native code, which needed Goose and a C compiler. The first volatility analysis now takes 0.7 seconds instead of 49. Every package is built and tested on GitHub, without Goose, on Linux, macOS and Windows. [Get started](get-started.html) · [how it works](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0024-ready-made-engines.md)
 - **What do the studies say together?** `aw_meta()` combines the effects of many studies, says what to expect in the next one and why studies differ, and checks whether the conclusion holds without any single study, with other assumptions and in spite of unpublished results. In simulated meta-analyses of 3 to 20 studies without an effect, the most used method found one in up to 34% of the cases, `aw_meta()` in at most 6%. [Step-by-step guide](meta-analysis.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0023-meta-analysis.md)
 - **Did the rule calm the market?** Prices have calm and restless times. `aw_garch()` says whether a rule changed the volatility, whether falls shake a market more than rises, and whether risk is rewarded, with a verdict in words; `aw_garch_check()` says whether the forecast of the risk is any good. In simulated series of 500 values without a rule, the usual test of these models reported one in 18% to 21% of the cases, `aw_garch()` in 6% to 7%. [Step-by-step guide](volatility.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0022-garch.md)
 - **Did the change work?** A new law, a price, a treatment: `aw_its()` compares the numbers after it with the course they had before, repeats the analysis with every choice a reviewer might question, and gives the conclusion in words. In simulated series of 48 values without any change, the usual regression found one in up to 48% of the cases, `aw_its()` in 5% to 6% when its model of the autocorrelation was right; its checks test that too. [Step-by-step guide](time-series.html) · [how it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0021-interrupted-time-series.md)
@@ -48,13 +49,12 @@ These are in the development version on GitHub, not in release 0.2.0.
 
 ## In preparation
 
-**One line to install, no other tools.** Today the first call of each analysis builds its native code, which needs Goose and a C compiler. A package that brings this code with it is ready: it is built and passes all tests on Linux, macOS and Windows after every change, without Goose, and the first volatility analysis takes 0.7 seconds instead of 49 ([how it works](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0024-ready-made-engines.md)). Its publication is the next step.
+**A release** that collects the December work under its own DOI.
 
 ## After that
 
-1. **A release** that collects the December work under its own DOI
-2. **Arwad in the browser:** load a CSV file on this website and run a bootstrap on your own computer, without writing code
-3. **A methods paper** on the compiler and its engines
+1. **Arwad in the browser:** load a CSV file on this website and run a bootstrap on your own computer, without writing code
+2. **A methods paper** on the compiler and its engines
 
 The whole plan, from the first tests to a runtime of its own, is in the [roadmap](about.html#roadmap).
 

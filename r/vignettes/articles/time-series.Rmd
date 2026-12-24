@@ -10,7 +10,7 @@ A hospital introduces a new hygiene rule, and a year later there are fewer infec
 
 ## Before you start
 
-- The development version of Arwad **with Goose**, steps 1 and 2 of [Get started](get-started.html). Without Goose the same results take many minutes instead of seconds. The first call builds native code, which takes about 20 seconds, once per computer
+- The development version of Arwad, step 1 of [Get started](get-started.html)
 - Your data: one value per month, quarter or year, without gaps in the dates. A missing value is `NA`
 
 ## 1. Decide before you look
@@ -270,7 +270,7 @@ Text for the paper, with your own numbers:
 | "Errors ARMA(1,1) fit clearly better" | Another model of the autocorrelation suits the series better | Repeat the analysis with the `order` it names, and report both |
 | "The series itself places the change at another time" | The numbers changed, but not when the rule came | Check the date, and look for what else happened |
 | "The earlier course is not a line" | Something else changed the series before | Find it and put it into `xreg`, or start the series later |
-| The first call takes long | Native code is being built, once per computer | Wait about 20 seconds; without Goose everything is slow, see [Get started](get-started.html) |
+| Everything is slow | The package comes from GitHub, without compiled analyses | Install it as in step 1 of [Get started](get-started.html) |
 
 ## How the results were checked
 

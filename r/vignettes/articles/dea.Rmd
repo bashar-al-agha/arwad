@@ -11,7 +11,6 @@ Some hospitals treat more patients than others with the same beds and staff. Dat
 ## Before you start
 
 - The development version of Arwad, as in step 1 of [Get started](get-started.html); DEA is not in release 0.2.0
-- Goose, as in steps 2 and 3 of that page. Without it everything on this page still runs; step 6 then takes about a minute instead of two seconds
 - Your data as a table: one row per unit (a hospital, a bank, a school), one column per input or output, numbers only, nothing missing
 
 Type each block in the R console and press **Enter** after each line.
@@ -168,7 +167,7 @@ boot
 
 **Check:** every corrected score is below the score and lies between `lower` and `upper`.
 
-The first call on a computer builds the engine, which takes about half a minute; it is kept. After that this call takes about two seconds. Keep the `set.seed()` line: with it, your numbers can be reproduced.
+This call takes about two seconds. Keep the `set.seed()` line: with it, your numbers can be reproduced.
 
 Read the interval before you rank. H16 and H17 differ by 0.02 in the score, but their intervals overlap almost entirely: these data cannot say which of the two is better. A picture shows it for all units:
 

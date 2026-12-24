@@ -10,7 +10,7 @@ Do conscientious patients take their medicine as prescribed? Sixteen studies hav
 
 ## Before you start
 
-- The development version of Arwad, step 1 of [Get started](get-started.html). Only step 7 here, several results from one study, also needs **Goose** (step 2 there): its first call builds native code, which takes about half a minute, once per computer
+- The development version of Arwad, step 1 of [Get started](get-started.html)
 - A table with one row per study and what its paper reports. For correlations: the correlation and the number of persons. For means: mean, standard deviation and number of persons of both groups. For events: events and persons of both groups
 
 ## 1. Decide before you look
@@ -266,7 +266,7 @@ Text for the paper, with your own numbers:
 | "The evidence is not strong" | The estimate stays, but with another reasonable choice chance can explain it | Report both |
 | "It is not shown that the studies differ by more than chance … but this can be missed" | Few studies cannot show differences | Do not write that the studies agree |
 | "With so few studies … cannot be seen" | Fewer than ten studies say nothing about publication bias | Say so in the paper |
-| Step 7 takes long the first time | Native code is being built, once per computer | Wait about half a minute; without Goose it stays slow, see [Get started](get-started.html) |
+| Step 7 is slow | The package comes from GitHub, without compiled analyses | Install it as in step 1 of [Get started](get-started.html) |
 
 ## How the results were checked
 

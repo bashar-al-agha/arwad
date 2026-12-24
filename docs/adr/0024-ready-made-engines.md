@@ -16,6 +16,7 @@ None of this is necessary. Goose and a C compiler are needed to make native code
 4. **An engine that does not belong to its R function is an error of the tests, not of the users.** For every engine, a test generates the code again and compares its hash with the one in the package. This test runs on Linux and Windows, not on Apple silicon: R has no long doubles there and reads very large and very small constants, such as `1e300`, with another last digit (see `?.Machine`). Generated on such a Mac, the code of the four engines with such constants differs from the code in the package; the code of the other ten is the same. The package contains the same files for all systems, so nothing stays unchecked.
 5. **Everything is tested without Goose.** GitHub builds the package once, installs it on Linux, macOS and Windows without Goose, and runs all tests there. Only the tests of the compiler itself are left out. The finished packages, also for the previous version of R and for Intel Macs, are laid out as a package repository, as `install.packages()` expects it.
 6. **Small jobs.** `aw_dea()` and `aw_boot_panel()` let GNU R do small jobs, to spare the user a build of half a minute. With a ready-made engine there is no build, and they always use it.
+7. **arwad.dev is the package repository.** After every check that passes, the site is built again and takes the packages of that check: `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))`. This needs no other service and no account. The packages are those of the development version; releases keep their own DOI. A listing at r-universe can be added later.
 
 `options(arwad.ready = FALSE)` builds the engines on the user's computer as before.
 
@@ -40,4 +41,4 @@ The source package has 1.3 MB instead of 0.5 MB, the installed one 0.6 MB more. 
 - The runtime of Goose (Apache License 2.0) becomes part of the package that users install; its author is named in `DESCRIPTION` and in `NOTICE`.
 - Each engine contains its own copy of this runtime, because two programs of Goose cannot share one. In the installed package this costs about 10 KB for each engine.
 - CRAN does not accept compiled code that can end R or write to its output directly. The runtime contains such functions. An ordinary error in an engine goes back to GNU R before it reaches them, but this has to change before a submission to CRAN.
-- Where the packages are published (a package repository at arwad.dev, r-universe or GitHub releases) is a separate decision. Until then they are artifacts of the check on GitHub.
+- GitHub keeps the packages of a check for 90 days. The site keeps its packages for as long as it is not built again; to build it after more than 90 days without a check, run the check first.

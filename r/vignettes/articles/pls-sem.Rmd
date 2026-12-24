@@ -9,7 +9,7 @@ From a model estimated with `seminr` to 10,000 bootstrap resamples and bias-corr
 
 ## Before you start
 
-- Arwad installed and its toolchain checked: steps 1 to 3 of [Get started](get-started.html), until `aw_toolchain()$ok` gives `TRUE`
+- Arwad, step 1 of [Get started](get-started.html)
 - The `seminr` package: `install.packages("seminr")`
 - Your data as a data frame, one column per indicator, without missing values (a model with missing values is handed to `seminr`)
 
@@ -50,7 +50,7 @@ boot$native
 #> [1] TRUE
 ```
 
-**Check:** `TRUE` means the compiled engine did the work. The first call on a computer builds the engine, which can take a minute; it is kept, so later calls take seconds.
+**Check:** `TRUE` means the compiled engine did the work. With `FALSE` GNU R did it: the numbers are the same, but it takes much longer. Then install Arwad as in step 1 of [Get started](get-started.html).
 
 Keep the `seed`: it fixes the resamples, so your numbers can be reproduced, and `seminr::bootstrap_model()` with the same seed gives the same results. `cores = 4` runs four processes, which pays off for thousands of resamples; for a thousand or fewer, `cores = 1` is as quick.
 

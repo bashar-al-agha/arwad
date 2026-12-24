@@ -167,7 +167,7 @@ n = 1,000 rows, k = 10 coefficients, B = 10,000 replicates. Source: [bench/phase
 
 ### Known costs
 
-- The first call for each argument signature builds a native library: about 1 s on the Phase 0 laptop, after a one-off setup of about 8 s. Later calls and sessions reuse the cache.
+- For functions of your own, the first call for each argument signature builds a native library: about 1 s on the Phase 0 laptop, after a one-off setup of about 8 s. Later calls and sessions reuse the cache.
 - Each call pays a dispatch cost of about 4.5 µs, so a function as small as a three-way `if` is slower than in R. The gain is in loops.
 - Arguments are evaluated on entry rather than lazily, and a running compiled loop cannot be interrupted.
 

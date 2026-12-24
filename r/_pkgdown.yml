@@ -60,7 +60,7 @@ navbar:
     guides:
       text: Guides
       menu:
-      - text: Install Arwad and compile your first function
+      - text: Install Arwad and run a first analysis
         href: articles/get-started.html
       - text: A PLS-SEM study with Arwad, step by step
         href: articles/pls-sem.html

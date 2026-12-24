@@ -13,7 +13,7 @@ Good hospitals may have more nurses *and* shorter waiting times. A comparison be
 - The development version of Arwad, as in step 1 of [Get started](get-started.html); panel models are not in release 0.2.0
 - Your data as a table with **one row per unit and year**: a column that names the unit, a column with the year, and one column per variable. Missing years are fine
 
-Goose is not needed for this page: everything runs without it. Type each block in the R console and press **Enter** after each line.
+Type each block in the R console and press **Enter** after each line.
 
 ## 1. Decide three things
 

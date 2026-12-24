@@ -7,11 +7,16 @@ Status: Phase 1, compiler slices 1 to 3: scalars and vectors with R's recycling,
 ## Install
 
 ```r
-# from a clone of https://github.com/bashar-al-agha/arwad
+install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))
+```
+
+This package has all engines compiled and ready (ADR-0024). To work on arwad itself, install it from a clone of the repository; its engines are then built at their first call:
+
+```r
 install.packages("r", repos = NULL, type = "source")
 ```
 
-Compilation needs the `goose` executable ([releases](https://github.com/aardappel/goose/releases), v2026.3 or later) and R's package toolchain (Rtools on Windows). Point arwad at Goose with `options(arwad.goose = "/path/to/goose")` or the `ARWAD_GOOSE` environment variable; check with `aw_toolchain()`. Without Goose every function still runs, in GNU R.
+Compilation, there and with `aw_compile()`, needs the `goose` executable ([releases](https://github.com/aardappel/goose/releases), v2026.3 or later) and R's package toolchain (Rtools on Windows). Point arwad at Goose with `options(arwad.goose = "/path/to/goose")` or the `ARWAD_GOOSE` environment variable; check with `aw_toolchain()`. Without Goose every function still runs, in GNU R.
 
 ## Use
 

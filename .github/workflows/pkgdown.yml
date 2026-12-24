@@ -2,6 +2,8 @@
 # it with GitHub Pages at https://arwad.dev. The custom domain is set in the
 # repository's Pages settings; DNS for arwad.dev points to GitHub Pages. Goose
 # is installed so that the examples on the reference pages run natively.
+# The site is also the package repository (ADR-0024): after every check that
+# passes, it is built again with the packages of that check.
 name: pkgdown
 
 on:
@@ -10,12 +12,17 @@ on:
     paths:
       - 'r/**'
       - '.github/workflows/pkgdown.yml'
+  workflow_run:
+    workflows: [R-CMD-check]
+    types: [completed]
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: pages
@@ -23,6 +30,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -54,6 +62,15 @@ jobs:
       - name: Build the site
         working-directory: r
         run: Rscript -e 'pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)'
+
+      - name: Add the packages of the last check that passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow r-check.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run" --pattern 'arwad-*' --dir "$RUNNER_TEMP/packages"
+          cp -r "$RUNNER_TEMP"/packages/*/. r/docs/
+          ls -l r/docs/src/contrib/arwad_*.tar.gz r/docs/bin/windows/contrib/*/arwad_*.zip r/docs/bin/macosx/*/contrib/*/arwad_*.tgz
 
       - uses: actions/upload-pages-artifact@v3
         with:
