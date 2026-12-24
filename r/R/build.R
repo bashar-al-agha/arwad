@@ -72,9 +72,13 @@ aw_cache_clear <- function() {
 }
 
 aw_hash <- function(text) {
+  # As bytes: Windows would end the lines in another way, and an engine written on Linux
+  # would not be recognised (ADR-0024).
   f <- tempfile()
   on.exit(unlink(f))
-  writeLines(text, f, useBytes = TRUE)
+  con <- file(f, "wb")
+  writeLines(text, con, useBytes = TRUE)
+  close(con)
   substr(unname(tools::md5sum(f)), 1L, 16L)
 }
 
