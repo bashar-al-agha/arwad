@@ -1,5 +1,5 @@
-// Arwad's colours on top of Bootstrap 5 (bslib): navy #1E3A5F, gold #A16207, and
-// lighter tints for dark mode, the same tokens as the project's earlier pages.
+// Arwad's colours on top of Bootstrap 5 (bslib): navy #1E3A5F, blue #1D5FAE, and
+// ice blue #9CCBFF for dark mode, the same as on the share card.
 
 /* The home page's heading is for screen readers and search engines; the banner shows it. */
 .template-home .page-header { min-height: 0; margin: 0; padding: 0; border: 0; }
@@ -19,7 +19,7 @@
 }
 .arwad-actions a.arwad-primary { background: #1E3A5F; color: #FFFFFF; }
 
-.arwad-figure { color: #A16207; font-weight: 700; }
+.arwad-figure { color: #1D5FAE; font-weight: 700; }
 
 // The version number next to the package name sits on the navy navbar in both modes.
 .navbar .nav-text.text-muted { color: #CBD5E1 !important; }
@@ -35,7 +35,7 @@
   .arwad-banner-dark { display: block; }
   .arwad-actions a { border-color: #93C5FD; }
   .arwad-actions a.arwad-primary { background: #93C5FD; color: #0B1120; }
-  .arwad-figure { color: #FCD34D; }
+  .arwad-figure { color: #9CCBFF; }
 }
 
 // Pictures of results: black on white in both modes, no wider than the text needs.

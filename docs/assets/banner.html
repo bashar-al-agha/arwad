@@ -7,22 +7,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Crimson+Pro:wght@500;600&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
 <style>
-  /* Same design system as the bashar-al-agha profile banner (ui-ux-pro-max: Exaggerated
-     Minimalism, Research Lab palette, Crimson Pro + Atkinson Hyperlegible + JetBrains Mono).
-     Transparent canvas; render with ?theme=light or ?theme=dark. */
-  :root { --fg:#0F172A; --sub:#334155; --muted:#64748B; --accent:#A16207; --bar:#1E3A5F; --axis:#94A3B8; }
-  :root[data-theme="dark"] { --fg:#F1F5F9; --sub:#CBD5E1; --muted:#94A3B8; --accent:#E3B341; --bar:#9DB9DC; --axis:#475569; }
+  /* The banner of arwad.dev and of the repository page: the look of card.html (navy and ice blue, Crimson Pro,
+     Atkinson Hyperlegible, JetBrains Mono). Transparent; render with ?theme=light or ?theme=dark at 1280x300,
+     device scale 2, and save as arwad-banner-light.png and arwad-banner-dark.png here and in r/pkgdown/assets. */
+  :root { --fg:#0F172A; --sub:#334155; --muted:#64748B; --accent:#1D5FAE; --bar:#1E3A5F; --axis:#94A3B8; }
+  :root[data-theme="dark"] { --fg:#F1F5F9; --sub:#CBD5E1; --muted:#94A3B8; --accent:#9CCBFF; --bar:#7FA6D6; --axis:#475569; }
   html, body { margin:0; padding:0; background:transparent; }
-  .banner { width:1280px; height:300px; box-sizing:border-box; padding:40px 64px 40px 60px;
-            display:flex; align-items:center; justify-content:space-between;
+  .banner { width:1280px; height:300px; box-sizing:border-box; padding:0 52px 0 44px;
+            display:flex; align-items:center; justify-content:space-between; gap:40px;
             font-family:'Atkinson Hyperlegible', sans-serif; }
-  .eyebrow { font-family:'JetBrains Mono', monospace; font-weight:500; font-size:14px;
-             letter-spacing:0.24em; text-transform:uppercase; color:var(--accent); margin:0 0 6px; }
-  h1 { font-family:'Crimson Pro', serif; font-weight:600; font-size:108px; line-height:0.95;
-       letter-spacing:-0.01em; color:var(--fg); margin:0; }
-  .rule { width:72px; height:3px; background:var(--accent); margin:16px 0 14px; border-radius:2px; }
-  .tag { font-size:27px; color:var(--fg); margin:0 0 6px; font-weight:700; }
-  .sub { font-size:17px; color:var(--muted); margin:0; white-space:nowrap; }
+  .eyebrow { font-family:'JetBrains Mono', monospace; font-weight:500; font-size:19px;
+             letter-spacing:0.13em; text-transform:uppercase; color:var(--accent); margin:0 0 4px; white-space:nowrap; }
+  h1 { font-family:'Crimson Pro', serif; font-weight:600; font-size:122px; line-height:0.92;
+       letter-spacing:-0.012em; color:var(--fg); margin:0 0 0 -4px; }
+  .tag { font-size:34px; color:var(--fg); margin:12px 0 6px; font-weight:700; }
+  .sub { font-size:23px; line-height:1.35; color:var(--sub); margin:0; width:600px; }
   .text { flex:1; min-width:0; }
   figure { margin:0; width:430px; flex:none; display:flex; flex-direction:column; align-items:flex-end; }
   figcaption { font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.02em;
@@ -32,11 +31,10 @@
 <body>
 <div class="banner">
   <div class="text">
-    <p class="eyebrow">A statistical programming language</p>
+    <p class="eyebrow">Open-source statistics for researchers</p>
     <h1>Arwad</h1>
-    <div class="rule"></div>
     <p class="tag">R, compiled.</p>
-    <p class="sub">R syntax and CRAN, compiled to native code with deterministic memory</p>
+    <p class="sub">Install it with one line, follow a guide, and check whether the conclusion holds.</p>
   </div>
   <figure>
     <svg id="hist" width="430" height="176" viewBox="0 0 430 176" aria-hidden="true"></svg>
@@ -63,7 +61,7 @@
   });
   el('line', { x1: L, y1: B + 0.5, x2: R, y2: B + 0.5, stroke: col('--axis'), 'stroke-width': 1.4 });
   const ex = L + (estimate - lo) / width * bw;
-  el('line', { x1: ex, y1: T - 2, x2: ex, y2: B, stroke: col('--accent'), 'stroke-width': 3, 'stroke-linecap': 'round' });
+  el('line', { x1: ex, y1: T - 2, x2: ex, y2: B, stroke: theme === 'dark' ? '#FFFFFF' : col('--accent'), 'stroke-width': 3.5, 'stroke-linecap': 'round' });
 </script>
 </body>
 </html>

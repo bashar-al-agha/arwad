@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/arwad-banner-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/arwad-banner-light.png">
-    <img alt="Arwad: R, compiled. A statistical programming language." src="docs/assets/arwad-banner-light.png" width="100%">
+    <img alt="Arwad: R, compiled. Open-source statistics for researchers." src="docs/assets/arwad-banner-light.png" width="100%">
   </picture>
 </h1>
 
@@ -20,7 +20,7 @@
 **A statistical programming language that keeps R's syntax and its package ecosystem, and compiles numerical work to native code with deterministic, garbage-collection-free memory.**
 
 <p align="center">
-  <a href="bench/phase2/REPORT.md"><img alt="Results: bit-identical to R and seminr" src="https://img.shields.io/badge/Results-bit--identical%20to%20R%20and%20seminr-A16207?style=for-the-badge"></a>
+  <a href="bench/phase2/REPORT.md"><img alt="Results: bit-identical to R and seminr" src="https://img.shields.io/badge/Results-bit--identical%20to%20R%20and%20seminr-1D5FAE?style=for-the-badge"></a>
   <a href="bench/phase2/REPORT.md"><img alt="PLS-SEM bootstrap: 19.3 times faster than seminr on the same 4 cores" src="https://img.shields.io/badge/PLS--SEM%20bootstrap-19.3%C3%97%20faster%20than%20seminr-15803D?style=for-the-badge"></a>
   <a href="bench/phase2/REPORT.md"><img alt="Regression bootstrap: 43.7 times faster than an lm() loop" src="https://img.shields.io/badge/Regression%20bootstrap-43.7%C3%97%20faster%20than%20lm%28%29%20loops-15803D?style=for-the-badge"></a>
   <a href="https://github.com/bashar-al-agha/arwad/actions/workflows/r-check.yml"><img alt="Tested on Linux, macOS and Windows" src="https://img.shields.io/badge/Tested%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-1E3A5F?style=for-the-badge"></a>

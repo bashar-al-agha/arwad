@@ -32,9 +32,9 @@ rows <- list(
 
 themes <- list(
   light = c(bg = "#FFFFFF", border = "#CBD5E1", ink = "#0F172A", muted = "#475569", grid = "#E2E8F0",
-            today = "#15803D", alone = "#1E3A5F", gold = "#A16207", band = "#FEFCE8"),
+            today = "#15803D", alone = "#1E3A5F", gold = "#1D5FAE", band = "#FEFCE8"),
   dark = c(bg = "#0F172A", border = "#334155", ink = "#F1F5F9", muted = "#94A3B8", grid = "#1E293B",
-           today = "#22C55E", alone = "#9DB9DC", gold = "#E3B341", band = "#1C1A12"))
+           today = "#22C55E", alone = "#9DB9DC", gold = "#9CCBFF", band = "#1C1A12"))
 sans <- "'Atkinson Hyperlegible', 'IBM Plex Sans', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 mono <- "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 esc <- function(s) gsub("<", "&lt;", gsub("&", "&amp;", s, fixed = TRUE), fixed = TRUE)

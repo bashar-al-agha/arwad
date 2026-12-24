@@ -1,9 +1,13 @@
 <h1 class="visually-hidden">Arwad: R, compiled</h1>
 
-<img class="arwad-banner arwad-banner-light" src="arwad-banner-light.png" alt="Arwad: R, compiled. A statistical programming language.">
-<img class="arwad-banner arwad-banner-dark" src="arwad-banner-dark.png" alt="Arwad: R, compiled. A statistical programming language.">
+<img class="arwad-banner arwad-banner-light" src="arwad-banner-light.png" alt="Arwad: R, compiled. Open-source statistics for researchers.">
+<img class="arwad-banner arwad-banner-dark" src="arwad-banner-dark.png" alt="Arwad: R, compiled. Open-source statistics for researchers.">
 
-<p class="arwad-lead"><strong>Keep writing R and keep all of CRAN.</strong> Arwad compiles the numerical work to native code and returns exactly the answers R gives, bit for bit.</p>
+<p class="arwad-lead"><strong>Statistics for your study, in R.</strong> Install Arwad with one line, follow a step-by-step guide, and check whether your conclusion holds. The heavy computing runs as native code, and every engine is checked against the R package that researchers already use.</p>
+
+```r
+install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))
+```
 
 <p class="arwad-actions"><a class="arwad-primary" href="articles/get-started.html">Get started</a><a href="articles/pls-sem.html">PLS-SEM, step by step</a><a href="articles/panel.html">Panel data</a><a href="articles/time-series.html">Time series</a><a href="articles/meta-analysis.html">Meta-analysis</a><a href="articles/dea.html">Efficiency analysis (DEA)</a><a href="articles/conclusion-checks.html">Does the conclusion hold?</a><a href="articles/progress.html">What is new</a></p>
 
@@ -28,7 +32,9 @@ Preliminary figures from one laptop; the method and the raw data are in the [ben
 - **Does the conclusion hold?** One call estimates every model a reviewer might ask for and says whether a panel result stands ([guide](articles/panel.html#does-the-conclusion-hold)). Four checks do the same for surveys with wrong answers or weak scales ([guide](articles/conclusion-checks.html))
 - **The rest of a PLS-SEM study.** Group comparison, hidden groups, endogeneity, importance and necessity: ten more analyses since release 0.2.0.
 
-**In preparation:** engines that run at once, without building native code first. [Everything new, in preparation and planned](articles/progress.html)
+- **One line to install.** The package comes compiled with all its analyses; on Windows and macOS it needs no other tool. [Get started](articles/get-started.html)
+
+[Everything new, in preparation and planned](articles/progress.html)
 
 ## For PLS-SEM researchers
 
@@ -164,11 +170,7 @@ Each analysis is checked against its reference package; the design decision reco
 
 ## Install
 
-```r
-install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))
-```
-
-This installs the development version with all its analyses, compiled and ready: on Windows and macOS no other tool is needed, on Linux only the C compiler that R uses for packages. [Goose](https://github.com/aardappel/goose) is needed only to compile functions of your own with `aw_compile()`. Step by step: [Get started](articles/get-started.html).
+The line at the top of this page installs the development version with all its analyses, compiled and ready: on Windows and macOS no other tool is needed, on Linux only the C compiler that R uses for packages. [Goose](https://github.com/aardappel/goose) is needed only to compile functions of your own with `aw_compile()`. Step by step: [Get started](articles/get-started.html).
 
 ## Status
 
