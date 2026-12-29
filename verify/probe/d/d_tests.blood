@@ -1,0 +1,11 @@
+namespace probe
+
+test "fill through a writable slice" {
+    provide { S } {
+        let out: Vec<f64> = std.Vec.filled<f64>(3u64, 0.0f64)
+        let len: i64 = 0i64
+        let room = out.slice_mut(0u64, 3u64)
+        let st: i32 = S.fill(mut room, mut len)
+        assert st == 0i32 && len == 3i64 && out[2] == 2.0f64
+    }
+}

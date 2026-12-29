@@ -44,3 +44,9 @@ poc/tmp.def
 
 # pkgdown site, built by .github/workflows/pkgdown.yml (published at https://arwad.dev)
 r/docs/
+
+# Made by scripts/flat.R for the checks of the specification
+verify/flat/made/
+verify/blood/engines.blood
+verify/blood/vendor/
+verify/blood/.blood/

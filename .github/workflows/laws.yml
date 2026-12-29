@@ -1,0 +1,80 @@
+# Work in progress on the branch `specification`: moves into r-check.yml.
+name: Laws
+
+on:
+  push:
+    branches: [specification]
+
+permissions:
+  contents: read
+
+jobs:
+  laws:
+    name: Laws of the specification (Blood)
+    runs-on: ubuntu-latest
+    env:
+      R_LIBS: ${{ github.workspace }}/../lib
+      MAKEFLAGS: -j4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - id: made
+        uses: actions/cache@v4
+        with:
+          path: |
+            ../lib
+            ../package
+          key: laws-package-${{ hashFiles('r/**', 'scripts/engines.R') }}
+
+      - name: The package with its ready-made engines, as users get it
+        if: steps.made.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ../lib ../package ../goose
+          curl -fsSL "https://github.com/aardappel/goose/releases/download/v2026.3/goose-v2026.3-linux-x64.tar.gz" | tar -xz -C ../goose
+          export ARWAD_GOOSE=$(find "$PWD/../goose" -type f -name goose | head -n 1)
+          chmod +x "$ARWAD_GOOSE"
+          R CMD INSTALL --no-docs r
+          cp -r r ../package/arwad
+          Rscript scripts/engines.R ../package/arwad
+          (cd ../package && R CMD build arwad && R CMD INSTALL arwad_*.tar.gz)
+
+      - name: Its engines as plain C functions
+        run: Rscript scripts/flat.R ../package/arwad/src verify
+
+      - id: blood
+        uses: actions/cache@v4
+        with:
+          path: ../blood
+          key: blood-0.0.26-linux-x86_64
+
+      - name: Install Blood
+        run: |
+          if [ ! -x ../blood/blood ]; then
+            curl -fsSL -o blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-linux-x86_64.tar.gz
+            echo "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  blood.tar.gz" | sha256sum -c -
+            mkdir -p ../blood && tar -xzf blood.tar.gz -C ../blood && rm blood.tar.gz
+          fi
+          ls -la ../blood | head -20
+          exe=$(find "$PWD/../blood" -maxdepth 3 -type f -name blood | head -n 1)
+          "$exe" --version
+          dirname "$exe" >> "$GITHUB_PATH"
+
+      - name: Small questions to Blood
+        continue-on-error: true
+        run: |
+          for p in verify/probe/*/; do
+            echo "::group::$p"
+            (cd "$p" && blood pkg lock 2>&1 | tail -5; timeout 120 blood test --engine native 2>&1 | head -60) || true
+            echo "::endgroup::"
+          done
+
+      - name: The laws
+        run: |
+          cd verify/blood
+          blood pkg lock
+          export LIBRARY_PATH=$PWD/vendor/lib LD_LIBRARY_PATH=$PWD/vendor/lib:$(R RHOME)/lib
+          timeout 900 blood test --engine native --slowest 20

@@ -1,0 +1,7 @@
+Package {
+    name: "probe"
+    src: "."
+    caps: []
+    test_deps: [Dep { name: "verify", source: .Blood }]
+    ffi: Ffi { symbols: ["probe_*"], common: Link { c_sources: ["p.c"] } }
+}

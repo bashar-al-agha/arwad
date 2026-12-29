@@ -1,0 +1,10 @@
+namespace probe
+
+test "service in the block, provided outside" {
+    provide { S } {
+        verify.property(name: "a", seed: 1u64, trials: 20u64) { mut t =>
+            let v: Vec<f64> = [t.uint_span(0u64, 9u64).to_f64(), 1.0f64]
+            S.sum(v.view_of()) == v[0] + 1.0f64
+        }
+    }
+}

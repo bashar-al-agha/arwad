@@ -1,0 +1,8 @@
+namespace probe
+
+extern service S {
+    fn sum(x: [f64]) -> f64 = "probe_sum"
+    fn fill(mut x: [f64], mut len: i64) -> i32 = "probe_fill"
+}
+
+fn total(x: Vec<f64>) -> f64 needs { S } { S.sum(x.view_of()) }
