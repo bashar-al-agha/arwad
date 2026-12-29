@@ -18,6 +18,7 @@ aw_engines <- list(
   aw_fimix = c("aw_fimix_step", "dbl[,],dbl[],dbl[,],dbl[,],int[],int[],dbl"),
   aw_garch = c("aw_garch_kernel", "dbl[],dbl[,],dbl[,],int[],int[],int[],dbl[,],dbl[,],dbl[,],int,int,dbl,dbl[],int"),
   aw_glm = c("aw_glm_kernel", "dbl[,],dbl[],dbl[],int,int,dbl,int"),
+  aw_glm_least = c("aw_glm_least_kernel", "dbl[,],dbl[,],dbl[],dbl[],int"),
   aw_meta2 = c("aw_meta_kernel2", "dbl[,],dbl[],dbl[,],int[],int[],dbl,int[],int,dbl[,],int,dbl"),
   aw_mga_count = c("aw_mga_count_kernel", "dbl[],dbl[],dbl,dbl"),
   aw_panel_re = c("aw_panel_re_kernel", "dbl[,],dbl[,],dbl[,],dbl[,],dbl[],int,int,int,int"),

@@ -42,6 +42,18 @@ jobs:
           Rscript scripts/engines.R ../package/arwad
           (cd ../package && R CMD build arwad && R CMD INSTALL arwad_*.tar.gz)
 
+      - name: Experiments
+        if: contains(github.event.head_commit.message, '[experiments]')
+        run: |
+          Rscript -e 'install.packages("lpSolve")'
+          time Rscript research/glm/separation.R 2>&1 | tee separation.log
+
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[experiments]')
+        with:
+          name: experiments
+          path: separation.log
+
       - name: Its engines as plain C functions
         run: Rscript scripts/flat.R ../package/arwad/src verify
 
