@@ -14,7 +14,7 @@ Arwad owns the statistical specification. R, Goose and Blood are implementation 
 
 | Method | Specification | Laws | Checked |
 |---|---|---|---|
-| Generalised linear models: logistic, Poisson and linear regression | [methods/glm](methods/glm/) | GLM-1 to GLM-9 | in Blood on random data, in R on the reference cases |
+| Generalised linear models: logistic, Poisson and linear regression | [methods/glm](methods/glm/) | GLM-1 to GLM-10 | in Blood on random data, in R on the reference cases |
 | The count behind the comparison of two groups in PLS-SEM | [methods/mga-count](methods/mga-count/) | MGA-1 and MGA-2 | in Blood on random data |
 
 The other methods are described in their [decision records](../docs/adr/) and get their specifications one by one. The part of R that Arwad compiles is in [subset-v0.md](subset-v0.md).

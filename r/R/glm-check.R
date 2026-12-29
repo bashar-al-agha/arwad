@@ -825,7 +825,7 @@ print.aw_glm_check <- function(x, digits = 4, ...) {
     cat("\n")
     print(show)
     told <- names(x$told)
-    if (length(told) > 12L) told <- c(told[1:10], "...")
+    if (length(told) > 12L) told <- c(told[1:10], paste("and", length(told) - 10L, "more"))
     cat("\n", paste(strwrap(paste0("Cases told with certainty: ", paste(told, collapse = ", "), "."), 90L), collapse = "\n"), "\n", sep = "")
     advice <- c("Look first whether a predictor contains the outcome itself, or a group is very small.",
                 if (is.infinite(cf$estimate[1L]) && rownames(cf)[1L] == "(Intercept)") "If the first group of a factor is the one without variation, choose another with relevel(): the other groups can then be compared.",
