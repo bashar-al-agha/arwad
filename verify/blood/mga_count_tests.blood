@@ -35,20 +35,24 @@ test "MGA-1 the count is the number of pairs" {
     }
 }
 
+/// `ties` false: the pairs that are equal are forgotten.
+fn both_ways(mut t: std.Tape, ties: bool) -> bool needs { Engines } {
+    let n: u64 = t.uint_span(1u64, 60u64)
+    let a: Vec<f64> = eighths(mut t, n)
+    let b: Vec<f64> = eighths(mut t, n)
+    let m1: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
+    let m2: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
+    let equal: u64 = 0u64
+    for j in 0u64..n {
+        for i in 0u64..n { if ties && 2.0f64 * m1 - a[j] == 2.0f64 * m2 - b[i] { equal = equal + 1u64 } }
+    }
+    count(a, b, m1, m2) + count(b, a, m2, m1) + equal.to_f64() == (n * n).to_f64()
+}
+
 test "MGA-2 exchanging the groups counts the other pairs" {
     provide { Engines } {
-        holds("MGA-2", verify.check(name: "MGA-2", seed: 202u64, trials: TRIALS) { mut t =>
-            let n: u64 = t.uint_span(1u64, 60u64)
-            let a: Vec<f64> = eighths(mut t, n)
-            let b: Vec<f64> = eighths(mut t, n)
-            let m1: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
-            let m2: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
-            let equal: u64 = 0u64
-            for j in 0u64..n {
-                for i in 0u64..n { if 2.0f64 * m1 - a[j] == 2.0f64 * m2 - b[i] { equal = equal + 1u64 } }
-            }
-            count(a, b, m1, m2) + count(b, a, m2, m1) + equal.to_f64() == (n * n).to_f64()
-        })
+        holds("MGA-2", verify.check(name: "MGA-2", seed: 202u64, trials: TRIALS) { mut t => both_ways(mut t, true) })
+        notices("MGA-2", verify.check(name: "MGA-2 falsified", seed: 252u64, trials: FALSIFIED) { mut t => both_ways(mut t, false) })
     }
 }
 

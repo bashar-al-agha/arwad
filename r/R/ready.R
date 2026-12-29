@@ -14,6 +14,7 @@ aw_engines <- list(
   aw_cta = c("aw_cta_boot", "dbl[,],int,int[],int[],int[],int[,],int[],int[]"),
   aw_cvpat_boot = c("aw_cvpat_boot_kernel", "dbl[],int"),
   aw_dea = c("aw_dea_kernel", "dbl[,],dbl[,],dbl[,],dbl[,],dbl[,],int,int,int"),
+  aw_exists = c("aw_exists_kernel", "dbl[,],dbl[]"),
   aw_fimix = c("aw_fimix_step", "dbl[,],dbl[],dbl[,],dbl[,],int[],int[],dbl"),
   aw_garch = c("aw_garch_kernel", "dbl[],dbl[,],dbl[,],int[],int[],int[],dbl[,],dbl[,],dbl[,],int,int,dbl,dbl[],int"),
   aw_glm = c("aw_glm_kernel", "dbl[,],dbl[],dbl[],int,int,dbl,int"),

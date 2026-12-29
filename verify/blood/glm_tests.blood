@@ -63,6 +63,57 @@ test "GLM-2 notices a deviance that is wrong in the seventh digit" {
     }
 }
 
+/// The engine's answer whether finite estimates exist, with its proof. `wrong` 1 exchanges the
+/// answers, 2 turns the proof of one case or the direction around.
+fn answered(mut t: std.Tape, wrong: u64) -> bool needs { Engines } {
+    let d: Data = draw_sparse(mut t)
+    let side: Vec<f64> = ends(d)
+    let e: Existence = existence(d, side)
+    if wrong == 1u64 { e.verdict = 3.0f64 - e.verdict }
+    if wrong == 2u64 {
+        for j in 0u64..d.p { e.d[j] = -e.d[j] }
+        e.cases[0] = -e.cases[0]
+        if side[0] == 0.0f64 && e.verdict == 1.0f64 {
+            t.reject()
+            return true
+        }
+    }
+    let f: Fit = fit(d)
+    // Fitted means that prove existence and an engine that denies it cannot both be right.
+    let denied: bool = clean(d, f) && proved(d, f) && e.verdict == 2.0f64
+    holds_up(d, side, e) && !denied
+}
+
+test "GLM-3 finite estimates exist exactly where the result says so" {
+    provide { Engines } {
+        holds("GLM-3", verify.check(name: "GLM-3", seed: 103u64, trials: TRIALS) { mut t => answered(mut t, 0u64) })
+        notices("GLM-3", verify.check(name: "GLM-3 exchanged", seed: 153u64, trials: FALSIFIED) { mut t => answered(mut t, 1u64) })
+        notices("GLM-3", verify.check(name: "GLM-3 turned", seed: 163u64, trials: FALSIFIED) { mut t => answered(mut t, 2u64) })
+    }
+}
+
+test "GLM-3 with one predictor the answer is the one that can be read from the data" {
+    provide { Engines } {
+        holds("GLM-3", verify.check(name: "GLM-3 one predictor", seed: 173u64, trials: TRIALS) { mut t =>
+            let n: u64 = t.uint_span(2u64, 16u64)
+            let most: i64 = t.uint_span(1u64, 12u64).to_i64()
+            let x: Vec<f64> = std.Vec.filled<f64>(n, 1.0f64)
+            for _i in 0u64..n { x.push(t.int_span(-most, most).to_f64() / 4.0f64) }
+            let y: Vec<f64> = []
+            let edge: f64 = t.int_span(-most, most).to_f64() / 4.0f64
+            let follows: u64 = t.uint_span(0u64, 4u64)
+            for i in 0u64..n {
+                let clear: bool = t.uint_span(0u64, 3u64) < follows
+                y.push(if clear { if x[n + i] > edge { 1.0f64 } else { 0.0f64 } } else { t.uint_span(0u64, 1u64).to_f64() })
+            }
+            let d: Data = Data { n, p: 2u64, family: 1i32, x, y, w: std.Vec.filled<f64>(n, 1.0f64) }
+            let side: Vec<f64> = ends(d)
+            let e: Existence = existence(d, side)
+            holds_up(d, side, e) && e.verdict == plain_answer(d)
+        })
+    }
+}
+
 /// The data with other units: predictor j becomes scale[j] x + shift[j].
 fn converted(d: Data, scale: Vec<f64>, shift: Vec<f64>) -> Data {
     let x: Vec<f64> = []
