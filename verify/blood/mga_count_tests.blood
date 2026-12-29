@@ -20,7 +20,7 @@ fn count(a: Vec<f64>, b: Vec<f64>, m1: f64, m2: f64) -> f64 needs { Engines } {
 
 test "MGA-1 the count is the number of pairs" {
     provide { Engines } {
-        verify.property(name: "MGA-1", seed: 201u64, trials: 400u64) { mut t =>
+        holds("MGA-1", verify.check(name: "MGA-1", seed: 201u64, trials: TRIALS) { mut t =>
             let n: u64 = t.uint_span(1u64, 60u64)
             let a: Vec<f64> = eighths(mut t, n)
             let b: Vec<f64> = eighths(mut t, n)
@@ -31,13 +31,13 @@ test "MGA-1 the count is the number of pairs" {
                 for i in 0u64..n { if 2.0f64 * m1 - a[j] > 2.0f64 * m2 - b[i] { pairs = pairs + 1u64 } }
             }
             count(a, b, m1, m2) == pairs.to_f64()
-        }
+        })
     }
 }
 
 test "MGA-2 exchanging the groups counts the other pairs" {
     provide { Engines } {
-        verify.property(name: "MGA-2", seed: 202u64, trials: 400u64) { mut t =>
+        holds("MGA-2", verify.check(name: "MGA-2", seed: 202u64, trials: TRIALS) { mut t =>
             let n: u64 = t.uint_span(1u64, 60u64)
             let a: Vec<f64> = eighths(mut t, n)
             let b: Vec<f64> = eighths(mut t, n)
@@ -48,6 +48,17 @@ test "MGA-2 exchanging the groups counts the other pairs" {
                 for i in 0u64..n { if 2.0f64 * m1 - a[j] == 2.0f64 * m2 - b[i] { equal = equal + 1u64 } }
             }
             count(a, b, m1, m2) + count(b, a, m2, m1) + equal.to_f64() == (n * n).to_f64()
-        }
+        })
+    }
+}
+
+test "MGA-1 notices a mean that is wrong by 1/8" {
+    provide { Engines } {
+        notices("MGA-1", verify.check(name: "MGA-1 falsified", seed: 251u64, trials: FALSIFIED) { mut t =>
+            let n: u64 = t.uint_span(1u64, 60u64)
+            let a: Vec<f64> = eighths(mut t, n)
+            let b: Vec<f64> = eighths(mut t, n)
+            count(a, b, 0.0f64, 0.0f64) == count(a, b, 0.125f64, 0.0f64)
+        })
     }
 }

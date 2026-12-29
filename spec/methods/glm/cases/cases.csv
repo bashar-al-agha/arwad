@@ -1,0 +1,7 @@
+case,family,result,source
+beetles,binomial,maximum,"Bliss, C. I. (1935). The calculation of the dosage-mortality curve. Annals of Applied Biology, 22(1), 134-167. Beetles killed by carbon disulphide at eight doses; y is the share killed and w the number exposed."
+counts,poisson,maximum,"Dobson, A. J. (1990). An Introduction to Generalized Linear Models (p. 93). Chapman and Hall. Nine counts by outcome and treatment; the example of ?glm in R."
+longley,gaussian,maximum,"Longley, J. W. (1967). An appraisal of least squares programs for the electronic computer from the point of view of the user. Journal of the American Statistical Association, 62(319), 819-841. A NIST Statistical Reference Dataset with certified values; its predictors are nearly collinear."
+empty-cell,binomial,no maximum,"Made for this specification. None of 10 treated cases and 4 of 10 others had the event, so the likelihood grows without end as the coefficient of the treatment falls."
+apart,binomial,no maximum,"Made for this specification. Every case with x above 4.5 has the event and no other."
+all-zero,poisson,no maximum,"Made for this specification. One of three groups has counts of zero only."

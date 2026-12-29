@@ -63,18 +63,10 @@ jobs:
           "$exe" --version
           dirname "$exe" >> "$GITHUB_PATH"
 
-      - name: Small questions to Blood
-        continue-on-error: true
-        run: |
-          for p in verify/probe/*/; do
-            echo "::group::$p"
-            (cd "$p" && blood pkg lock 2>&1 | tail -5; timeout 120 blood test --engine native 2>&1 | head -60) || true
-            echo "::endgroup::"
-          done
-
       - name: The laws
         run: |
+          set -o pipefail
           cd verify/blood
           blood pkg lock
           export LIBRARY_PATH=$PWD/vendor/lib LD_LIBRARY_PATH=$PWD/vendor/lib:$(R RHOME)/lib
-          timeout 900 blood test --engine native --slowest 20
+          timeout 900 blood test --engine native --show-output --slowest 20 2>&1 | tee ../../laws.txt

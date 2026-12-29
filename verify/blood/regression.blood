@@ -8,9 +8,14 @@ pub struct Data { n: u64, p: u64, family: i32, x: Vec<f64>, y: Vec<f64>, w: Vec<
 /// What the engine returns: `code` 0 says that it converged with nothing to warn about.
 pub struct Fit { status: i32, beta: Vec<f64>, deviance: f64, code: f64, rank: f64 }
 
-/// Random data. The first column is the constant. All numbers are multiples of 1/4 or 1/8, so
-/// that a counterexample is easy to read.
-pub fn draw_data(mut t: std.Tape, family: i32) -> Data {
+/// Random data of a random family. The first column is the constant. All numbers are multiples of
+/// 1/4 or 1/8, so that a counterexample is easy to read.
+pub fn draw_data(mut t: std.Tape) -> Data {
+    let family: i32 = t.uint_span(1u64, 3u64).to_i32()
+    draw_family(mut t, family)
+}
+
+pub fn draw_family(mut t: std.Tape, family: i32) -> Data {
     let p: u64 = t.uint_span(1u64, 4u64)
     let n: u64 = t.uint_span(p + 4u64, 40u64)
     let x: Vec<f64> = []
@@ -37,6 +42,21 @@ pub fn draw_data(mut t: std.Tape, family: i32) -> Data {
     Data { n, p, family, x, y, w }
 }
 
+/// The cases `at` of the data, in this order; a case may come more than once.
+pub fn cases(d: Data, at: Vec<u64>) -> Data {
+    let x: Vec<f64> = []
+    let y: Vec<f64> = []
+    let w: Vec<f64> = []
+    for j in 0u64..d.p {
+        for i in 0u64..at.len() { x.push(d.x[at[i] + j * d.n]) }
+    }
+    for i in 0u64..at.len() {
+        y.push(d.y[at[i]])
+        w.push(d.w[at[i]])
+    }
+    Data { n: at.len(), p: d.p, family: d.family, x, y, w }
+}
+
 /// The engine's fit, with the settings of arwad's R functions: tolerance 1e-8, at most 25 steps.
 pub fn fit(d: Data) -> Fit needs { Engines } {
     let size: u64 = d.p + 4u64
@@ -57,6 +77,12 @@ pub fn fit(d: Data) -> Fit needs { Engines } {
 /// Did the engine report a fit with all coefficients and nothing to warn about?
 pub fn clean(d: Data, f: Fit) -> bool {
     f.status == 0i32 && f.code == 0.0f64 && f.rank == d.p.to_f64()
+}
+
+/// Can the laws about the maximum be asked of this fit? Only where finite estimates exist, and in
+/// the Gaussian family where the fit is not perfect, because standard errors would be zero.
+pub fn usable(d: Data, f: Fit) -> bool {
+    clean(d, f) && proved(d, f) && (d.family != 3i32 || f.deviance > 1.0e-6f64)
 }
 
 /// The fitted means at the coefficients `beta`.
@@ -171,4 +197,14 @@ pub fn proved(d: Data, f: Fit) -> bool {
         if d.family == 1i32 && !(change <= 0.5f64 * (1.0f64 - mu[i])) { return false }
     }
     true
+}
+
+/// The fit with coefficient `j` moved by `by` of its standard errors: a falsified result.
+pub fn moved(d: Data, f: Fit, j: u64, by: f64) -> Fit {
+    let info: Vec<f64> = information(d, means(d, f.beta))
+    let unit: Vec<f64> = std.Vec.filled<f64>(d.p, 0.0f64)
+    unit[j] = 1.0f64
+    let beta: Vec<f64> = f.beta.clone()
+    if solve_spd(mut info, mut unit, d.p) { beta[j] = beta[j] + by * (unit[j] * dispersion(d, f)).sqrt() }
+    Fit { status: f.status, beta, deviance: f.deviance, code: f.code, rank: f.rank }
 }
