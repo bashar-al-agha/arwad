@@ -18,7 +18,7 @@ dir.create(made, showWarnings = FALSE)
 
 # Words that Blood keeps for itself, among those an argument could have.
 taken <- c("as", "break", "catch", "const", "continue", "defer", "else", "enum", "fail", "fails", "false", "fn", "for", "from", "if", "in", "is",
-           "layer", "let", "linear", "loop", "match", "move", "mut", "needs", "out", "priv", "provide", "pub", "recur", "region", "return",
+           "layer", "let", "linear", "loop", "match", "move", "mut", "needs", "priv", "provide", "pub", "recur", "region", "return",
            "service", "struct", "test", "true", "try", "type", "view", "where", "while")
 declared <- character()
 for (name in names(engines)) {
@@ -26,7 +26,7 @@ for (name in names(engines)) {
   key <- here$aw_parse_key(engines[[name]][2L])
   arg <- make.unique(tolower(gsub(".", "_", names(formals(get(engines[[name]][1L], envir = here))), fixed = TRUE)), "_")
   arg[arg %in% taken] <- paste0(arg[arg %in% taken], "_")
-  stopifnot(length(arg) == length(key))
+  stopifnot(length(arg) == length(key), !grepl("^result", arg))
   c_type <- c(dbl = "double", int = "int32_t", lgl = "int32_t")
   slice <- c(dbl = "sl_f64", int = "sl_i32", lgl = "sl_i32")
   blood <- c(dbl = "f64", int = "i32", lgl = "i32")
@@ -64,26 +64,26 @@ for (name in names(engines)) {
             sprintf("int32_t aw_stopped_%s(void);", id),
             sprintf("int aw_res_take_%s(void **buf, int64_t *len, int64_t *nr, int64_t *nc);", id), "",
             "typedef struct {", paste0("    ", field),
-            "    double *out; size_t cap; int64_t *len, *rows, *cols; int32_t st;", "} call;", "",
+            "    double *result; size_t result_room; int64_t *result_len, *result_rows, *result_cols; int32_t result_status;", "} call;", "",
             "static void go(void *p)", "{", "    call *a = p;", "    static int ready = 0;",
             "    if (!ready) {", "        static char name[] = \"R\";", "        static char *argv[] = {name, NULL};",
-            "        goose_init(1, argv);", sprintf("        if (!aw_start_%s()) { a->st = -2; return; }", id), "        ready = 1;", "    }",
+            "        goose_init(1, argv);", sprintf("        if (!aw_start_%s()) { a->result_status = -2; return; }", id), "        ready = 1;", "    }",
             sprintf("    if (_setjmp(aw_jump_%s) == 0)", id),
-            sprintf("        a->st = aw_entry_%s(%s, arwad_flat_na(), NAN, INFINITY);", id, paste(give, collapse = ", ")),
-            "    else", sprintf("        a->st = aw_stopped_%s();", id),
+            sprintf("        a->result_status = aw_entry_%s(%s, arwad_flat_na(), NAN, INFINITY);", id, paste(give, collapse = ", ")),
+            "    else", sprintf("        a->result_status = aw_stopped_%s();", id),
             "    void *buf = NULL;", "    int64_t len = 0, nr = -1, nc = -1;",
             sprintf("    int type = aw_res_take_%s(&buf, &len, &nr, &nc);", id),
-            "    a->st = arwad_flat_take(a->st, type, buf, len, a->out, a->cap);",
-            "    *a->len = len;", "    *a->rows = nr;", "    *a->cols = nc;", "}", "",
-            sprintf("int32_t arwad_%s(%s, double *out, size_t cap, int64_t *len, int64_t *rows, int64_t *cols)", id, paste(outer, collapse = ", ")),
-            "{", sprintf("    call a = {%s, out, cap, len, rows, cols, 0};", paste(take, collapse = ", ")),
-            "    arwad_flat_run(go, &a);", "    return a.st;", "}")
+            "    a->result_status = arwad_flat_take(a->result_status, type, buf, len, a->result, a->result_room);",
+            "    *a->result_len = len;", "    *a->result_rows = nr;", "    *a->result_cols = nc;", "}", "",
+            sprintf("int32_t arwad_%s(%s, double *result, size_t result_room, int64_t *result_len, int64_t *result_rows, int64_t *result_cols)", id, paste(outer, collapse = ", ")),
+            "{", sprintf("    call a = {%s, result, result_room, result_len, result_rows, result_cols, 0};", paste(take, collapse = ", ")),
+            "    arwad_flat_run(go, &a);", "    return a.result_status;", "}")
   writeLines(text, file.path(made, paste0(id, ".c")))
-  declared <- c(declared, sprintf("    fn %s(%s, mut out: [f64], mut len: i64, mut rows: i64, mut cols: i64) -> i32 = \"arwad_%s\"", id, paste(decl, collapse = ", "), id))
+  declared <- c(declared, sprintf("    fn %s(%s, mut result: [f64], mut result_len: i64, mut result_rows: i64, mut result_cols: i64) -> i32 = \"arwad_%s\"", id, paste(decl, collapse = ", "), id))
 }
 writeLines(c("/// arwad's engines, as other languages can call them. Written by scripts/flat.R. Do not edit.",
-             "///", "/// Each gives a status: 0 for a result in `out`; more than 1 where the engine hands the case back",
-             "/// to GNU R; -1 if `out` is too small, where `len` says how many numbers there are.",
+             "///", "/// Each gives a status: 0 for a result in `result`; more than 1 where the engine hands the case back",
+             "/// to GNU R; -1 if `result` is too small, where `result_len` says how many numbers there are.",
              "namespace arwad", "", "pub extern service Engines {", declared, "}"), file.path(to, "blood", "engines.blood"))
 
 so <- file.path(system.file("libs", package = "arwad", mustWork = TRUE), "arwad.so")
