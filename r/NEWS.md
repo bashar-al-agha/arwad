@@ -15,9 +15,12 @@
   coefficient without one it says whether it grows or falls without end, and gives a
   limit and a p-value that also hold in small groups. It also says how far the
   coefficients are from the maximum of the likelihood and which predictors are
-  combinations of others. It is the first check that follows a specification
+  combinations of others. In experiments with two equal groups its p-values found a
+  difference that is not there in at most 3.7% of the studies, the usual comparison with the
+  chi-squared distribution in up to 8.5%. It is the first check that follows a specification
   (`spec/methods/glm`), whose laws GitHub tests on random data after every change with a
-  program written in another language, Blood (ADR-0025).
+  program written in another language, Blood (ADR-0025). Guide:
+  <https://arwad.dev/articles/logistic-regression.html>.
 
 * arwad can be installed with one line, and its own engines come compiled:
   `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))`.

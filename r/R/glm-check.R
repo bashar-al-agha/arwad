@@ -436,7 +436,7 @@ aw_glm_distance <- function(X, y, w, b, offset, family) {
 # approaches, without the part that depends on the outcome alone; then the linear predictor that
 # belongs to the last column. off is the part of the linear predictor that is given, fam 1 for
 # binomial (logit) and 2 for Poisson (log) models. NA where the search does not end, which can
-# happen where off differs by thousands between the cases. The columns of X should be orthogonal.
+# happen where off differs by hundreds between the cases. The columns of X should be orthogonal.
 aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
   n <- nrow(X)
   p <- ncol(X)
@@ -675,7 +675,13 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
     if (was) from else to
   }
   limit <- edge(usual, 0, one, 1e-4 * one)
-  if (B > 0L && !is.na(limit)) limit <- edge(inside, limit, 0.1 * max(one, abs(limit)), 0.002 * max(one, abs(limit)))
+  if (B > 0L && !is.na(limit)) {
+    by <- 0.1 * max(one, abs(limit))
+    limit <- edge(inside, limit, by, 0.02 * by)
+    # The interval holds zero exactly if p says so. The edge can be zero itself, where mirrored
+    # outcomes are equally likely; then the search has to start at zero to find it.
+    if (isTRUE((away * limit >= 0) != (zero > 1 - level))) limit <- edge(inside, 0, by, 0.02 * by)
+  }
   c(limit = if (!is.na(limit) && abs(limit) < 1e-9 * one) 0 else limit, p = zero)
 }
 
@@ -712,9 +718,9 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
 #' counted over all possible outcomes where there are few (no more than 20,000), and otherwise
 #' over `B` data sets drawn from the model without the predictor. The usual comparison with the
 #' chi-squared distribution finds effects that are not there in up to 9% of the cases instead of
-#' 5% when groups are small. The interval has the values that such a test does not reject. For
-#' other links than the default ones and for quasi and negative binomial models the function
-#' reports neither.
+#' 5% when groups are small. The interval has the values that such a test does not reject, so
+#' zero lies in it exactly if the p-value is above 1 - `level`. For other links than the default
+#' ones and for quasi and negative binomial models the function reports neither.
 #'
 #' Finite estimates for such data come from other methods, such as that of Firth (1993; see
 #' Heinze & Schemper, 2002) in the packages `logistf` and `brglm2`. The package

@@ -230,6 +230,30 @@ test_that("GLM-10 p and the limit are those of a complete count of all outcomes"
   expect_equal(at, qchisq(0.95, 1), tolerance = 1e-3)
 })
 
+test_that("GLM-10 zero lies in the interval exactly if its p-value is above 1 - level", {
+  agree <- function(k, level, label) {
+    cf <- k$coefficients[is.infinite(k$coefficients$estimate), ]
+    expect_identical(ifelse(cf$estimate > 0, cf$limit <= 0, cf$limit >= 0), cf$p > 1 - level, label = label)
+  }
+  # 8 of 8 against 5 of 8: just above zero the mirrored outcome, 5 of 8 against 8 of 8, no longer
+  # counts as equally unusual, and p jumps from 0.07 to 0.03. So the interval ends at zero itself.
+  cf <- aw_glm_check(cbind(1, 0:1), c(8, 5) / 8, weights = c(8, 8))$coefficients[2L, ]
+  expect_equal(cf$p, glm_two_groups(8, 5, 8, 0), tolerance = 1e-6)
+  expect_gt(cf$p, 0.05)
+  expect_identical(cf$limit, 0)
+  expect_lt(glm_two_groups(8, 5, 8, 0.001), 0.05)
+  for (a in 0:8) for (b in 0:8) if (xor(a %in% c(0, 8), b %in% c(0, 8))) {
+    agree(aw_glm_check(cbind(1, 0:1), c(a, b) / 8, weights = c(8, 8)), 0.95, paste(a, "against", b))
+  }
+  # Also where data sets are drawn, and for other levels.
+  set.seed(8)
+  for (i in 1:40) {
+    d <- glm_sparse()
+    level <- sample(c(0.8, 0.9, 0.95), 1)
+    agree(aw_glm_check(d$X, d$y, d$family, d$w, level = level, B = 99), level, paste("data set", i))
+  }
+})
+
 test_that("GLM-10 for counts p agrees with the sum over all totals", {
   y <- c(2, 5, 3, 4, 0, 0, 0, 0)
   g <- rep(0:1, each = 4)

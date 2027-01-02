@@ -34,8 +34,8 @@ the message. The condition omits case keys and observed values.
 | PAIR-3 | **Preservation.** With accepted inputs, the same starting random state and the same arguments, the table and final random state equal those of the original comparison. | exact |
 
 Target definitions must be unambiguous. Each indicator occurs once and
-each target has a single recorded mode A, B or C. `Overall` is
-reserved for the aggregate. Declaration order and exogenous inputs may
+each target has a single recorded mode: A, B, C or UNIT (unit weights).
+`Overall` is reserved for the aggregate. Declaration order and exogenous inputs may
 differ. Compare the models' `rawdata` fields to one another and likewise
 their `data` fields.
 

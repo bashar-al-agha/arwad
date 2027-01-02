@@ -99,25 +99,27 @@ for (i in seq_along(sizes)) {
   }, numeric(3L))
   cat(sprintf("   %3d                     %12.1f%%  %6.1f%%  %8.1f%%\n", n, max(rates[1L, ]), max(rates[2L, ]), max(rates[3L, ])))
 }
+# The true difference b is outside the interval of these outcomes:
+outside <- function(g, b) ifelse(g$up, b < g$limit, b > g$limit)
+chance <- function(g, n, q, b) dbinom(g$a, n, q) * dbinom(g$b, n, plogis(qlogis(q) + b))
 cat("\n3. Two groups with a difference: how often is it outside the 95% interval, in data where one group has no variation?\n")
 cat("     n  share in group 1   log odds ratio   such data    outside\n")
 for (i in seq_along(sizes)) for (b in c(-1, -2, -3)) {
   n <- sizes[i]
-  g <- tables[[i]]
-  q <- 0.4
-  w <- dbinom(g$a, n, q) * dbinom(g$b, n, plogis(qlogis(q) + b))
-  out <- g$empty & ((g$up & b < g$limit) | (!g$up & b > g$limit))
-  cat(sprintf("   %3d  %16.2f  %15.0f  %9.1f%%  %8.1f%%\n", n, q, b, 100 * sum(w[g$empty]), 100 * sum(w[which(out)])))
+  g <- tables[[i]][tables[[i]]$empty, ]
+  w <- chance(g, n, 0.4, b)
+  cat(sprintf("   %3d  %16.2f  %15.0f  %9.1f%%  %8.1f%%\n", n, 0.4, b, 100 * sum(w), 100 * sum(w[outside(g, b)])))
 }
-cat("   the largest rate among the shares 0.05, 0.1 ... 0.95 in group 1 and the log odds ratios -6, -5.75 ... 6:\n")
+cat("   the largest rate among the shares 0.01, 0.02 ... 0.99 in group 1 and the log odds ratios -6, -5.95 ... 6 and close to 0,\n")
+cat("   and the outcomes for which p and the interval contradict each other about a difference of 0:\n")
 for (i in seq_along(sizes)) {
   n <- sizes[i]
-  g <- tables[[i]]
-  rates <- outer(seq(0.05, 0.95, 0.05), seq(-6, 6, 0.25), Vectorize(function(q, b) {
-    out <- g$empty & ((g$up & b < g$limit) | (!g$up & b > g$limit))
-    100 * sum((dbinom(g$a, n, q) * dbinom(g$b, n, plogis(qlogis(q) + b)))[which(out)])
-  }))
-  cat(sprintf("   %3d                                                       %8.1f%%\n", n, max(rates)))
+  g <- tables[[i]][tables[[i]]$empty, ]
+  rates <- vapply(c(-120:120 / 20, -0.001, 0.001), function(b) {
+    o <- g[outside(g, b), ]
+    max(vapply(1:99 / 100, function(q) 100 * sum(chance(o, n, q, b)), 0))
+  }, 0)
+  cat(sprintf("   %3d                                                       %8.1f%%   %d of %d\n", n, max(rates), sum(outside(g, 0) != (g$ours <= 0.05)), nrow(g)))
 }
 
 # 4. With a second predictor that matters: the difference between the groups is zero.

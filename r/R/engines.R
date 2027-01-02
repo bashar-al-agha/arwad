@@ -1081,6 +1081,13 @@ aw_glm_fit <- function(x, y, family = stats::gaussian(), weights = NULL, epsilon
 #' family = family)$coefficients }`. Replicates for which `glm.fit()` warns
 #' are refitted by `glm.fit()` itself, from the same resample.
 #'
+#' With a rare event or a small group, some resamples have no finite estimate:
+#' a group without any event, for example. Their rows hold the numbers at which
+#' the calculation stopped, often near 20, and a standard deviation over all rows
+#' then means little. Percentile limits suffer less, as long as such resamples
+#' are rare. [aw_glm_check()] says whether the data themselves have an estimate;
+#' if they have none, do not bootstrap, but report its limit.
+#'
 #' @inheritParams aw_glm_fit
 #' @param B The number of bootstrap replicates.
 #' @return A `B` by `ncol(x)` matrix of coefficients, one row per replicate,

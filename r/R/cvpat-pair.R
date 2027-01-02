@@ -54,7 +54,7 @@ aw_cvpat_check_pair <- function(established, alternative, case_ids) {
     map <- mm[mm[, "construct"] %in% endo, fields, drop = FALSE]
     if (!length(endo) || anyNA(endo) || any(!nzchar(endo)) || "Overall" %in% endo ||
         !setequal(endo, map[, "construct"]) || anyNA(map) || any(!nzchar(map)) ||
-        anyDuplicated(mm[, "measurement"]) || !all(map[, "type"] %in% c("A", "B", "C"))) {
+        anyDuplicated(mm[, "measurement"]) || !all(map[, "type"] %in% c("A", "B", "C", "UNIT"))) {
       aw_cvpat_pair_error("target_definition", "Missing or ambiguous CVPAT target definitions.")
     }
     for (target in endo) {

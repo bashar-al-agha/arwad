@@ -1,0 +1,142 @@
+---
+title: "Logistic regression: when a coefficient has no estimate"
+description: >
+  Nobody in the new group had the event, and the software reports a coefficient of -19
+  with p = 0.995. What that means, what the data really say, and how to report it.
+---
+
+Twenty-four patients, two wound dressings. With the old one, 5 of 12 wounds became infected; with the new one, none of 12. A logistic regression should see that, but the software reports a coefficient of −19.2, a standard error of 3,104 and p = 0.995. That reads like "no effect at all". The data say the opposite: the more negative the coefficient, the better the model fits, without end. There is no estimate, and the number is only where the calculation stopped.
+
+This happens whenever the predictors tell the outcome of some cases with certainty: a group without any event, a rare side effect, a limit above which everybody bought. Statisticians call it *separation*. Often the software says nothing. In 313 of 3,994 small random data sets no finite estimate existed, and R's `glm()` gave no warning for 138 of them.
+
+`aw_glm_check()` finds such coefficients, proves it from your data, and says what the data do tell. About five minutes.
+
+## Before you start
+
+- The development version of Arwad, step 1 of [Get started](get-started.html)
+- A table with one row per case, or one row per group with the number of cases, and an outcome of yes or no. Counts (Poisson regression) work the same way
+- Cases that are independent of each other
+
+## 1. Load the package and the example
+
+```r
+library(arwad)
+trial <- data.frame(infection = rep(c(1, 0, 1, 0), c(5, 7, 0, 12)),
+                    new = rep(0:1, each = 12))
+table(new = trial$new, infection = trial$infection)
+#>    infection
+#> new  0  1
+#>   0  7  5
+#>   1 12  0
+```
+
+**Check:** the lower right number is 0. Nobody with the new dressing had an infection.
+
+## 2. Fit the model as usual
+
+```r
+fit <- glm(infection ~ new, family = binomial, data = trial)
+round(summary(fit)$coefficients, 3)
+#>             Estimate Std. Error z value Pr(>|z|)
+#> (Intercept)   -0.336      0.586  -0.575    0.566
+#> new          -19.230   3104.416  -0.006    0.995
+```
+
+**Check:** no warning appears. The huge standard error is the only sign that something is wrong.
+
+## 3. Ask whether the estimate exists
+
+```r
+check <- aw_glm_check(fit)
+check
+#> binomial model, logit link: 24 cases, 2 coefficients
+#>
+#> No finite estimate exists for new. The predictors tell the outcome of 12 of 24 cases with
+#> certainty (separation), so the likelihood grows without end. The reported number is only
+#> where the calculation stopped; its standard error, z value and p-value mean nothing.
+#>
+#>     Estimate     95% limit     p Reported
+#> new     -Inf below -0.7839 0.011   -19.23
+#>
+#> Cases told with certainty: 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24.
+```
+
+| What you see | What it means |
+|---|---|
+| `-Inf` | The estimate is minus infinity: in these data the new dressing goes with no infection at all |
+| `below -0.7839` | The values that the data do not contradict. `exp(-0.7839)` is 0.46: the odds of an infection are at most 0.46 times those with the old dressing |
+| `0.011` | If the dressing made no difference, a difference at least as clear as this one would be found in about 1% of such studies |
+| `Reported` | Where `glm()` stopped |
+
+`glm()` said 0.995. The answer is 0.011.
+
+## 4. Look for a mistake first
+
+An infinite estimate is sometimes a finding and sometimes an error in the table. Before you report it, ask:
+
+- Does a predictor contain the outcome itself? A date of discharge, for example, that only survivors have
+- Is a group so small that a single case decides?
+- Is the group without events the first one of a factor? Then the coefficients of all other groups are infinite. Choose another first group with `relevel()`
+
+## 5. More predictors
+
+Nothing changes with age, sex or the hospital in the model. Where there are too many possible outcomes to count them all, the p-value comes from data sets that are drawn from the model without the predictor. For a report, set a seed and draw more of them:
+
+```r
+set.seed(2027)
+aw_glm_check(fit, B = 9999)
+```
+
+## 6. Report it
+
+> No infection occurred with the new dressing (0 of 12 patients, against 5 of 12 with the old one), so the maximum likelihood estimate of the log odds ratio is minus infinity (quasi-complete separation; Albert & Anderson, 1984). The data are compatible with log odds ratios below −0.78 (95% confidence), that is, odds ratios below 0.46, p = .011. Limit and p-value are those of the likelihood ratio test with its exact distribution, counted over all possible outcomes (R package arwad).
+
+If all outcomes were not counted but data sets drawn, write "with its distribution from 9,999 simulated data sets" instead. If your journal wants a finite number, use Firth's method (Heinze & Schemper, 2002), for example with the packages `logistf` or `brglm2`, and say so.
+
+## 7. Check the proof yourself
+
+You do not have to trust Arwad. If finite estimates do not exist, there is a direction along which no case loses and some gain, and `check$proof` has it:
+
+```r
+direction <- model.matrix(fit) %*% check$proof$d
+tapply(direction, list(new = trial$new, infection = trial$infection), unique)
+#>    infection
+#> new          0  1
+#>   0  0.0000000  0
+#>   1 -0.2886751 NA
+```
+
+The numbers say how the prediction of each case moves along this direction. It falls only for cases with the new dressing, and all of them have no infection: for these 12 the model gets better and better, and for the other 12 nothing changes, however far you go. That is the whole proof.
+
+If finite estimates do exist, `check$proof$m` has a number for each case, positive for every yes and negative for every no, with which each predictor adds up to zero. Then along every direction some case loses, so the likelihood has a maximum.
+
+## Does it hold in small studies?
+
+The usual comparison of the likelihood ratio with the chi-squared distribution is made for large studies. With two equal groups and no difference between them, it found one in up to 8.5% of the studies, only from data in which one group had no variation; `aw_glm_check()` did so in at most 3.7%, and Fisher's exact test in at most 1.3%. Where there is a difference, the true one lay outside the 95% interval in at most 5.6% of the studies ([experiments](https://github.com/bashar-al-agha/arwad/blob/main/research/glm/README.md)).
+
+## If something looks wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| "Finite estimates exist; the proof is in the result" | The coefficient is an estimate. A large one is then large because of the data or the unit of the predictor | Report it as usual |
+| `any value` | The data allow every value of this coefficient, for example in a group where nobody can be compared | Leave the predictor out, or join groups |
+| "The numbers do not allow a proof" | Predictors are nearly combinations of each other | Centre them, or leave one out |
+| "The calculation stopped too early" | `glm()` had not reached the maximum | Fit again as the message says |
+| No limit and no p | Another link than logit or log, or a quasi model | The verdict holds; use a logit or log link for the limit |
+| It takes minutes | Many cases and large `B` | Start with `B = 199`, and raise it for the report |
+
+## Limits
+
+- The limits and p-values are for one coefficient at a time and are not corrected for testing several of them
+- Cases from the same hospital, family or person are not independent. The check does not know that
+- The check says whether an estimate exists. It does not say that the model is right
+
+## How the results were checked
+
+What `aw_glm_check()` has to calculate is written in a [specification](https://github.com/bashar-al-agha/arwad/blob/main/spec/methods/glm/README.md) with laws that hold for every data set. After every change GitHub checks them on 20,000 random data sets each. The verdict agreed with linear programming on all 3,994 data sets of the experiment. More about this way of checking: [What Arwad calculates is written down first](specification.html).
+
+## References
+
+- Albert, A., & Anderson, J. A. (1984). On the existence of maximum likelihood estimates in logistic regression models. *Biometrika*, 71(1), 1-10. https://doi.org/10.1093/biomet/71.1.1
+- Firth, D. (1993). Bias reduction of maximum likelihood estimates. *Biometrika*, 80(1), 27-38. https://doi.org/10.1093/biomet/80.1.27
+- Heinze, G., & Schemper, M. (2002). A solution to the problem of separation in logistic regression. *Statistics in Medicine*, 21(16), 2409-2419. https://doi.org/10.1002/sim.1047

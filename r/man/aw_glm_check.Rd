@@ -71,9 +71,9 @@ p-value is the probability of a likelihood ratio at least as large if the coeffi
 counted over all possible outcomes where there are few (no more than 20,000), and otherwise
 over \code{B} data sets drawn from the model without the predictor. The usual comparison with the
 chi-squared distribution finds effects that are not there in up to 9\% of the cases instead of
-5\% when groups are small. The interval has the values that such a test does not reject. For
-other links than the default ones and for quasi and negative binomial models the function
-reports neither.
+5\% when groups are small. The interval has the values that such a test does not reject, so
+zero lies in it exactly if the p-value is above 1 - \code{level}. For other links than the default
+ones and for quasi and negative binomial models the function reports neither.
 
 Finite estimates for such data come from other methods, such as that of Firth (1993; see
 Heinze & Schemper, 2002) in the packages \code{logistf} and \code{brglm2}. The package

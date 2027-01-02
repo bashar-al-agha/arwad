@@ -85,9 +85,25 @@ tests include 554 cases against an independent implementation. Independent
 methods review and the [prospective validation study](../research/ordinal/NEXT-STUDY.md)
 remain open.
 
+## The specification and its checks (since 29 December 2026)
+
+Arwad owns the statistical specification; R, Goose and Blood are implementation technologies underneath it ([ADR-0025](adr/0025-specification.md)). Each method gets a specification in [`spec/methods/`](../spec/methods/) with numbered laws, and each law a test. Blood, a young language with property tests, comes in step by step.
+
+| Step | State on 2 January 2027 |
+|---|---|
+| Specifications with laws | ✅ Three: generalised linear models (GLM-1 to GLM-10), the count behind PLS-MGA (MGA-1 and MGA-2), and the pairing of the cases in a CVPAT comparison (PAIR-1 to PAIR-3, [ADR-0026](adr/0026-checked-cvpat.md)) |
+| Blood, step 1: the laws are checked on random data, with the engines that users get | ✅ 13 of the 15 laws, after every change; the other two in R |
+| The first mistake that Arwad detects because of a specification | ✅ `aw_glm_check()`: a coefficient without a finite estimate |
+| Specifications of meta-analysis, DEA, ARIMA, GARCH, panel models and the PLS-SEM analyses | Next, one by one |
+| Blood, step 2: a checker as a program of its own, on the desktop and in the browser | When three methods that estimate something have their laws |
+| Blood, step 3: a second, independent implementation of chosen methods | When Blood is no longer called pre-alpha |
+| Blood, step 4: a back end beside Goose | By an ADR of its own |
+| Numbers that carry their dependence, so that a difference or a product of two estimates gets its right limits by itself | Needs a design first |
+| A record of an analysis that another program can check without Arwad | Needs a design first |
+
 ## Phase 3: Parallel and WebAssembly (2–4 months)
 
-- ✅ Engines that come ready-made with the package (24 Dec 2026): the native code of all 14 engines, written by [`scripts/engines.R`](../scripts/engines.R), so that users need neither Goose nor, for binary packages, a C compiler. Built and tested on GitHub after every change, without Goose, on Linux, macOS and Windows ([ADR-0024](adr/0024-ready-made-engines.md)). Installed with `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))`. This C code is also the basis of the WebAssembly build.
+- ✅ Engines that come ready-made with the package (24 Dec 2026): the native code of all engines (14 then, 16 on 2 January 2027), written by [`scripts/engines.R`](../scripts/engines.R), so that users need neither Goose nor, for binary packages, a C compiler. Built and tested on GitHub after every change, without Goose, on Linux, macOS and Windows ([ADR-0024](adr/0024-ready-made-engines.md)). Installed with `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))`. This C code is also the basis of the WebAssembly build.
 - Share-nothing parallel resampling through Goose worker programs.
 - WebAssembly build of the static tier (Goose → C → wasm) and a browser demo: load a CSV and run a 5,000-replicate bootstrap locally.
 - Methods paper submitted (*Journal of Statistical Software* or *The R Journal*).
@@ -97,7 +113,7 @@ remain open.
 
 ## Phase 4: Standalone runtime (12–24 months)
 
-- ADR choosing the implementation language of the dynamic tier.
+- ADR choosing the implementation language of the dynamic tier. Candidates: Rust, C++, Zig and, after steps 1 to 3 of [ADR-0025](adr/0025-specification.md), Blood.
 - Evaluator for full R semantics; base and recommended packages; package loader; R C-API layer prioritised by the symbol census ([COMPATIBILITY.md](COMPATIBILITY.md)).
 - Nightly CRAN dashboard.
 
@@ -118,3 +134,4 @@ remain open.
 | MIT (the Apache License 2.0 since 2 November 2026), DCO, clean room, no patent, the name Arwad ([ADR-0003](adr/0003-mit-licence-dco-clean-room.md)) | |
 | Numerical-equivalence gate ([ADR-0004](adr/0004-numerical-equivalence-gate.md)) | |
 | Guarded native execution with GNU R as the fallback ([ADR-0005](adr/0005-guarded-native-execution.md)) | |
+| Arwad owns the statistical specification; R, Goose and Blood are implementation technologies underneath it ([ADR-0025](adr/0025-specification.md)) | Blood as a second implementation and as a back end (steps 3 and 4 of ADR-0025) |

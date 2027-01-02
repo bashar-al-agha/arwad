@@ -43,6 +43,14 @@ the same seed the result is identical to this loop in R, warnings
 included: \code{for (b in 1:B) { i <- sample.int(n, replace = TRUE); out[b, ] <- glm.fit(x[i, , drop = FALSE], y[i], weights = weights[i], family = family)$coefficients }}. Replicates for which \code{glm.fit()} warns
 are refitted by \code{glm.fit()} itself, from the same resample.
 }
+\details{
+With a rare event or a small group, some resamples have no finite estimate:
+a group without any event, for example. Their rows hold the numbers at which
+the calculation stopped, often near 20, and a standard deviation over all rows
+then means little. Percentile limits suffer less, as long as such resamples
+are rare. \code{\link[=aw_glm_check]{aw_glm_check()}} says whether the data themselves have an estimate;
+if they have none, do not bootstrap, but report its limit.
+}
 \examples{
 X <- cbind(intercept = 1, wt = mtcars$wt)
 set.seed(1)

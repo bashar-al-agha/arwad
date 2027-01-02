@@ -56,7 +56,7 @@ This is the same for the links probit, cauchit and complementary log-log, for ne
 | GLM-7 | **Mirror.** Exchanging yes and no changes only the signs of the coefficients; so does changing the sign of a measurement. | ‖difference‖ ≤ 0.00001, deviance 1e-9 |
 | GLM-8 | **Nesting.** Leaving out a predictor never lowers the deviance. | 1e-9 |
 | GLM-9 | **Redundancy.** A predictor that is a combination of the others gets no coefficient of its own, and the deviance stays the same. | 1e-9 |
-| GLM-10 | **The test without an estimate.** For a coefficient without a finite estimate, p and the limit are those of the definition above, and each D(b) behind them lies between its two bounds. | D(b): 1e-9; p: 0.000001 where outcomes are counted, otherwise the error of the drawn data sets; the limit: 0.2% of itself or of the coefficient's unit |
+| GLM-10 | **The test without an estimate.** For a coefficient without a finite estimate, p and the limit are those of the definition above, zero lies in the interval exactly if its p-value is above 1 − level, and each D(b) behind them lies between its two bounds. | D(b): 1e-9; p: 0.000001 where outcomes are counted, otherwise the error of the drawn data sets; the limit: 0.2% of itself or of the coefficient's unit |
 
 The tolerance of a deviance is relative to its size plus one. The unit of a coefficient is 1 divided by the largest difference of its predictor from the mean.
 
@@ -85,6 +85,7 @@ The results were calculated with 60 digits by [`certify.py`](certify.py), which 
 
 - Other families and links are not specified; `aw_glm_fit()` hands them to `glm.fit()`.
 - The laws say that the estimates are those of the model. They do not say that the model is right.
+- Predictors that are nearly the same cost digits. Where two columns differ only in the seventh digit, D(b) is right to about seven digits and no longer to nine.
 - Standard errors from the covariance matrix are for large samples. With few cases the bootstrap or exact methods are better, and with groups of cases neither holds without further work.
 
 ## References

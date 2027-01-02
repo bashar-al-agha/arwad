@@ -49,6 +49,12 @@ test_that("PAIR-2 CVPAT verifies per-target membership and observed values by na
   b$rawdata$x <- b$data[, "x"] <- 10:12
   expect_identical(check(b), 3L)
 
+  # Unit weights are a mode of their own.
+  b <- m
+  b$mmMatrix[2, "type"] <- "UNIT"
+  expect_identical(arwad:::aw_cvpat_check_pair(b, b, ids), 3L)
+  expect_error(check(b), "modes")
+
   reason <- function(other) tryCatch(check(other), aw_cvpat_pair_error = function(e) e$reason)
   b <- m
   b$mmMatrix[2:3, "construct"] <- c("Z", "Y")
