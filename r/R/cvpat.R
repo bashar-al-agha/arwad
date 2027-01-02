@@ -337,6 +337,12 @@ aw_assess_cvpat <- function(seminr_model, testtype = "two.sided", nboot = 2000, 
 #' The two models retain the usual sequential fold draws. The check cannot
 #' establish shared folds or rule out data leakage.
 #'
+#' Pairing failures signal an `aw_cvpat_pair_error` condition. Its `reason`
+#' field is one of `invalid_ids`, `duplicate_ids`, `case_set`, `case_order`,
+#' `row_count`, `target_definition`, `target_columns` or `target_values`.
+#' Programs can use `tryCatch()` to handle these failures without parsing
+#' the message. The condition omits case keys and observed values.
+#'
 #' @param established_model Baseline model returned by `seminr::estimate_pls()`.
 #' @param alternative_model Competing model returned by `seminr::estimate_pls()`,
 #'   with the same endogenous constructs and indicators as `established_model`.

@@ -84,10 +84,16 @@ for (name in names(engines)) {
 # The CVPAT row check is in R. Export its decisions on a complete small
 # domain for Blood to check independently, without linking an R interpreter.
 # The six keys are the base-four digits of i, least significant first.
+if (!is.function(here$aw_cvpat_check_ids)) {
+  stop("Rebuild and install arwad from this checkout before generating the pairing cases.")
+}
 pairs <- vapply(0:4095, function(i) {
   keys <- (i %/% (4^(0:5))) %% 4
   ids <- list(established = keys[1:3], alternative = keys[4:6])
-  tryCatch(identical(here$aw_cvpat_check_ids(ids), 3L), error = function(e) FALSE)
+  result <- tryCatch(here$aw_cvpat_check_ids(ids), aw_cvpat_pair_error = identity)
+  if (inherits(result, "aw_cvpat_pair_error")) return(FALSE)
+  stopifnot(identical(result, 3L))
+  TRUE
 }, logical(1))
 stopifnot(sum(pairs) == 6L)
 accepted <- paste(sprintf("i == %du64", which(pairs) - 1L), collapse = " || ")

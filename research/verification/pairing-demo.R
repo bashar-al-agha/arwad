@@ -22,8 +22,8 @@ enumerated_se <- function(d) {
 
 positional_se <- apply(orders, 1L, function(p) {
   keys <- list(established = ids, alternative = ids[p])
-  check <- tryCatch(aw_cvpat_check_ids(keys), error = identity)
-  if (all(p == i)) stopifnot(check == n) else stopifnot(inherits(check, "error"))
+  check <- tryCatch(aw_cvpat_check_ids(keys), aw_cvpat_pair_error = identity)
+  if (all(p == i)) stopifnot(check == n) else stopifnot(identical(check$reason, "case_order"))
   # An explicit join recovers all six gaps. The guard itself never reorders.
   stopifnot(all(a - b[p][match(ids, ids[p])] == a - b))
   d <- a - b[p]

@@ -14,18 +14,40 @@ The laws of the [specification](../spec/) are checked here on random data by a p
 
 If a law fails, Blood looks for the smallest data set with which it still fails, and prints it.
 
-GitHub runs the checks after every change, with 20,000 random data sets for each law (job *Laws of the specification* in [`r-check.yml`](../.github/workflows/r-check.yml)), and [`scripts/spec.R`](../scripts/spec.R) stops the build when a law has no test, a test names a law that does not exist, or a falsified result went unnoticed. The summary of each run has a table of the laws.
+GitHub runs the Blood checks with 20,000 random trials per tested law in
+[`r-check.yml`](../.github/workflows/r-check.yml). The remaining laws have
+R tests. [`scripts/spec.R`](../scripts/spec.R) checks coverage and the results
+of the falsification tests. The run summary lists the laws and test languages.
 
 ## Running them
 
-On Linux, with R, a C compiler and [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), from the root of the repository:
+On Linux, use R, a C compiler and [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26).
+Use the source package with ready-made engines from the **same revision**
+as the tests. A published package may predate a check. To build from this
+checkout, set `ARWAD_GOOSE` to the Goose executable and run the following
+commands from the repository root. The temporary library keeps the test build
+separate from your installed packages.
 
 ```sh
-curl -fsSLO https://arwad.dev/src/contrib/PACKAGES                    # the version is in this file
-curl -fsSLO https://arwad.dev/src/contrib/arwad_<version>.tar.gz      # the package with its engines
-R CMD INSTALL arwad_<version>.tar.gz && tar -xzf arwad_<version>.tar.gz
-Rscript scripts/flat.R arwad/src verify
-cd verify/blood && blood pkg lock
+(
+set -eu
+work=$(mktemp -d)
+mkdir "$work/lib"
+export R_LIBS="$work/lib"
+Rscript scripts/spec.R
+R CMD INSTALL --no-docs r
+cp -r r "$work/arwad"
+Rscript scripts/engines.R "$work/arwad"
+(cd "$work" && R CMD build arwad && R CMD INSTALL arwad_*.tar.gz)
+Rscript scripts/flat.R "$work/arwad/src" verify
+cd verify/blood
+blood pkg lock
 export LIBRARY_PATH=$PWD/vendor/lib LD_LIBRARY_PATH=$PWD/vendor/lib:$(R RHOME)/lib
-blood test --engine native --show-output
+blood test --engine native --show-output > "$work/laws.txt" 2>&1 || {
+  cat "$work/laws.txt"
+  exit 1
+}
+cd ../..
+Rscript scripts/spec.R "$work/laws.txt"
+)
 ```

@@ -77,6 +77,12 @@ Carry the identifiers through filtering and fitting. Independently numbering
 rows after a sort can hide mismatches. This checks supplied inputs only.
 The two models retain the usual sequential fold draws. The check cannot
 establish shared folds or rule out data leakage.
+
+Pairing failures signal an \code{aw_cvpat_pair_error} condition. Its \code{reason}
+field is one of \code{invalid_ids}, \code{duplicate_ids}, \code{case_set}, \code{case_order},
+\code{row_count}, \code{target_definition}, \code{target_columns} or \code{target_values}.
+Programs can use \code{tryCatch()} to handle these failures without parsing
+the message. The condition omits case keys and observed values.
 }
 \examples{
 \dontshow{if (requireNamespace("seminr", quietly = TRUE)) withAutoprint(\{ # examplesIf}

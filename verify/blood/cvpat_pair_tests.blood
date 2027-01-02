@@ -10,23 +10,26 @@ fn pair_agrees(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> bool {
     cvpat_r_accepts(left + 64u64 * right) == valid
 }
 
-test "PAIR-1 all 4096 pairs of triples agree with the ordered key rule" {
+fn all_pairs_agree() -> bool {
     for a in 0u64..4u64 {
         for b in 0u64..4u64 {
             for c in 0u64..4u64 {
                 for d in 0u64..4u64 {
                     for e in 0u64..4u64 {
                         for f in 0u64..4u64 {
-                            assert pair_agrees(a, b, c, d, e, f)
+                            if !pair_agrees(a, b, c, d, e, f) { return false }
                         }
                     }
                 }
             }
         }
     }
+    true
 }
 
-test "PAIR-1 preserving order matters even when the same keys occur" {
+test "PAIR-1 all 4096 pairs of triples, including same keys in different orders" {
+    // Run the exhaustive and generated checks together in one native test.
+    assert all_pairs_agree()
     holds("PAIR-1", verify.check(name: "PAIR-1", seed: 301u64, trials: TRIALS) { mut t =>
         let a: u64 = t.uint_span(0u64, 3u64)
         let b: u64 = t.uint_span(0u64, 3u64)
