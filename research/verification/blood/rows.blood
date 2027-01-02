@@ -1,0 +1,28 @@
+namespace arwadrows
+
+/// Report one-based positions, never the identifiers themselves.
+@derive(Copy, Show)
+pub enum RowError {
+    Empty,
+    LengthMismatch,
+    Missing { row: u64 },
+    Mismatch { row: u64 },
+    Duplicate { row: u64 }
+}
+
+/// Check the row keys of two per-case loss vectors before paired subtraction.
+/// The caller assigns positive opaque IDs from one shared mapping. Zero is missing.
+pub fn paired_count(a: [u64], b: [u64]) -> u64 fails { RowError } {
+    let n = a.len()
+    if n == 0 || b.len() == 0 { fail .Empty }
+    if n != b.len() { fail .LengthMismatch }
+
+    let seen: Set<u64> = Set.new()
+    for i in 0..n {
+        if a[i] == 0 || b[i] == 0 { fail .Missing { row: i + 1 } }
+        if a[i] != b[i] { fail .Mismatch { row: i + 1 } }
+        // Both prefixes now agree. One set suffices for both vectors.
+        if !seen.insert(a[i]) { fail .Duplicate { row: i + 1 } }
+    }
+    n
+}
