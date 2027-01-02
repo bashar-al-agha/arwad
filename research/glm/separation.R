@@ -4,7 +4,13 @@
 library(arwad)
 cat(R.version.string, "\n\n")
 cores <- if (.Platform$OS.type == "windows") 1L else parallel::detectCores()
-each <- function(x, f) parallel::mclapply(x, f, mc.cores = cores)
+# mclapply() gives an error back as a result; here it ends the run.
+each <- function(x, f) {
+  r <- suppressWarnings(parallel::mclapply(x, f, mc.cores = cores))
+  failed <- vapply(r, function(a) is.null(a) || inherits(a, "try-error"), TRUE)
+  if (any(failed)) stop(sum(failed), " of ", length(r), " parts failed, the first with: ", r[[which(failed)[1L]]])
+  r
+}
 
 # Linear programming: is there a direction along which no case loses and one gains, and where can
 # each coefficient go?
@@ -83,6 +89,16 @@ for (i in seq_along(sizes)) for (q in c(0.05, 0.1, 0.2)) {
   rate <- function(p) 100 * sum(w[g$empty & p < 0.05], na.rm = TRUE)
   cat(sprintf("   %3d  %5.2f  %9.1f%%  %12.1f%%  %6.1f%%  %8.1f%%\n", n, q, 100 * sum(w[g$empty]), rate(g$usual), rate(g$fisher), rate(g$ours)))
 }
+cat("   the largest rate among the shares 0.005, 0.01, 0.015 ... 0.5:\n")
+for (i in seq_along(sizes)) {
+  n <- sizes[i]
+  g <- tables[[i]]
+  rates <- vapply(seq(0.005, 0.5, 0.005), function(q) {
+    w <- dbinom(g$a, n, q) * dbinom(g$b, n, q)
+    vapply(list(g$usual, g$fisher, g$ours), function(p) 100 * sum(w[g$empty & p < 0.05], na.rm = TRUE), 0)
+  }, numeric(3L))
+  cat(sprintf("   %3d                     %12.1f%%  %6.1f%%  %8.1f%%\n", n, max(rates[1L, ]), max(rates[2L, ]), max(rates[3L, ])))
+}
 cat("\n3. Two groups with a difference: how often is it outside the 95% interval, in data where one group has no variation?\n")
 cat("     n  share in group 1   log odds ratio   such data    outside\n")
 for (i in seq_along(sizes)) for (b in c(-1, -2, -3)) {
@@ -92,6 +108,16 @@ for (i in seq_along(sizes)) for (b in c(-1, -2, -3)) {
   w <- dbinom(g$a, n, q) * dbinom(g$b, n, plogis(qlogis(q) + b))
   out <- g$empty & ((g$up & b < g$limit) | (!g$up & b > g$limit))
   cat(sprintf("   %3d  %16.2f  %15.0f  %9.1f%%  %8.1f%%\n", n, q, b, 100 * sum(w[g$empty]), 100 * sum(w[which(out)])))
+}
+cat("   the largest rate among the shares 0.05, 0.1 ... 0.95 in group 1 and the log odds ratios -6, -5.75 ... 6:\n")
+for (i in seq_along(sizes)) {
+  n <- sizes[i]
+  g <- tables[[i]]
+  rates <- outer(seq(0.05, 0.95, 0.05), seq(-6, 6, 0.25), Vectorize(function(q, b) {
+    out <- g$empty & ((g$up & b < g$limit) | (!g$up & b > g$limit))
+    100 * sum((dbinom(g$a, n, q) * dbinom(g$b, n, plogis(qlogis(q) + b)))[which(out)])
+  }))
+  cat(sprintf("   %3d                                                       %8.1f%%\n", n, max(rates)))
 }
 
 # 4. With a second predictor that matters: the difference between the groups is zero.

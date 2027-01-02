@@ -45,6 +45,7 @@ jobs:
       - name: Experiments
         if: contains(github.event.head_commit.message, '[experiments]')
         run: |
+          set -o pipefail
           Rscript -e 'install.packages("lpSolve")'
           time Rscript research/glm/separation.R 2>&1 | tee separation.log
 

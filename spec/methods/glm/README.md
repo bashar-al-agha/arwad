@@ -1,6 +1,6 @@
 # Generalised linear models
 
-**Version 1**, 29 December 2026 · **In R:** `aw_glm_fit()`, `aw_boot_glm()`, `aw_glm_check()`
+**Version 1**, 2 January 2027 · **In R:** `aw_glm_fit()`, `aw_boot_glm()`, `aw_glm_check()`
 
 ## The question
 
@@ -39,6 +39,8 @@ This is the same for the links probit, cauchit and complementary log-log, for ne
 
 **Where a coefficient has no finite estimate,** a standard error means nothing, but the data still say something. The likelihood ratio of a value b is LR(b) = D(b) − D, where D(b) is the smallest deviance with this coefficient fixed at b and D the deviance that the model approaches. The p-value of b is the probability of a likelihood ratio at least as large as that of the data if the coefficient is b and the others have the estimates that belong to it. It is counted over all possible outcomes where there are no more than 20,000, and otherwise over data sets drawn from that model. The p-value for zero and the finite end of the interval of all values with a p-value above 1 − level belong to the result.
 
+**The smallest deviance D(b) can be proved as well.** The linear predictor is η = o + Xβ, where o is its given part. Whatever β is, D(b) is not above the deviance of this η, because that one can be reached. And D(b) is not below 2 Σ wᵢ [h(mᵢ) + (mᵢ − yᵢ) oᵢ − h(yᵢ)] for any means m with the totals of the data, X′Wm = X′Wy, where h(m) is −m ln m − (1 − m) ln(1 − m) for a share and m − m ln m for a count. Cases that can be told may be left out of this sum. The closer η is to the estimates, the closer are the two bounds.
+
 **Distances are measured in standard errors.** For a difference δ of two sets of coefficients, ‖δ‖ = √(δ′ X′WVX δ / φ). No coefficient differs by more than ‖δ‖ times its own standard error, and no prediction by more than ‖δ‖ times its own.
 
 ## The laws
@@ -54,7 +56,7 @@ This is the same for the links probit, cauchit and complementary log-log, for ne
 | GLM-7 | **Mirror.** Exchanging yes and no changes only the signs of the coefficients; so does changing the sign of a measurement. | ‖difference‖ ≤ 0.00001, deviance 1e-9 |
 | GLM-8 | **Nesting.** Leaving out a predictor never lowers the deviance. | 1e-9 |
 | GLM-9 | **Redundancy.** A predictor that is a combination of the others gets no coefficient of its own, and the deviance stays the same. | 1e-9 |
-| GLM-10 | **The test without an estimate.** For a coefficient without a finite estimate, p and the limit are those of the definition above. | p: 0.000001 where outcomes are counted, otherwise the error of the drawn data sets; the limit: 0.2% of itself or of the coefficient's unit |
+| GLM-10 | **The test without an estimate.** For a coefficient without a finite estimate, p and the limit are those of the definition above, and each D(b) behind them lies between its two bounds. | D(b): 1e-9; p: 0.000001 where outcomes are counted, otherwise the error of the drawn data sets; the limit: 0.2% of itself or of the coefficient's unit |
 
 The tolerance of a deviance is relative to its size plus one. The unit of a coefficient is 1 divided by the largest difference of its predictor from the mean.
 

@@ -1,0 +1,142 @@
+/// The smallest deviance of a model in which a part of the linear predictor is given: what the
+/// p-values and limits of aw_glm_check() are made of (law GLM-10).
+namespace arwad
+
+/// What the engine returns: `value` is half the deviance without the part that depends on the
+/// outcome alone, `eta` the linear predictor that belongs to it.
+pub struct Least { status: i32, value: f64, eta: Vec<f64> }
+
+/// The columns of the design, made orthogonal to each other and with the number of cases as the
+/// sum of squares, as aw_glm_check() hands them to the engine. Nothing if one of them is a
+/// combination of those before it.
+pub fn orthogonal(d: Data) -> Vec<f64> {
+    let q: Vec<f64> = d.x.clone()
+    for j in 0u64..d.p {
+        let whole: f64 = 0.0f64
+        for i in 0u64..d.n { whole = whole + q[i + j * d.n] * q[i + j * d.n] }
+        for _pass in 0u64..2u64 {
+            for k in 0u64..j {
+                let s: f64 = 0.0f64
+                for i in 0u64..d.n { s = s + q[i + k * d.n] * q[i + j * d.n] }
+                s = s / d.n.to_f64()
+                for i in 0u64..d.n { q[i + j * d.n] = q[i + j * d.n] - s * q[i + k * d.n] }
+            }
+        }
+        let left: f64 = 0.0f64
+        for i in 0u64..d.n { left = left + q[i + j * d.n] * q[i + j * d.n] }
+        if !(left > 1.0e-18f64 * whole) {
+            let none: Vec<f64> = []
+            return none
+        }
+        let scale: f64 = (d.n.to_f64() / left).sqrt()
+        for i in 0u64..d.n { q[i + j * d.n] = q[i + j * d.n] * scale }
+    }
+    q
+}
+
+pub fn least(d: Data, q: Vec<f64>, off: Vec<f64>) -> Least needs { Engines } {
+    let size: u64 = d.n + 1u64
+    let out: Vec<f64> = std.Vec.filled<f64>(size, 0.0f64)
+    let len: i64 = 0i64
+    let rows: i64 = 0i64
+    let cols: i64 = 0i64
+    let room = out.slice_mut(0u64, size)
+    let status: i32 = Engines.glm_least(
+        q.view_of(), d.n.to_i64(), d.p.to_i64(), d.y.view_of(), d.n.to_i64(), 1i64, d.w.view_of(), off.view_of(), d.family,
+        mut room, mut len, mut rows, mut cols,
+    )
+    let eta: Vec<f64> = []
+    for i in 0u64..d.n { eta.push(out[1u64 + i]) }
+    Least { status, value: out[0], eta }
+}
+
+/// The value of a linear predictor.
+pub fn value(d: Data, eta: Vec<f64>) -> f64 {
+    let sum: f64 = 0.0f64
+    for i in 0u64..d.n {
+        let e: f64 = eta[i]
+        let s: f64 = if d.family == 1i32 {
+            (if e > 0.0f64 { e } else { 0.0f64 }) + (1.0f64 + (-e.abs()).exp()).ln()
+        } else {
+            e.exp()
+        }
+        sum = sum + d.w[i] * (s - d.y[i] * e)
+    }
+    sum
+}
+
+/// Two bounds for the smallest value, from nothing but the data.
+///
+/// `above`: the linear predictor is off + X b, with the columns as they were drawn, so that a zero
+/// is a zero. Its value can be reached, so the smallest is not above it.
+///
+/// `below`: for all means m with the same totals as the outcomes, X'W m = X'W y, no b leads to a
+/// value below the sum of w (h(m) + (m - y) off), where h(m) is -m ln m - (1 - m) ln(1 - m) for a
+/// share and m - m ln m for a count. This holds for any part of the cases too if the others have
+/// no value below 0; here the cases that the predictors tell are left out.
+///
+/// `sure` is false where rounding errors leave no proof.
+pub struct Bounds { above: f64, below: f64, sure: bool }
+
+fn m_ln_m(m: f64) -> f64 { if m > 0.0f64 { m * m.ln() } else { 0.0f64 } }
+
+pub fn bounds(d: Data, off: Vec<f64>, eta: Vec<f64>) -> Bounds needs { Engines } {
+    // b from the difference of the two linear predictors, by least squares.
+    let one: Vec<f64> = std.Vec.filled<f64>(d.n, 1.0f64)
+    let a: Vec<f64> = cross(d, one)
+    let b: Vec<f64> = []
+    for j in 0u64..d.p {
+        let s: f64 = 0.0f64
+        for i in 0u64..d.n { s = s + d.x[i + j * d.n] * (eta[i] - off[i]) }
+        b.push(s)
+    }
+    let sure: bool = solve_spd(mut a, mut b, d.p)
+    let at: Vec<f64> = []
+    for i in 0u64..d.n {
+        let e: f64 = off[i]
+        for j in 0u64..d.p { e = e + d.x[i + j * d.n] * b[j] }
+        at.push(e)
+    }
+    // The fitted means of the cases that are not told, after the smallest change, in their own
+    // units, that gives them the totals of the outcomes.
+    let e: Existence = existence(d, ends(d))
+    let m: Vec<f64> = []
+    let v: Vec<f64> = []
+    let open: Vec<f64> = []
+    for i in 0u64..d.n {
+        open.push(if e.verdict == 2.0f64 && e.cases[i] != 0.0f64 { 0.0f64 } else { 1.0f64 })
+        let mean: f64 = if d.family == 1i32 { 1.0f64 / (1.0f64 + (-at[i]).exp()) } else { at[i].exp() }
+        m.push(mean)
+        v.push(open[i] * d.w[i] * (if d.family == 1i32 { mean * (1.0f64 - mean) } else { mean }))
+    }
+    let info: Vec<f64> = cross(d, v)
+    let step: Vec<f64> = []
+    for j in 0u64..d.p {
+        let s: f64 = 0.0f64
+        for i in 0u64..d.n { s = s + open[i] * d.x[i + j * d.n] * (d.w[i] * (d.y[i] - m[i])) }
+        step.push(s)
+    }
+    let _ = solve(mut info, mut step, d.p)
+    let below: f64 = 0.0f64
+    for i in 0u64..d.n {
+        if open[i] == 1.0f64 {
+            let change: f64 = 0.0f64
+            for j in 0u64..d.p { change = change + d.x[i + j * d.n] * step[j] }
+            m[i] = m[i] + v[i] / d.w[i] * change
+            if !(m[i] >= 0.0f64) || (d.family == 1i32 && m[i] > 1.0f64) { sure = false }
+            let h: f64 = if d.family == 1i32 { -m_ln_m(m[i]) - m_ln_m(1.0f64 - m[i]) } else { m[i] - m_ln_m(m[i]) }
+            below = below + d.w[i] * (h + (m[i] - d.y[i]) * off[i])
+        }
+    }
+    // Do they have these totals?
+    for j in 0u64..d.p {
+        let total: f64 = 0.0f64
+        let all: f64 = 0.0f64
+        for i in 0u64..d.n {
+            total = total + open[i] * d.x[i + j * d.n] * (d.w[i] * (d.y[i] - m[i]))
+            all = all + open[i] * d.x[i + j * d.n].abs() * d.w[i] * (d.y[i].abs() + m[i].abs())
+        }
+        if !(total.abs() <= 1.0e-12f64 * all) { sure = false }
+    }
+    Bounds { above: value(d, at), below, sure }
+}

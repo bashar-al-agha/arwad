@@ -306,3 +306,51 @@ test "GLM-9 a predictor that adds nothing gets no coefficient" {
         notices("GLM-9", verify.check(name: "GLM-9 falsified", seed: 159u64, trials: FALSIFIED) { mut t => redundant(mut t, 1.0f64) })
     }
 }
+
+/// The smallest deviance of sparse data, with the last predictor held at a value or with a given
+/// part of its own for each case, up to 100 times the size of the predictors. `wrong` 1 changes the
+/// value in the seventh digit, 2 moves the predictor along one column and gives it its own value.
+fn smallest(mut t: std.Tape, wrong: u64) -> bool needs { Engines } {
+    let d: Data = draw_sparse(mut t)
+    let sizes: [f64; 5] = [0.0f64, 1.0f64, 5.0f64, 20.0f64, 100.0f64]
+    let size: f64 = sizes[t.uint_span(0u64, if d.family == 1i32 { 4u64 } else { 2u64 })]
+    let held: bool = d.p > 1u64 && t.bool()
+    let b: f64 = size * t.int_span(-4i64, 4i64).to_f64() / 4.0f64
+    let off: Vec<f64> = []
+    for i in 0u64..d.n {
+        off.push(if held { b * d.x[i + (d.p - 1u64) * d.n] } else { size * t.int_span(-4i64, 4i64).to_f64() / 4.0f64 })
+    }
+    let p: u64 = if held { d.p - 1u64 } else { d.p }
+    // Without the constant a case can have zeros everywhere, and then no step may move it.
+    let first: u64 = if p > 1u64 && t.bool() { 1u64 } else { 0u64 }
+    let x: Vec<f64> = []
+    for j in first..p { for i in 0u64..d.n { x.push(d.x[i + j * d.n]) } }
+    let e: Data = Data { n: d.n, p: p - first, family: d.family, x, y: d.y.clone(), w: d.w.clone() }
+    let q: Vec<f64> = orthogonal(e)
+    if q.len() != e.n * e.p {
+        t.reject()
+        return true
+    }
+    let l: Least = least(e, q, off)
+    if l.status != 0i32 || l.value.is_nan() { return false }
+    if wrong == 1u64 { l.value = l.value * (1.0f64 + 1.0e-7f64) }
+    if wrong == 2u64 {
+        let j: u64 = t.uint_span(0u64, e.p - 1u64)
+        for i in 0u64..e.n { l.eta[i] = l.eta[i] + 0.01f64 * q[i + j * e.n] }
+        l.value = value(e, l.eta)
+    }
+    let s: Bounds = bounds(e, off, l.eta)
+    if !s.sure {
+        t.reject()
+        return true
+    }
+    near(l.value, s.above, LEVEL) && near(l.value, s.below, LEVEL)
+}
+
+test "GLM-10 the smallest deviance lies between two bounds that follow from the data" {
+    provide { Engines } {
+        holds("GLM-10", verify.check(name: "GLM-10", seed: 110u64, trials: TRIALS) { mut t => smallest(mut t, 0u64) })
+        notices("GLM-10", verify.check(name: "GLM-10 falsified", seed: 160u64, trials: FALSIFIED) { mut t => smallest(mut t, 1u64) })
+        notices("GLM-10", verify.check(name: "GLM-10 moved", seed: 170u64, trials: FALSIFIED) { mut t => smallest(mut t, 2u64) })
+    }
+}

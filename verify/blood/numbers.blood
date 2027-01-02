@@ -2,34 +2,41 @@
 /// cannot hide another.
 namespace arwad
 
-/// Solves `a x = b` for a symmetric, positive definite `a` (`p` by `p`, by columns). Both are
-/// overwritten, and `b` becomes `x`. False where `a` is not safely positive definite.
-pub fn solve_spd(mut a: Vec<f64>, mut b: Vec<f64>, p: u64) -> bool {
+/// Solves `a x = b` for a symmetric `a` that is nowhere negative (`p` by `p`, by columns). Both are
+/// overwritten, and `b` becomes `x`. Directions in which `a` is as good as zero are left out; the
+/// result is their number.
+pub fn solve(mut a: Vec<f64>, mut b: Vec<f64>, p: u64) -> u64 {
+    let empty: u64 = 0u64
     for j in 0u64..p {
         let whole: f64 = a[j + j * p]
         let d: f64 = whole
         for k in 0u64..j { d = d - a[j + k * p] * a[j + k * p] }
-        if !(d > whole * 1.0e-10f64) { return false }
-        let root: f64 = d.sqrt()
+        let root: f64 = if d > whole * 1.0e-10f64 { d.sqrt() } else { 0.0f64 }
+        if root == 0.0f64 { empty = empty + 1u64 }
         a[j + j * p] = root
         for i in (j + 1u64)..p {
             let s: f64 = a[i + j * p]
             for k in 0u64..j { s = s - a[i + k * p] * a[j + k * p] }
-            a[i + j * p] = s / root
+            a[i + j * p] = if root > 0.0f64 { s / root } else { 0.0f64 }
         }
     }
     for i in 0u64..p {
         let s: f64 = b[i]
         for k in 0u64..i { s = s - a[i + k * p] * b[k] }
-        b[i] = s / a[i + i * p]
+        b[i] = if a[i + i * p] > 0.0f64 { s / a[i + i * p] } else { 0.0f64 }
     }
     for r in 0u64..p {
         let i: u64 = p - 1u64 - r
         let s: f64 = b[i]
         for k in (i + 1u64)..p { s = s - a[k + i * p] * b[k] }
-        b[i] = s / a[i + i * p]
+        b[i] = if a[i + i * p] > 0.0f64 { s / a[i + i * p] } else { 0.0f64 }
     }
-    true
+    empty
+}
+
+/// The same for an `a` that has to be positive definite: false where it is not safely so.
+pub fn solve_spd(mut a: Vec<f64>, mut b: Vec<f64>, p: u64) -> bool {
+    solve(mut a, mut b, p) == 0u64
 }
 
 /// Is `a` within `tolerance` of `b`, relative to the size of `b` plus one?

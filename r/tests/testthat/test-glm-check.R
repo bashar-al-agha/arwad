@@ -74,11 +74,12 @@ test_that("both engines run as native code and give the numbers of GNU R", {
     side <- as.double(if (d$family$family == "binomial") (d$y == 1) - (d$y == 0) else -(d$y == 0))
     expect_same_as_r(arwad:::aw_exists_kernel, arwad:::aw_exists_unit(), list(d$X, side), "aw_exists_kernel")
     Y <- cbind(d$y, rev(d$y), 1 - (d$y > 0))
-    args <- list(d$X, Y, d$w, rnorm(length(d$y)), if (d$family$family == "binomial") 1L else 2L)
+    args <- list(d$X, Y, d$w, rnorm(length(d$y)) * c(1, 30)[1L + i %% 2], if (d$family$family == "binomial") 1L else 2L)
     want <- do.call(arwad:::aw_glm_least_kernel, args)
     got <- do.call(arwad:::aw_glm_least_unit(), args)
     expect_identical(is.na(got), is.na(want))
-    worst <- max(worst, abs(got - want) / (abs(want) + 1), na.rm = TRUE)
+    at <- seq_len(ncol(Y)) # the linear predictor after them has no limit where nothing ends
+    worst <- max(worst, abs(got - want)[at] / (abs(want[at]) + 1), na.rm = TRUE)
   }
   expect_lt(worst, 1e-9)
   expect_true(all(aw_stats(arwad:::aw_exists_unit())$native))
@@ -98,8 +99,98 @@ test_that("the smallest deviance is that of glm.fit(), also where no finite esti
     binary <- d$family$family == "binomial"
     own <- if (binary) -sum(d$w * (xlogx(d$y) + xlogx(1 - d$y))) else sum(d$w * (d$y - xlogx(d$y)))
     got <- arwad:::aw_glm_least_unit()(Q, matrix(d$y), d$w, as.double(off), if (binary) 1L else 2L)
-    expect_lt(abs(2 * (got - own) - f$deviance), 1e-6)
+    expect_lt(abs(2 * (got[1L] - own) - f$deviance), 1e-6)
   }
+})
+
+# The same by halving, for one coefficient b and the given part `off` of the linear predictor: the
+# slope of a convex function only rises, so this finds the smallest value whatever the numbers are.
+glm_halving <- function(x, y, w, off, binary) {
+  mean_at <- function(e) if (binary) plogis(e) else exp(pmin(e, 600))
+  slope <- function(b) sum(w * x * (mean_at(off + b * x) - y))
+  lo <- -1
+  hi <- 1
+  while (slope(lo) > 0 && lo > -1e6) lo <- 2 * lo
+  while (slope(hi) < 0 && hi < 1e6) hi <- 2 * hi
+  for (i in 1:120) {
+    mid <- (lo + hi) / 2
+    if (slope(mid) > 0) hi <- mid else lo <- mid
+  }
+  glm_loss(off + (lo + hi) / 2 * x, y, w, binary)
+}
+glm_loss <- function(e, y, w, binary) sum(w * ((if (binary) pmax(e, 0) + log1p(exp(-abs(e))) else exp(pmin(e, 600))) - y * e))
+
+test_that("GLM-10 the smallest deviance is right however extreme the value is that a coefficient is held at", {
+  skip_if_no_engines()
+  unit <- arwad:::aw_glm_least_unit()
+  set.seed(4)
+  for (i in 1:300) {
+    n <- sample(4:30, 1)
+    binary <- i %% 3 > 0
+    size <- if (binary) c(0, 1, 10, 100, 1000)[1L + i %% 5] else c(0, 1, 10)[1L + i %% 2]
+    w <- as.double(sample(c(1, 1, 2, 5), n, TRUE))
+    x <- if (i %% 2) rep(1, n) else sample(c(-3, -1, 0, 1, 2), n, TRUE) + 0.5
+    off <- size * (if (i %% 7 > 2) rnorm(n) else sample(0:1, n, TRUE))
+    y <- if (binary) rbinom(n, w, runif(1)) / w else as.double(rpois(n, 2))
+    got <- unit(matrix(x), matrix(y), w, off, if (binary) 1L else 2L)
+    want <- glm_halving(x, y, w, off, binary)
+    expect_lt(abs(got[1L] - want), 1e-7 * (1 + abs(want)), label = paste("problem", i))
+    # The linear predictor that comes with it has this value, and differs from `off` by b * x.
+    e <- got[-1L]
+    expect_lt(abs(glm_loss(e, y, w, binary) - got[1L]), 1e-7 * (1 + abs(want)))
+    expect_lt(max(abs(e - off - sum((e - off) * x) / sum(x^2) * x)), 1e-9 * (1 + max(abs(e))))
+  }
+})
+
+# Two bounds for the smallest value, from nothing but the data. Above: the predictor is off + X b,
+# with X in its own units, so that a zero is a zero, and the value of that can be reached. Below:
+# for all means m with the same totals as the outcomes no b leads to less than the sum `low`,
+# because log(1 + exp(e)) is the largest m e - m log(m) - (1 - m) log(1 - m) of all m, and exp(e)
+# the largest m e + m - m log(m). Cases without a value below 0 may be left out: those not in `k`.
+glm_bounds <- function(X, y, w, off, binary, e, k) {
+  xlogx <- function(a) ifelse(a > 0, a * log(a), 0)
+  b <- qr.coef(qr(X, tol = 1e-11), e - off)
+  at <- off + drop(X %*% b)
+  Z <- X[k, , drop = FALSE]
+  m <- if (binary) plogis(at[k]) else exp(at[k])
+  v <- if (binary) m * (1 - m) else m
+  s <- eigen(crossprod(Z, w[k] * v * Z), symmetric = TRUE)
+  use <- s$values > 1e-14 * max(s$values)
+  U <- s$vectors[, use, drop = FALSE]
+  m <- m + v * drop(Z %*% U %*% (crossprod(U, colSums(w[k] * Z * (y[k] - m))) / s$values[use]))
+  ok <- all(m >= 0 & (!binary | m <= 1)) && max(abs(colSums(w[k] * Z * (y[k] - m)))) < 1e-10 * sum(w)
+  low <- sum(w[k] * ((m - y[k]) * off[k] - xlogx(m) + (if (binary) -xlogx(1 - m) else m)))
+  c(below = if (ok) low else NA, above = glm_loss(at, y, w, binary))
+}
+
+test_that("GLM-10 the smallest deviance lies between two bounds that follow from the data", {
+  skip_if_no_engines()
+  unit <- arwad:::aw_glm_least_unit()
+  set.seed(7)
+  none <- 0L
+  for (i in 1:600) {
+    d <- glm_sparse()
+    binary <- d$family$family == "binomial"
+    size <- c(0, 1, 5, if (binary) c(20, 100))
+    size <- size[1L + i %% length(size)]
+    # One coefficient held at a value, or a given part for each case.
+    j <- sample(ncol(d$X), 1)
+    off <- if (i %% 2) size * rnorm(1) * d$X[, j] else size * rnorm(length(d$y))
+    X <- if (i %% 2) d$X[, -j, drop = FALSE] else d$X
+    q <- qr(X, tol = 1e-11)
+    if (q$rank == 0L || q$rank < ncol(X)) next
+    got <- unit(qr.Q(q) * sqrt(nrow(X)), matrix(d$y), d$w, off, if (binary) 1L else 2L)
+    a <- arwad:::aw_exists(X, if (binary) (d$y == 1) - (d$y == 0) else -as.double(d$y == 0))
+    k <- which(!isFALSE(a$finite) | a$cases == 0)
+    if (!length(k)) {
+      expect_lt(got[1L], 1e-9, label = paste("problem", i)) # all cases are told
+      next
+    }
+    to <- glm_bounds(X, d$y, d$w, off, binary, got[-1L], k)
+    expect_lt(abs(got[1L] - to[["above"]]), 1e-9 * (1 + abs(got[1L])), label = paste("problem", i))
+    if (is.na(to[["below"]])) none <- none + 1L else expect_lt(got[1L] - to[["below"]], 1e-9 * (1 + abs(got[1L])), label = paste("problem", i))
+  }
+  expect_lt(none, 20L)
 })
 
 # Two groups of n cases with yes or no: all outcomes, and their probabilities if the log odds

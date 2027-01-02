@@ -433,21 +433,29 @@ aw_glm_distance <- function(X, y, w, b, offset, family) {
 
 # The compiled kernel behind the p-values and limits of aw_glm_check(): for each column of Y, an
 # outcome of all cases, the smallest value that minus the log likelihood of the model reaches or
-# approaches, without the part that depends on the outcome alone. off is the part of the linear
-# predictor that is given, fam 1 for binomial (logit) and 2 for Poisson (log) models. NA where
-# the search does not end. The columns of X should be orthogonal.
+# approaches, without the part that depends on the outcome alone; then the linear predictor that
+# belongs to the last column. off is the part of the linear predictor that is given, fam 1 for
+# binomial (logit) and 2 for Poisson (log) models. NA where the search does not end, which can
+# happen where off differs by thousands between the cases. The columns of X should be orthogonal.
 aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
   n <- nrow(X)
   p <- ncol(X)
-  out <- numeric(ncol(Y))
+  B <- ncol(Y)
+  out <- numeric(B + n)
   A <- matrix(0, p, p)
   g <- numeric(p)
   eta <- numeric(n)
   step <- numeric(n)
-  for (b in seq_len(ncol(Y))) {
+  # The information of each column if every case had a variance of 1. What is below 1e-24 of it
+  # comes from rounding errors in numbers that should be zero.
+  size <- numeric(p)
+  for (j in seq_len(p)) for (i in seq_len(n)) size[j] <- size[j] + wt[i] * X[i, j] * X[i, j]
+  for (b in seq_len(B)) {
     now <- 1 / 0
     done <- FALSE
+    most <- 32
     for (it in 0:100) {
+      raised <- FALSE
       # The totals and the information: at first at means close to the outcomes, with the
       # linear predictor as the outcome of a least squares problem, then at the model's.
       for (j in seq_len(p)) {
@@ -466,10 +474,17 @@ aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
             m <- 1 / (1 + exp(-eta[i]))
             v <- m * (1 - m)
           } else {
-            m <- exp(eta[i])
+            m <- if (eta[i] > 600) exp(600) else exp(eta[i])
             v <- m
           }
-          r <- wt[i] * (y - m)
+          # A case that the model fits badly has next to no information, and a step would have no
+          # end. With this much none asks for a change of its linear predictor above `most`.
+          r <- y - m
+          if (abs(r) > most * v) {
+            v <- abs(r) / most
+            raised <- TRUE
+          }
+          r <- wt[i] * r
         }
         v <- wt[i] * v
         for (j in seq_len(p)) {
@@ -489,17 +504,21 @@ aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
         }
         s <- full
         for (l in seq_len(j - 1L)) s <- s - A[j, l] * A[j, l]
-        A[j, j] <- if (s > 1e-13 * full) sqrt(s) else 0
+        A[j, j] <- if (s > 1e-13 * full && s > 1e-24 * size[j]) sqrt(s) else 0
         s <- g[j]
         for (l in seq_len(j - 1L)) s <- s - A[j, l] * g[l]
         g[j] <- if (A[j, j] > 0) s / A[j, j] else 0
       }
       gain <- 0
       for (j in seq_len(p)) gain <- gain + g[j] * g[j] / 2
-      if (it > 0L && gain < 1e-8) {
-        now <- now - gain
-        done <- TRUE
-        break
+      if (it > 0L && gain < 1e-10 + 1e-12 * abs(now)) {
+        if (!raised || most == 1e10) {
+          now <- now - gain
+          done <- TRUE
+          break
+        }
+        most <- 1e10
+        next
       }
       for (q in seq_len(p)) {
         j <- p + 1L - q
@@ -513,23 +532,41 @@ aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
         step[i] <- s
         if (it == 0L) eta[i] <- off[i]
       }
-      # The whole step, or as much of it as leads to a better fit.
+      # The whole step, or as much of it as leads to a better fit. If the fit gets better by
+      # more than a step to a maximum would explain, the maximum is far away or has no end: then
+      # twice the step, as long as that is noticeably better.
       share <- 1
       before <- now
-      for (try in 1:40) {
+      for (try in 1:60) {
         now <- 0
         for (i in seq_len(n)) {
           e <- eta[i] + share * step[i]
-          s <- if (fam == 2L) exp(e) else if (e > 0) e + log(1 + exp(-e)) else log(1 + exp(e))
+          s <- if (fam == 2L) (if (e > 600) exp(600) else exp(e)) else if (e > 0) e + log(1 + exp(-e)) else log(1 + exp(e))
           now <- now + wt[i] * (s - Y[i, b] * e)
         }
-        if (now <= before + 1e-9) break
+        if (now <= before + 1e-9 + 1e-13 * abs(before)) break
         share <- share / 2
       }
+      if (it > 0L && share == 1 && before - now > 1.1 * gain) {
+        for (try in 1:40) {
+          far <- 0
+          for (i in seq_len(n)) {
+            e <- eta[i] + 2 * share * step[i]
+            s <- if (fam == 2L) (if (e > 600) exp(600) else exp(e)) else if (e > 0) e + log(1 + exp(-e)) else log(1 + exp(e))
+            far <- far + wt[i] * (s - Y[i, b] * e)
+          }
+          if (now - far < 1e-10 + 1e-12 * abs(now)) break
+          now <- far
+          share <- 2 * share
+        }
+      }
       for (i in seq_len(n)) eta[i] <- eta[i] + share * step[i]
+      # Close to the maximum the information is as it is.
+      if (before - now < 1) most <- if (before - now > 3.2e-9) 32 / (before - now) else 1e10
     }
     out[b] <- if (done) now else NA_real_
   }
+  for (i in seq_len(n)) out[B + i] <- eta[i]
   out
 }
 
@@ -562,17 +599,18 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
   whole <- qr.Q(qr(X, tol = 1e-11)) * sqrt(n)
   rest <- if (ncol(X) > 1L) qr.Q(qr(X[, -j, drop = FALSE], tol = 1e-11)) * sqrt(n) else matrix(0, n, 0L)
   unit <- aw_glm_least_unit()
-  least <- function(X, Y, off) unit(X, Y, w, off, fam)
+  least <- function(X, Y, off) unit(X, Y, w, off, fam)[seq_len(ncol(Y))]
+  # A drawn data set for which the search does not end counts as one with a large ratio.
   ratio <- function(Y, b, full = least(whole, Y, offset)) {
     r <- 2 * (least(rest, Y, offset + b * x) - full)
     r[is.na(r)] <- Inf
     r
   }
   own <- least(whole, matrix(y), offset)
-  observed <- function(b) ratio(matrix(y), b, own)
+  observed <- function(b) 2 * (least(rest, matrix(y), offset + b * x) - own)
   means <- function(b) {
-    suppressWarnings(stats::glm.fit(X[, -j, drop = FALSE], y, weights = w, offset = offset + b * x, family = family,
-                                    control = stats::glm.control(1e-10, 100L)))$fitted.values
+    e <- unit(rest, matrix(y), w, offset + b * x, fam)[1L + seq_len(n)]
+    if (fam == 1L) 1 / (1 + exp(-e)) else exp(e)
   }
   exact <- B > 0L && fam == 1L && sum(log(w + 1)) <= log(20000)
   p <- if (B == 0L) {
@@ -582,8 +620,10 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
     all <- matrix(as.double(counts / w), n)
     full <- least(whole, all, offset)
     function(b) {
+      bound <- observed(b) - 1e-6
+      if (is.na(bound)) return(NA_real_)
       chance <- exp(colSums(matrix(stats::dbinom(counts, w, means(b), log = TRUE), n)))
-      sum(chance[ratio(all, b, full) >= observed(b) - 1e-6])
+      sum(chance[ratio(all, b, full) >= bound])
     }
   } else {
     # Always from the same random numbers, so that the data sets change with b alone.
@@ -591,9 +631,12 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
     seed <- get(".Random.seed", envir = globalenv())
     parts <- split(seq_len(B), (seq_len(B) - 1L) %/% max(1, floor(4e6 / n)))
     function(b) {
+      bound <- observed(b) - 1e-6
+      if (is.na(bound)) return(NA_real_)
+      # So large a ratio does not occur by chance: no data set has to be drawn.
+      if (bound > 100) return(1 / (B + 1))
       assign(".Random.seed", seed, envir = globalenv())
       mu <- means(b)
-      bound <- observed(b) - 1e-6
       (1 + sum(vapply(parts, function(k) {
         u <- stats::runif(n * length(k))
         sum(ratio(matrix(if (fam == 1L) stats::qbinom(u, w, mu) / w else stats::qpois(u, w * mu) / w, n), b) >= bound)
@@ -609,25 +652,31 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
   away <- -sign(toward)
   inside <- function(b) p(b) > 1 - level
   usual <- function(b) stats::pchisq(max(observed(b), 0), 1, lower.tail = FALSE) > 1 - level
+  # NA, and so no limit, where the calculation has no answer.
   edge <- function(inside, from, by, exactly) {
     was <- inside(from)
+    if (is.na(was)) return(NA_real_)
     way <- if (was) away else -away
     for (i in 1:60) {
       to <- from + way * by
-      if (inside(to) != was) break
+      here <- inside(to)
+      if (is.na(here)) return(NA_real_)
+      if (here != was) break
       from <- to
       by <- 2 * by
     }
     if (i == 60L) return(NA_real_)
     while (abs(to - from) > exactly) {
       mid <- (from + to) / 2
-      if (inside(mid) == was) from <- mid else to <- mid
+      here <- inside(mid)
+      if (is.na(here)) return(NA_real_)
+      if (here == was) from <- mid else to <- mid
     }
     if (was) from else to
   }
   limit <- edge(usual, 0, one, 1e-4 * one)
   if (B > 0L && !is.na(limit)) limit <- edge(inside, limit, 0.1 * max(one, abs(limit)), 0.002 * max(one, abs(limit)))
-  c(limit = limit, p = zero)
+  c(limit = if (!is.na(limit) && abs(limit) < 1e-9 * one) 0 else limit, p = zero)
 }
 
 #' Does a logistic or Poisson regression have estimates at all?
