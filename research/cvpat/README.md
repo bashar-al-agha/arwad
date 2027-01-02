@@ -81,10 +81,11 @@ of them), *e* the residuals with variance σ², and K the number of folds. *X_F*
 A valid test has 1 there. The factor 2 comes from counting each pair of cases twice in the sum but not in the standard error,
 and c from the change of the model that all cases of a fold share. The number of cases does not occur in the formula.
 
-**If the variance of the errors depends on the predictors,** each of p directions gets a weight w_j, and t² becomes
-c² (Σ √w_j D_j)² / Σ w_j S_j, where D_j and S_j are the difference and the sum of two independent chi-squared variables with
-ν₁ = R(K − 1) degrees of freedom. Its mean is c² (2ν₁ + 2(1 − E Σ a_j²)) / (ν₁ + 1), where a_j = w_j S_j / Σ w_k S_k are shares that add
-up to 1. So the variance of t always lies between c² · 2ν₁/(ν₁ + 1), the value for p = 1, and 2c². With 10 folds these are 2.0 and 2.2.
+**If the variance of the errors depends on the predictors,** each of p directions has its own variance λ_j, and t² becomes
+c² (Σ λ_j D_j)² / Σ λ_j² S_j, where D_j and S_j are the difference and the sum of two independent chi-squared variables with
+ν₁ = R(K − 1) degrees of freedom. Its mean is c² (2ν₁ + 2(1 − E Σ a_j²)) / (ν₁ + 1), where a_j = λ_j² S_j / Σ λ_k² S_k are shares that
+add up to 1. So the variance of t is never below c² · 2ν₁/(ν₁ + 1), the value for p = 1, and always below 2c². With 10 folds and one
+repetition it lies between 2.0 and 2.2, and with more repetitions closer to 2.2.
 
 Simulated with 500 cases, each data set compared with itself:
 

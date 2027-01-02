@@ -244,6 +244,36 @@ test_that("PAIR-6 models that predict the same have nothing to test, in any unit
   }
 })
 
+test_that("PAIR-6 a question with large numbers does not hide a difference in another one", {
+  skip_if_no_engines()
+  skip_if_not_installed("seminr")
+  skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
+  one <- function(name, item) seminr::composite(name, seminr::single_item(item))
+  path <- function(...) seminr::relationships(seminr::paths(from = "A", to = "M"), seminr::paths(from = c(...), to = "Y"))
+  fit <- function(d, ...) suppressMessages(seminr::estimate_pls(d, seminr::constructs(...), path(if (...length() == 3L) "M" else c("M", "B"))))
+  compare <- function(a, b) aw_assess_cvpat_compare(a, b, nboot = 50, noFolds = 10, same_folds = TRUE)
+  for (unit in c(1, 1e5, 1e7)) {
+    d <- seminr::mobi
+    d$PERV1 <- d$PERV1 * unit
+    # Both models predict M from A alone. Only Y has one more predictor in the second.
+    r <- compare(fit(d, one("A", "IMAG1"), one("M", "PERV1"), one("Y", "CUSA1")),
+                 fit(d, one("A", "IMAG1"), one("B", "CUEX1"), one("M", "PERV1"), one("Y", "CUSA1")))
+    expect_identical(unname(r["M", "Diff"]), 0)
+    expect_true(all(is.na(r["M", 4:5])))
+    expect_false(anyNA(r[c("Y", "Overall"), ]))
+    expect_equal(r["Overall", "Diff"], r["Y", "Diff"] / 2, tolerance = 1e-12)
+  }
+  # One indicator of a target in another unit, and one case with an impossible value.
+  m <- cvpat_rivals()
+  refit <- function(model, d) suppressMessages(seminr::estimate_pls(d, model$measurement_model, model$structural_model))
+  d <- seminr::mobi
+  d$CUSA2 <- d$CUSA2 * 1e7
+  expect_false(anyNA(compare(refit(m$one, d), refit(m$two, d))))
+  d <- seminr::mobi
+  d$CUSA1[10] <- 1e6
+  expect_false(anyNA(compare(refit(m$one, d), refit(m$two, d))))
+})
+
 test_that("the user is told once that the second model gets folds of its own", {
   skip_if_no_engines()
   skip_if_not_installed("seminr")

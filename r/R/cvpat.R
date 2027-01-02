@@ -71,8 +71,9 @@ aw_cvpat_col_means <- function(L) {
 # averaged over R sequential single-rep runs on the caller's RNG stream, using
 # one batched aw_pls_run_cores() pass per fold size. Returns NULL when the
 # model or arguments are outside the native PLSpredict subset (without
-# advancing .Random.seed).
-aw_cvpat_native_losses <- function(model, technique, noFolds, R, cores, need_lm = TRUE) {
+# advancing .Random.seed). With by_item, SE has the squared error of each
+# case for each indicator, averaged over the repetitions.
+aw_cvpat_native_losses <- function(model, technique, noFolds, R, cores, need_lm = TRUE, by_item = FALSE) {
   cv <- aw_pls_cv_fits(model, technique, noFolds, R, cores, need_lm = need_lm)
   if (is.null(cv)) return(NULL)
   spec <- cv$spec
@@ -92,6 +93,7 @@ aw_cvpat_native_losses <- function(model, technique, noFolds, R, cores, need_lm 
   Xyi <- X[, yi, drop = FALSE]
   LP <- matrix(0, n, length(endo))
   LL <- if (need_lm) LP
+  SE <- if (by_item) matrix(0, n, q, dimnames = list(NULL, spec$items[yi]))
   for (r in seq_len(R)) {
     oos <- matrix(NA_real_, n, q)
     oos_lm <- if (need_lm) oos
@@ -119,16 +121,17 @@ aw_cvpat_native_losses <- function(model, technique, noFolds, R, cores, need_lm 
       }
     }
     LP <- LP + aw_cvpat_loss_mat(Xyi - (oos + 0), endo, col_idx)
+    if (by_item) SE <- SE + (Xyi - oos)^2
     if (need_lm) LL <- LL + aw_cvpat_loss_mat(Xyi - (oos_lm + 0), endo, col_idx)
   }
   LP <- aw_cvpat_overall(LP / R)
   if (need_lm) LL <- aw_cvpat_overall(LL / R)
-  list(LP = LP, LL = LL, endo = endo, items = spec$items[yi], col_idx = col_idx, Xyi = Xyi)
+  list(LP = LP, LL = LL, endo = endo, items = spec$items[yi], col_idx = col_idx, Xyi = Xyi, SE = if (by_item) SE / R)
 }
 
 # Fallback loss calculation through seminr::predict_pls() when seminrExtras is
 # not installed or when testtype = "less" (which crashes in seminrExtras 1.0.4).
-aw_cvpat_seminr_losses <- function(model, technique, noFolds, R, cores, need_lm = TRUE) {
+aw_cvpat_seminr_losses <- function(model, technique, noFolds, R, cores, need_lm = TRUE, by_item = FALSE) {
   if (!inherits(model, "pls_model") && inherits(model, "cfa_model")) {
     stop("Prediction is not available for CFA models estimated with estimate_cfa(): a CFA has no structural model to predict from.",
          call. = FALSE)
@@ -145,11 +148,13 @@ aw_cvpat_seminr_losses <- function(model, technique, noFolds, R, cores, need_lm 
   n <- nrow(Xyi)
   LP <- matrix(0, n, length(endo))
   LL <- if (need_lm) LP
+  SE <- if (by_item) matrix(0, n, length(items), dimnames = list(NULL, items))
   for (r in seq_len(R)) {
     p <- seminr::predict_pls(model, technique = technique, noFolds = noFolds, cores = cores)
     ep <- as.matrix(p$items$PLS_out_of_sample_residuals)
     if (anyNA(ep)) stop("'mu' must be a single number", call. = FALSE)
     LP <- LP + aw_cvpat_loss_mat(ep, endo, col_idx)
+    if (by_item) SE <- SE + unname(ep)^2
     if (need_lm) {
       el <- as.matrix(p$items$lm_out_of_sample_residuals)
       if (anyNA(el)) stop("'mu' must be a single number", call. = FALSE)
@@ -158,7 +163,7 @@ aw_cvpat_seminr_losses <- function(model, technique, noFolds, R, cores, need_lm 
   }
   LP <- aw_cvpat_overall(LP / R)
   if (need_lm) LL <- aw_cvpat_overall(LL / R)
-  list(LP = LP, LL = LL, endo = endo, items = items, col_idx = col_idx, Xyi = Xyi)
+  list(LP = LP, LL = LL, endo = endo, items = items, col_idx = col_idx, Xyi = Xyi, SE = if (by_item) SE / R)
 }
 
 # Evaluates one CVPAT bootstrap slot on D = L_other - L_model (length n).
@@ -337,6 +342,19 @@ aw_cvpat_both <- function(losses, established, alternative, same_folds) {
   list(a, b)
 }
 
+# Which targets do both models predict identically, for example because only the order of their
+# constructs differs? Then the errors differ by rounding only, and a test would look at nothing else.
+# So it is here if the error of no case and of no indicator differs by more than 1e-9 (ADR-0004) of the
+# indicator's standard deviation. Each indicator has its own unit: an income must not hide a rating.
+aw_cvpat_equal <- function(l1, l2) {
+  item <- vapply(seq_along(l1$items), function(v) {
+    gap <- sqrt(l1$SE[, v]) - sqrt(l2$SE[, match(l1$items[v], l2$items)])
+    isTRUE(all(abs(gap) <= 1e-9 * stats::sd(l1$Xyi[, v])))
+  }, TRUE)
+  target <- vapply(l1$col_idx, function(v) all(item[v]), TRUE)
+  c(target, all(target))
+}
+
 #' Compare two PLS-SEM models with CVPAT, compiled
 #'
 #' A compiled replacement for `seminrExtras::assess_cvpat_compare()` (Liengaard
@@ -359,8 +377,8 @@ aw_cvpat_both <- function(losses, established, alternative, same_folds) {
 #' `same_folds = TRUE` both models predict each case from the same training cases, and a model
 #' compared with itself has a difference of 0. Where both models predict a target identically,
 #' the difference is 0 and t and p are `NA`. The default keeps the numbers of `seminrExtras`; a
-#' message says so once in a session. Leave-one-out (`noFolds = NULL`) has only one split: there
-#' the argument changes only the random numbers of the bootstrap.
+#' message says so once in a session. With leave-one-out (`noFolds = NULL`) both models have the
+#' same training cases anyway.
 #'
 #' Supplying `case_ids` checks that the fitted rows have the same unique keys
 #' in the same order, that each target has the same indicators and measurement
@@ -462,7 +480,7 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
   if (!is.null(seed)) set.seed(seed)
   R <- if (is.null(reps)) 1L else as.integer(reps)
   B <- as.integer(nboot)
-  both <- aw_cvpat_both(function(m) aw_cvpat_native_losses(m, technique, noFolds, R, cores, need_lm = FALSE),
+  both <- aw_cvpat_both(function(m) aw_cvpat_native_losses(m, technique, noFolds, R, cores, need_lm = FALSE, by_item = same_folds),
                         established_model, alternative_model, same_folds)
   if (is.null(both)) {
     if (!same_folds && testtype != "less" && requireNamespace("seminrExtras", quietly = TRUE)) {
@@ -477,7 +495,7 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
     if (!is.null(seed)) set.seed(seed)
     else if (had) assign(".Random.seed", old, envir = globalenv())
     else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
-    both <- aw_cvpat_both(function(m) aw_cvpat_seminr_losses(m, technique, noFolds, R, cores, need_lm = FALSE),
+    both <- aw_cvpat_both(function(m) aw_cvpat_seminr_losses(m, technique, noFolds, R, cores, need_lm = FALSE, by_item = same_folds),
                           established_model, alternative_model, same_folds)
   }
   l1 <- both[[1L]]
@@ -489,21 +507,19 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
   if (nrow(L_base) != nrow(L_alt)) {
     stop("not all arguments have the same length", call. = FALSE)
   }
-  # Slot order in seminrExtras 1.0.4: 1: Overall, 2..(1+J): endo_1..J
-  # With the same folds two models can predict a target identically, for example if only the order of
-  # their constructs differs. The losses then differ by rounding, less than 1e-9 of the largest one
-  # (ADR-0004), and there is nothing to test.
-  tp <- matrix(NA_real_, J + 1L, 2L)
+  D <- L_alt - L_base
   equal <- logical(J + 1L)
-  for (j in c(J + 1L, seq_len(J))) {
-    D <- L_alt[, j] - L_base[, j]
-    equal[j] <- same_folds && isTRUE(all(abs(D) <= 1e-9 * max(L_base[, j], L_alt[, j])))
-    if (!equal[j]) tp[j, ] <- aw_cvpat_slot(D, B, testtype)
+  if (same_folds) {
+    equal <- aw_cvpat_equal(l1, l2)
+    D[, equal] <- 0
+    D[, J + 1L] <- rowMeans(D[, seq_len(J), drop = FALSE])
   }
+  # Slot order in seminrExtras 1.0.4: 1: Overall, 2..(1+J): endo_1..J
+  tp <- matrix(NA_real_, J + 1L, 2L)
+  for (j in c(J + 1L, seq_len(J))) if (!equal[j]) tp[j, ] <- aw_cvpat_slot(D[, j], B, testtype)
   c1 <- aw_cvpat_col_means(L_base)
   c2 <- aw_cvpat_col_means(L_alt)
-  c3 <- c1 - c2
-  c3[equal] <- 0
+  c3 <- if (same_folds) -aw_cvpat_col_means(D) else c1 - c2
   m <- cbind(
     as.numeric(as.character(c1)),
     as.numeric(as.character(c2)),

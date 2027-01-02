@@ -75,7 +75,7 @@ differ, the smaller is the part of this noise
 | PAIR-3 | **Preservation.** With accepted inputs, `same_folds = FALSE`, the same starting random state and the same arguments, the table and final random state equal those of the original comparison. | exact |
 | PAIR-4 | **The same training rows.** With `same_folds = TRUE`, the losses of each model are those of its own cross-validation after the same seed. So both models predict row *i* from the same training rows, and a model compared with itself has a difference of 0 for every target. | losses 1e-12, difference exact |
 | PAIR-5 | **Exchange.** With `same_folds = TRUE`, exchanging the models exchanges their losses and changes the sign of the difference and of t. The two-sided p-value stays the same. | exact |
-| PAIR-6 | **Nothing to test.** With `same_folds = TRUE`, a target that both models predict identically has a difference of 0 and neither t nor p, in every unit of measurement. This happens, for example, if only the order of the constructs differs. | losses equal within 1e-9 of the largest |
+| PAIR-6 | **Nothing to test.** With `same_folds = TRUE`, a target that both models predict identically has a difference of 0 and neither t nor p, in every unit of measurement. This happens, for example, if only the order of the constructs differs. `Overall` is identical only if every target is. | for each case and each indicator: root of the mean squared error over the repetitions equal within 1e-9 of the indicator's standard deviation |
 
 Without PAIR-6 the test would look at the rounding of the computer, which can
 give any p-value.

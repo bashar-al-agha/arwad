@@ -82,8 +82,8 @@ p < 0.05 in 17 to 19 of 100 simulated surveys with 10 folds, however many cases 
 \code{same_folds = TRUE} both models predict each case from the same training cases, and a model
 compared with itself has a difference of 0. Where both models predict a target identically,
 the difference is 0 and t and p are \code{NA}. The default keeps the numbers of \code{seminrExtras}; a
-message says so once in a session. Leave-one-out (\code{noFolds = NULL}) has only one split: there
-the argument changes only the random numbers of the bootstrap.
+message says so once in a session. With leave-one-out (\code{noFolds = NULL}) both models have the
+same training cases anyway.
 
 Supplying \code{case_ids} checks that the fitted rows have the same unique keys
 in the same order, that each target has the same indicators and measurement
