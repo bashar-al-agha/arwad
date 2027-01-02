@@ -13,7 +13,8 @@ aw_assess_cvpat_compare(
   technique = seminr::predict_DA,
   noFolds = NULL,
   reps = NULL,
-  cores = NULL
+  cores = NULL,
+  case_ids = NULL
 )
 }
 \arguments{
@@ -41,6 +42,12 @@ leave-one-out.}
 
 \item{cores}{The number of worker processes for fold estimation; \code{NULL} for
 one.}
+
+\item{case_ids}{Optional list with entries \code{established} and \code{alternative},
+each containing case IDs in the corresponding model's fitted row order.
+Use nonblank character vectors for both, or positive whole numbers below
+\code{2^53} for both. Missing and repeated IDs are invalid. The default \code{NULL}
+retains the original comparison without these checks.}
 }
 \value{
 A \verb{(J + 1) x 5} matrix of class \code{table_output} with rows for each
@@ -61,6 +68,21 @@ compiled resampling kernel from the same random-number stream.
 \details{
 All three \code{testtype} hypotheses (\code{"two.sided"}, \code{"greater"}, and \code{"less"})
 are supported (\code{seminrExtras} 1.0.4 errors on \code{testtype = "less"}).
+
+Supplying \code{case_ids} checks that the fitted rows have the same unique keys
+in the same order, that each target has the same indicators and measurement
+modes, and that observed target values are finite and match across models
+in both \code{rawdata} and \code{data}. A mismatch stops the call before resampling.
+Carry the identifiers through filtering and fitting. Independently numbering
+rows after a sort can hide mismatches. This checks supplied inputs only.
+The two models retain the usual sequential fold draws. The check cannot
+establish shared folds or rule out data leakage.
+
+Pairing failures signal an \code{aw_cvpat_pair_error} condition. Its \code{reason}
+field is one of \code{invalid_ids}, \code{duplicate_ids}, \code{case_set}, \code{case_order},
+\code{row_count}, \code{target_definition}, \code{target_columns} or \code{target_values}.
+Programs can use \code{tryCatch()} to handle these failures without parsing
+the message. The condition omits case keys and observed values.
 }
 \examples{
 \dontshow{if (requireNamespace("seminr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -76,8 +98,11 @@ mm2 <- constructs(composite("Image", multi_items("IMAG", 1:5)),
                   composite("Satisfaction", multi_items("CUSA", 1:3)))
 sm2 <- relationships(paths(from = c("Image", "Expectation"), to = c("Value", "Satisfaction")),
                      paths(from = "Value", to = "Satisfaction"))
+# Keep a shared key from the source before fitting either model.
+ids <- seq_len(nrow(mobi))
 m1 <- estimate_pls(mobi, mm1, sm1)
 m2 <- estimate_pls(mobi, mm2, sm2)
-aw_assess_cvpat_compare(m1, m2, noFolds = 10, nboot = 200, seed = 123)
+aw_assess_cvpat_compare(m1, m2, noFolds = 10, nboot = 200, seed = 123,
+                        case_ids = list(established = ids, alternative = ids))
 \dontshow{\}) # examplesIf}
 }

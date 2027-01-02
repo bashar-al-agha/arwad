@@ -1,0 +1,48 @@
+/// PAIR-1. All pairs of three keys from 0..3 inclusive. Zero is invalid.
+/// scripts/flat.R encodes the installed R check's decisions in engines.blood.
+namespace arwad
+
+fn pair_agrees(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> bool {
+    let left: u64 = a + 4u64 * b + 16u64 * c
+    let right: u64 = d + 4u64 * e + 16u64 * f
+    let distinct: bool = a != b && b != c && c != a
+    let valid: bool = a > 0u64 && b > 0u64 && c > 0u64 && distinct && a == d && b == e && c == f
+    cvpat_r_accepts(left + 64u64 * right) == valid
+}
+
+fn all_pairs_agree() -> bool {
+    for a in 0u64..4u64 {
+        for b in 0u64..4u64 {
+            for c in 0u64..4u64 {
+                for d in 0u64..4u64 {
+                    for e in 0u64..4u64 {
+                        for f in 0u64..4u64 {
+                            if !pair_agrees(a, b, c, d, e, f) { return false }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    true
+}
+
+test "PAIR-1 all 4096 pairs of triples, including same keys in different orders" {
+    // Run the exhaustive and generated checks together in one native test.
+    assert all_pairs_agree()
+    holds("PAIR-1", verify.check(name: "PAIR-1", seed: 301u64, trials: TRIALS) { mut t =>
+        let a: u64 = t.uint_span(0u64, 3u64)
+        let b: u64 = t.uint_span(0u64, 3u64)
+        let c: u64 = t.uint_span(0u64, 3u64)
+        pair_agrees(a, b, c, a, b, c) && pair_agrees(a, b, c, b, a, c)
+    })
+    // A faulty check accepts a swap of the first two distinct keys.
+    notices("PAIR-1", verify.check(name: "PAIR-1 falsified", seed: 351u64, trials: FALSIFIED) { mut t =>
+        let a: u64 = t.uint_span(1u64, 3u64)
+        let b: u64 = t.uint_span(1u64, 3u64)
+        let c: u64 = t.uint_span(1u64, 3u64)
+        let left: u64 = a + 4u64 * b + 16u64 * c
+        let swapped: u64 = b + 4u64 * a + 16u64 * c
+        cvpat_r_accepts(left + 64u64 * swapped) == cvpat_r_accepts(left + 64u64 * left)
+    })
+}

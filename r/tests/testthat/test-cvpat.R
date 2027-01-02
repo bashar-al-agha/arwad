@@ -106,7 +106,7 @@ test_that("aw_assess_cvpat() handles repetitions, leave-one-out, single indicato
   }
 })
 
-test_that("aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare() and supports testtype = 'less'", {
+test_that("PAIR-3 aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare() and supports testtype = 'less'", {
   skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")
@@ -171,6 +171,15 @@ test_that("aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare(
     modeB_endo  = suppressMessages(seminr::estimate_pls(seminr::mobi, mm_modeB, sm2)),
     reord_items = suppressMessages(seminr::estimate_pls(seminr::mobi, mm_reord, sm2))
   )
+  # The checked path validates inputs before set.seed and then delegates
+  # to the same numerical path (including the order of the RNG draws).
+  ids <- seq_len(nrow(seminr::mobi))
+  keys <- list(established = ids, alternative = ids)
+  before <- .Random.seed
+  expect_error(aw_assess_cvpat_compare(m1, m2, case_ids = list(established = ids, alternative = rev(ids))),
+               "row order")
+  expect_error(aw_assess_cvpat_compare(m1, alts$modeB_endo, case_ids = keys), "modes")
+  expect_identical(.Random.seed, before)
   for (nm in names(alts)) {
     want_a <- suppressWarnings(suppressMessages(
       seminrExtras::assess_cvpat_compare(m1, alts[[nm]], nboot = 20L, seed = 33L, noFolds = 5L, reps = 1L)))
@@ -178,6 +187,12 @@ test_that("aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare(
     got_a <- aw_assess_cvpat_compare(m1, alts[[nm]], nboot = 20L, seed = 33L, noFolds = 5L, reps = 1L)
     expect_same_cvpat_table(got_a, want_a, nm)
     expect_identical(.Random.seed, sw_a, label = paste(nm, "random-number state"))
+    if (nm != "modeB_endo") {
+      checked <- aw_assess_cvpat_compare(m1, alts[[nm]], nboot = 20L, seed = 33L,
+                                         noFolds = 5L, reps = 1L, case_ids = keys)
+      expect_identical(checked, got_a)
+      expect_identical(.Random.seed, sw_a)
+    }
   }
   # Different sample sizes error with "not all arguments have the same length"
   # after fold estimation, matching seminrExtras's RNG state.

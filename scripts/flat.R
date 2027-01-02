@@ -81,10 +81,29 @@ for (name in names(engines)) {
   writeLines(text, file.path(made, paste0(id, ".c")))
   declared <- c(declared, sprintf("    fn %s(%s, mut result: [f64], mut result_len: i64, mut result_rows: i64, mut result_cols: i64) -> i32 = \"arwad_%s\"", id, paste(decl, collapse = ", "), id))
 }
+# The CVPAT row check is in R. Export its decisions on a complete small
+# domain for Blood to check independently, without linking an R interpreter.
+# The six keys are the base-four digits of i, least significant first.
+if (!is.function(here$aw_cvpat_check_ids)) {
+  stop("Rebuild and install arwad from this checkout before generating the pairing cases.")
+}
+pairs <- vapply(0:4095, function(i) {
+  keys <- (i %/% (4^(0:5))) %% 4
+  ids <- list(established = keys[1:3], alternative = keys[4:6])
+  result <- tryCatch(here$aw_cvpat_check_ids(ids), aw_cvpat_pair_error = identity)
+  if (inherits(result, "aw_cvpat_pair_error")) return(FALSE)
+  stopifnot(identical(result, 3L))
+  TRUE
+}, logical(1))
+stopifnot(sum(pairs) == 6L)
+accepted <- paste(sprintf("i == %du64", which(pairs) - 1L), collapse = " || ")
+pair_rule <- sprintf("pub fn cvpat_r_accepts(i: u64) -> bool { %s }", accepted)
+
 writeLines(c("/// arwad's engines, as other languages can call them. Written by scripts/flat.R. Do not edit.",
              "///", "/// Each gives a status: 0 for a result in `result`; more than 1 where the engine hands the case back",
              "/// to GNU R; -1 if `result` is too small, where `result_len` says how many numbers there are.",
-             "namespace arwad", "", "pub extern service Engines {", declared, "}"), file.path(to, "blood", "engines.blood"))
+             "namespace arwad", "", "pub extern service Engines {", declared, "}", "", pair_rule),
+           file.path(to, "blood", "engines.blood"))
 
 so <- file.path(system.file("libs", package = "arwad", mustWork = TRUE), "arwad.so")
 lib <- file.path(to, "blood", "vendor", "lib")

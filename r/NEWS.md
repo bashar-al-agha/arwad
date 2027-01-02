@@ -1,5 +1,10 @@
 # arwad 0.2.0.9000
 
+* `aw_assess_cvpat_compare()` now accepts an optional `case_ids` list.
+  Save the keys for each model in fitted row order. Arwad checks the keys,
+  target indicator assignments, modes and observed values before resampling.
+  Calls without keys retain the existing behaviour.
+
 * New `aw_glm_check()`: does a logistic or Poisson regression have estimates at all? If
   the predictors tell the outcome of some cases with certainty, for example because
   nobody in one group had the event, a coefficient has no finite estimate. `glm()` then
