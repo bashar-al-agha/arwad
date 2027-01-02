@@ -106,7 +106,7 @@ test_that("aw_assess_cvpat() handles repetitions, leave-one-out, single indicato
   }
 })
 
-test_that("aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare() and supports testtype = 'less'", {
+test_that("PAIR-3 aw_assess_cvpat_compare() matches seminrExtras::assess_cvpat_compare() and supports testtype = 'less'", {
   skip_if_no_engines()
   skip_if_not_installed("seminr")
   skip_if_not_installed("seminrExtras")

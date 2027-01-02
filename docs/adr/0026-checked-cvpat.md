@@ -18,10 +18,11 @@ mode for each target and check the observed target values in both fitted
 objects before any resampling. Never silently reorder a fitted model.
 Keep the default call and the existing numerical engines unchanged.
 
-Use R for enforcement at the API boundary. Keep the optional Blood experiment
-under `verify/blood/` to test the ordered-key rule on opaque positive
-integers. No Blood compiler, new package dependency or subprocess
-are required by the R package for this experiment. Retain the Goose kernels.
+Follow [ADR 0025](0025-specification.md) and the
+[pairing specification](../../spec/methods/cvpat-pair/).
+Use R for enforcement at the API boundary. Have Blood check decisions of the
+installed R package on a complete small domain of synthetic key pairs.
+Retain the Goose kernels. Users need no Blood compiler or new dependency.
 
 ## Consequences
 

@@ -5,6 +5,7 @@ The laws of the [specification](../spec/) are checked here on random data by a p
 | File | What it is |
 |---|---|
 | [`blood/glm_tests.blood`](blood/glm_tests.blood), [`blood/mga_count_tests.blood`](blood/mga_count_tests.blood) | One test for each law, named after it. Each is also shown a falsified result, which it has to notice |
+| [`blood/cvpat_pair_tests.blood`](blood/cvpat_pair_tests.blood) | Checks the installed R validator on all 4,096 pairs of three keys from 0 to 3. The generated file contains its decisions for these synthetic cases. |
 | [`blood/laws_tests.blood`](blood/laws_tests.blood) | How close is close, and how many data sets are drawn |
 | [`blood/regression.blood`](blood/regression.blood), [`blood/existence.blood`](blood/existence.blood) | Random data, and what can be said about a result from the data alone |
 | [`blood/numbers.blood`](blood/numbers.blood) | The few numerical tools of the checks, with nothing from the engines |

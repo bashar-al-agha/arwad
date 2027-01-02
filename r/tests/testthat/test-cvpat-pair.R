@@ -1,4 +1,4 @@
-test_that("CVPAT case keys must establish a one-to-one ordered match", {
+test_that("PAIR-1 CVPAT case keys must establish a one-to-one ordered match", {
   check <- function(a, b = a) arwad:::aw_cvpat_check_ids(list(established = a, alternative = b))
   expect_identical(check(c("01", "1")), 2L)
   expect_identical(check(3:1, c(a = 3, b = 2, c = 1)), 3L)
@@ -18,7 +18,7 @@ test_that("CVPAT case keys must establish a one-to-one ordered match", {
   expect_false(grepl("private", msg))
 })
 
-test_that("ordered ID acceptance agrees with the small exhaustive reference", {
+test_that("PAIR-1 ordered ID acceptance agrees with the small exhaustive reference", {
   pairs <- expand.grid(0:3, 0:3, 0:3, 0:3)
   ok <- apply(pairs, 1L, function(x) {
     ids <- list(established = x[1:2], alternative = x[3:4])
@@ -29,7 +29,7 @@ test_that("ordered ID acceptance agrees with the small exhaustive reference", {
   expect_equal(sum(ok), 6)
 })
 
-test_that("CVPAT verifies per-target membership and observed values by name", {
+test_that("PAIR-2 CVPAT verifies per-target membership and observed values by name", {
   x <- data.frame(x = 1:3, y = 2:4, z = 4:6)
   m <- list(smMatrix = cbind(source = c("X", "X"), target = c("Y", "Z")),
             mmMatrix = cbind(construct = c("X", "Y", "Z"), measurement = names(x), type = "A"),
