@@ -40,7 +40,24 @@ aw_cvpat_check_ids <- function(case_ids) {
   length(a)
 }
 
-# Without keys only what is predicted can be compared: the target values in each row.
+# Without keys the rows can only be compared by what is in them: every indicator that both models use
+# has the same values, and the same gaps, in the data that the models were given.
+aw_cvpat_check_rows <- function(established, alternative) {
+  x <- as.data.frame(established[["rawdata"]])
+  y <- as.data.frame(alternative[["rawdata"]])
+  if (nrow(x) != nrow(y)) aw_cvpat_pair_error("row_count", "The models have different numbers of cases.")
+  both <- Reduce(intersect, list(established[["mmMatrix"]][, "measurement"], alternative[["mmMatrix"]][, "measurement"],
+                                 names(x), names(y)))
+  same <- function(v) {
+    gap <- is.na(x[[v]])
+    !any(gap != is.na(y[[v]])) && all(x[[v]][!gap] == y[[v]][!gap])
+  }
+  if (!all(vapply(both, same, TRUE))) {
+    aw_cvpat_pair_error("shared_values", "An indicator that both models use has different values in the same row. ",
+                        "If the rows are the same cases, supply case_ids.")
+  }
+}
+
 aw_cvpat_check_pair <- function(established, alternative, case_ids = NULL) {
   keys <- !is.null(case_ids)
   n <- if (keys) aw_cvpat_check_ids(case_ids) else NROW(established[["data"]])
@@ -103,5 +120,6 @@ aw_cvpat_check_pair <- function(established, alternative, case_ids = NULL) {
       aw_cvpat_pair_error("target_values", "Target observations differ between models in ", field, ".")
     }
   }
+  if (!keys) aw_cvpat_check_rows(established, alternative)
   invisible(n)
 }

@@ -23,8 +23,9 @@ So p < 0.05 comes up in 17 to 19 of 100 comparisons, with 50 as with 500 cases. 
 
 1. `aw_assess_cvpat_compare()` gets the argument `same_folds`. With `TRUE` both models predict each case from the same training cases, in every repetition. A model compared with itself then has a difference of exactly 0.
 2. **The default stays `FALSE`,** because the function promises the numbers of `seminrExtras`, bit for bit. Where folds are drawn and the argument is not given, a message says once in a session what the function does and how to change it ([ADR-0025](0025-specification.md): a difference is never hidden).
-3. `same_folds = TRUE` stops when the targets, their measurement modes or their values differ in any row, with and without `case_ids`.
-4. Two laws describe it, PAIR-4 and PAIR-5. The tests compare the losses with `seminr`'s own predictions after the same seed.
+3. `same_folds = TRUE` stops when the targets or their measurement modes differ, or when an indicator that both models use has another value in the same row. Only `case_ids` can show that the rows are the same cases: two cases with the same answers can change places.
+4. **Where both models predict a target identically there is no test.** That happens when only the order of the constructs differs, or when a change of the model does not reach the target. What differs then is rounding, and a test of rounding gives any p-value: 0.027 in one example with answers multiplied by 1,000. Differences below 1e-9 of the largest loss count as rounding ([ADR-0004](0004-numerical-equivalence-gate.md)), in every unit of measurement.
+5. Three laws describe it, PAIR-4 to PAIR-6. The tests compare the losses with `seminr`'s own predictions after the same seed.
 
 ## What it changes for two different models
 
@@ -45,7 +46,7 @@ Simulated surveys, 10 folds. *Better* and *worse* say how often the second model
 | an equal rival | 100 | 10 | 200 | 2.5% | 0.0% | 1.5% | 3.5% | 0.5% | 1.0% |
 | an equal rival | 250 | 10 | 200 | 1.0% | 1.0% | 1.0% | 1.0% | 1.0% | 1.5% |
 
-- **For different models the error rate is right both ways.** Two models that are equally good in truth differ significantly in 2 to 5% of the surveys, with separate and with the same folds. So separate folds do not make false findings more frequent between clearly different models; their result only depends more on the seed.
+- **The two rivals: no more false findings with separate folds.** They are equally good in truth and differ significantly in 2 to 5% of the surveys, with separate and with the same folds.
 - **With the same folds the conclusion depends less on the seed.** With one repetition a second seed changed it in 3 to 26% of the surveys with separate folds and in 1 to 17% with the same folds; with 10 repetitions in 1 to 20.5% against 1 to 8%.
 - **A useless path is no longer taken for an improvement.** With one repetition and separate folds it was called significantly better in 47 of 2,000 surveys, with the same folds in none. With 10 repetitions that did not happen either way.
 - **Separate folds find a real improvement a little more often,** but part of that is luck: with 250 cases and one repetition they found the useful path in 25.2% instead of 22.2% of the surveys, and a second seed changed 21.5% instead of 9.3% of the conclusions.
@@ -54,4 +55,8 @@ Simulated surveys, 10 folds. *Better* and *worse* say how often the second model
 
 - New studies should use `same_folds = TRUE`; the help page and the [guide](https://arwad.dev/articles/pls-sem.html) say so. A result of `seminrExtras` can still be reproduced exactly.
 - Models that `seminrExtras` handles for Arwad (consistent PLS, interaction terms) are predicted with `seminr::predict_pls()` when `same_folds = TRUE`, because `seminrExtras` has no such option.
-- With leave-one-out (`noFolds = NULL`) there is only one split, and nothing changes.
+- With leave-one-out (`noFolds = NULL`) there is only one split. There the argument changes only the random numbers of the bootstrap.
+
+## Review
+
+A second reviewer derived the formula without reading ours and came to the same result. The review also found that the check without `case_ids` had been too weak, and that the limit for "no difference" depended on the unit of measurement. Both are repaired and have tests.

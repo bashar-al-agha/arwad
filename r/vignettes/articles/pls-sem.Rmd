@@ -166,7 +166,7 @@ aw_assess_cvpat_compare(simpler, model, technique = predict_EA, noFolds = 10, re
 
 *Base* is the first model, *Alt* the second. A positive *Diff* means that the second model has the smaller error. Here Expectation helps a little, but the difference could be chance (p = 0.435): these data give no reason to prefer the larger model for prediction.
 
-Both models must have the same target constructs with the same indicators, and the same cases in the same order. `same_folds = TRUE` predicts each case of both models from the same training cases and stops if the targets differ in any row. Without it the second model gets new random folds, as in `seminrExtras::assess_cvpat_compare()`, and two nearly equal models can look different only because of them.
+Both models must have the same target constructs with the same indicators, and the same cases in the same order. `same_folds = TRUE` predicts each case of both models from the same training cases and stops if an indicator that both models use differs in any row. Without it the second model gets new random folds, as in `seminrExtras::assess_cvpat_compare()`, and two nearly equal models can look different only because of them.
 
 ## 9. Predictive power (PLSpredict)
 

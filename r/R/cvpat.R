@@ -359,7 +359,8 @@ aw_cvpat_both <- function(losses, established, alternative, same_folds) {
 #' `same_folds = TRUE` both models predict each case from the same training cases, and a model
 #' compared with itself has a difference of 0. Where both models predict a target identically,
 #' the difference is 0 and t and p are `NA`. The default keeps the numbers of `seminrExtras`; a
-#' message says so once in a session. Leave-one-out (`noFolds = NULL`) has only one split.
+#' message says so once in a session. Leave-one-out (`noFolds = NULL`) has only one split: there
+#' the argument changes only the random numbers of the bootstrap.
 #'
 #' Supplying `case_ids` checks that the fitted rows have the same unique keys
 #' in the same order, that each target has the same indicators and measurement
@@ -367,13 +368,15 @@ aw_cvpat_both <- function(losses, established, alternative, same_folds) {
 #' in both `rawdata` and `data`. A mismatch stops the call before resampling.
 #' Carry the identifiers through filtering and fitting. Independently numbering
 #' rows after a sort can hide mismatches. This checks supplied inputs only and
-#' cannot rule out data leakage. `same_folds = TRUE` makes the checks that are
-#' possible without identifiers: the targets, their measurement modes and their
-#' values in each row of `data`.
+#' cannot rule out data leakage. `same_folds = TRUE` also makes the checks that are
+#' possible without identifiers: the targets, their measurement modes, and the
+#' values, in each row, of the targets and of all other indicators that both
+#' models use. Only identifiers show an exchange of two cases that agree in all of them.
 #'
 #' Pairing failures signal an `aw_cvpat_pair_error` condition. Its `reason`
 #' field is one of `invalid_ids`, `duplicate_ids`, `case_set`, `case_order`,
-#' `row_count`, `target_definition`, `target_columns` or `target_values`.
+#' `row_count`, `target_definition`, `target_columns`, `target_values` or
+#' `shared_values`.
 #' Programs can use `tryCatch()` to handle these failures without parsing
 #' the message. The condition omits case keys and observed values.
 #'
@@ -487,15 +490,20 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
     stop("not all arguments have the same length", call. = FALSE)
   }
   # Slot order in seminrExtras 1.0.4: 1: Overall, 2..(1+J): endo_1..J
-  # With the same folds two models can predict a target identically: then there is nothing to test.
+  # With the same folds two models can predict a target identically, for example if only the order of
+  # their constructs differs. The losses then differ by rounding, less than 1e-9 of the largest one
+  # (ADR-0004), and there is nothing to test.
   tp <- matrix(NA_real_, J + 1L, 2L)
+  equal <- logical(J + 1L)
   for (j in c(J + 1L, seq_len(J))) {
     D <- L_alt[, j] - L_base[, j]
-    if (!same_folds || any(D != 0)) tp[j, ] <- aw_cvpat_slot(D, B, testtype)
+    equal[j] <- same_folds && isTRUE(all(abs(D) <= 1e-9 * max(L_base[, j], L_alt[, j])))
+    if (!equal[j]) tp[j, ] <- aw_cvpat_slot(D, B, testtype)
   }
   c1 <- aw_cvpat_col_means(L_base)
   c2 <- aw_cvpat_col_means(L_alt)
   c3 <- c1 - c2
+  c3[equal] <- 0
   m <- cbind(
     as.numeric(as.character(c1)),
     as.numeric(as.character(c2)),

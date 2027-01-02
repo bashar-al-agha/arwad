@@ -48,7 +48,7 @@ second seed changes the conclusion (better, worse, no difference) for the same s
 | an equal rival | 100 | 10 | 200 | 2.5% | 0.0% | 1.5% | 3.5% | 0.5% | 1.0% |
 | an equal rival | 250 | 10 | 200 | 1.0% | 1.0% | 1.0% | 1.0% | 1.0% | 1.5% |
 
-- **For different models the error rate is right both ways.** Two models that are equally good in truth differ significantly in 2 to 5% of the surveys, with separate and with the same folds. So separate folds do not make false findings more frequent between clearly different models; their result only depends more on the seed.
+- **The two rivals: no more false findings with separate folds.** They are equally good in truth and differ significantly in 2 to 5% of the surveys, with separate and with the same folds.
 - **With the same folds the conclusion depends less on the seed.** With one repetition a second seed changed it in 3 to 26% of the surveys with separate folds and in 1 to 17% with the same folds; with 10 repetitions in 1 to 20.5% against 1 to 8%.
 - **A useless path is no longer taken for an improvement.** With one repetition and separate folds it was called significantly better in 47 of 2,000 surveys, with the same folds in none. With 10 repetitions that did not happen either way.
 - **Separate folds find a real improvement a little more often,** but part of that is luck: with 250 cases and one repetition they found the useful path in 25.2% instead of 22.2% of the surveys, and a second seed changed 21.5% instead of 9.3% of the conclusions.
@@ -64,7 +64,7 @@ Two models for the same 250 cases, 10 folds, one repetition, 200 seeds:
 
 ## 4. Where the numbers of part 1 come from
 
-For a linear regression with many cases the answer can be derived. Let *X* be the predictors with p columns (the constant is one
+For a linear regression with many cases and errors of equal variance the answer can be derived. Let *X* be the predictors with p columns (the constant is one
 of them), *e* the residuals with variance σ², and K the number of folds. *X_F* and *e_F* are the rows of one fold.
 
 1. Without its fold, case *i* has the error *e_i* + *x_i*′ (*X*′*X* − *X_F*′*X_F*)⁻¹ *X_F*′*e_F*. With many cases every fold holds
@@ -72,14 +72,19 @@ of them), *e* the residuals with variance σ², and K the number of folds. *X_F*
 2. Its square is *e_i*² + 2g · *e_i x_i*′*B_F* + g² (*x_i*′*B_F*)². The first term is the same for every split. Added over the cases
    of the fold, the other two give (2g + g²) *Q_F*, with *Q_F* = *e_F*′*X_F* (*X_F*′*X_F*)⁻¹ *X_F*′*e_F*.
 3. The sum of all differences between two splits is therefore (2g + g²)(Q₁ − Q₂), where Q₁ and Q₂ add up the *Q_F* of each split.
-   *X*′*e* = 0 takes away one fold, so Q₁/σ² and Q₂/σ² are independent chi-squared variables with p(K − 1) degrees of freedom. With
-   R repetitions these are ν = R · p · (K − 1).
+   *X*′*e* = 0 takes away one fold. So with more and more cases Q₁/σ² and Q₂/σ² become independent chi-squared variables with p(K − 1)
+   degrees of freedom. With R repetitions these are ν = R · p · (K − 1).
 4. The standard error comes from the sum of the squared differences. In a single case only the term 2g · *e_i x_i*′*B_F* matters, and
    the sum is 4g²σ²(Q₁ + Q₂).
 5. So t² = c² (Q₁ − Q₂)² / (σ²(Q₁ + Q₂)) with c = 1 + g/2 = (2K − 1)/(2K − 2). Its mean, the variance of t, is **c² · 2ν/(ν + 1)**.
 
 A valid test has 1 there. The factor 2 comes from counting each pair of cases twice in the sum but not in the standard error,
 and c from the change of the model that all cases of a fold share. The number of cases does not occur in the formula.
+
+**If the variance of the errors depends on the predictors,** each of p directions gets a weight w_j, and t² becomes
+c² (Σ √w_j D_j)² / Σ w_j S_j, where D_j and S_j are the difference and the sum of two independent chi-squared variables with
+ν₁ = R(K − 1) degrees of freedom. Its mean is c² (2ν₁ + 2(1 − E Σ a_j²)) / (ν₁ + 1), where a_j = w_j S_j / Σ w_k S_k are shares that add
+up to 1. So the variance of t always lies between c² · 2ν₁/(ν₁ + 1), the value for p = 1, and 2c². With 10 folds these are 2.0 and 2.2.
 
 Simulated with 500 cases, each data set compared with itself:
 

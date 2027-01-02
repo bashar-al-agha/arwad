@@ -82,7 +82,8 @@ p < 0.05 in 17 to 19 of 100 simulated surveys with 10 folds, however many cases 
 \code{same_folds = TRUE} both models predict each case from the same training cases, and a model
 compared with itself has a difference of 0. Where both models predict a target identically,
 the difference is 0 and t and p are \code{NA}. The default keeps the numbers of \code{seminrExtras}; a
-message says so once in a session. Leave-one-out (\code{noFolds = NULL}) has only one split.
+message says so once in a session. Leave-one-out (\code{noFolds = NULL}) has only one split: there
+the argument changes only the random numbers of the bootstrap.
 
 Supplying \code{case_ids} checks that the fitted rows have the same unique keys
 in the same order, that each target has the same indicators and measurement
@@ -90,13 +91,15 @@ modes, and that observed target values are finite and match across models
 in both \code{rawdata} and \code{data}. A mismatch stops the call before resampling.
 Carry the identifiers through filtering and fitting. Independently numbering
 rows after a sort can hide mismatches. This checks supplied inputs only and
-cannot rule out data leakage. \code{same_folds = TRUE} makes the checks that are
-possible without identifiers: the targets, their measurement modes and their
-values in each row of \code{data}.
+cannot rule out data leakage. \code{same_folds = TRUE} also makes the checks that are
+possible without identifiers: the targets, their measurement modes, and the
+values, in each row, of the targets and of all other indicators that both
+models use. Only identifiers show an exchange of two cases that agree in all of them.
 
 Pairing failures signal an \code{aw_cvpat_pair_error} condition. Its \code{reason}
 field is one of \code{invalid_ids}, \code{duplicate_ids}, \code{case_set}, \code{case_order},
-\code{row_count}, \code{target_definition}, \code{target_columns} or \code{target_values}.
+\code{row_count}, \code{target_definition}, \code{target_columns}, \code{target_values} or
+\code{shared_values}.
 Programs can use \code{tryCatch()} to handle these failures without parsing
 the message. The condition omits case keys and observed values.
 }

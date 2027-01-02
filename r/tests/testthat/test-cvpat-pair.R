@@ -194,6 +194,54 @@ test_that("PAIR-2 with the same folds the rows of both models have to hold the s
   holes[3, "CUSA1"] <- holes[5, "IMAG2"] <- -99
   refit <- function(model) suppressMessages(seminr::estimate_pls(holes, model$measurement_model, model$structural_model, missing_value = -99))
   expect_false(anyNA(aw_assess_cvpat_compare(refit(m$one), refit(m$two), nboot = 20, noFolds = 5, same_folds = TRUE)))
+  # The engine reads rawdata, so it has to agree as well.
+  other <- m$two
+  other$rawdata <- other$rawdata[rev(seq_len(nrow(other$rawdata))), ]
+  expect_identical(reason(other, same_folds = TRUE), "shared_values")
+  other$rawdata <- other$rawdata[-1L, ]
+  expect_identical(reason(other, same_folds = TRUE), "row_count")
+  # Two cases with the same answers on the targets change places: another shared indicator shows it.
+  mobi <- seminr::mobi
+  targets <- grep("^(CUSA|PERV)", names(mobi))
+  key <- do.call(paste, mobi[targets])
+  pair <- which(key == key[anyDuplicated(key)])[1:2]
+  stopifnot(any(mobi[pair[1L], paste0("IMAG", 1:5)] != mobi[pair[2L], paste0("IMAG", 1:5)]))
+  swapped <- mobi
+  swapped[pair, ] <- mobi[rev(pair), ]
+  moved <- suppressMessages(seminr::estimate_pls(swapped, m$two$measurement_model, m$two$structural_model))
+  expect_identical(reason(moved, same_folds = TRUE), "shared_values")
+  # With identifiers the inputs of the two models may differ.
+  ids <- list(established = seq_len(nrow(mobi)), alternative = seq_len(nrow(mobi)))
+  expect_false(anyNA(aw_assess_cvpat_compare(m$one, moved, nboot = 20, noFolds = 5, same_folds = TRUE, case_ids = ids)))
+})
+
+test_that("PAIR-6 models that predict the same have nothing to test, in any unit of measurement", {
+  skip_if_no_engines()
+  skip_if_not_installed("seminr")
+  skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
+  block <- list(Image = seminr::composite("Image", seminr::multi_items("IMAG", 1:5)),
+                Expectation = seminr::composite("Expectation", seminr::multi_items("CUEX", 1:3)),
+                Value = seminr::composite("Value", seminr::multi_items("PERV", 1:2)),
+                Satisfaction = seminr::composite("Satisfaction", seminr::multi_items("CUSA", 1:3)))
+  build <- function(order, first, unit) {
+    suppressMessages(seminr::estimate_pls(seminr::mobi * unit, do.call(seminr::constructs, unname(block[order])),
+      seminr::relationships(seminr::paths(from = first, to = c("Value", "Satisfaction")),
+                            seminr::paths(from = "Value", to = "Satisfaction"))))
+  }
+  for (unit in c(1e-3, 1, 1e3)) {
+    # The same model with its constructs in another order: only the rounding differs.
+    one <- build(c("Image", "Expectation", "Value", "Satisfaction"), c("Image", "Expectation"), unit)
+    two <- build(c("Expectation", "Satisfaction", "Image", "Value"), c("Expectation", "Image"), unit)
+    expect_no_warning(r <- aw_assess_cvpat_compare(one, two, nboot = 50, noFolds = 10, same_folds = TRUE))
+    expect_identical(unname(r[, "Diff"]), c(0, 0, 0))
+    expect_true(all(is.na(r[, 4:5])))
+    # A real difference is still tested, and the unit does not matter.
+    small <- build(c("Image", "Value", "Satisfaction"), "Image", unit)
+    real <- aw_assess_cvpat_compare(small, one, nboot = 50, noFolds = 10, same_folds = TRUE)
+    expect_false(anyNA(real))
+    if (unit == 1e-3) first <- real
+    expect_equal(real[, 4:5], first[, 4:5], tolerance = 1e-9)
+  }
 })
 
 test_that("the user is told once that the second model gets folds of its own", {

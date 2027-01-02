@@ -22,12 +22,15 @@ the ordinary CVPAT table. Omitting the key list keeps the compatibility path.
 
 Pairing failures signal an `aw_cvpat_pair_error` condition. Its `reason`
 field is one of `invalid_ids`, `duplicate_ids`, `case_set`, `case_order`,
-`row_count`, `target_definition`, `target_columns` or `target_values`.
-Programs can use `tryCatch()` to handle these failures without parsing
-the message. The condition omits case keys and observed values.
+`row_count`, `target_definition`, `target_columns`, `target_values` or
+`shared_values`. Programs can use `tryCatch()` to handle these failures
+without parsing the message. The condition omits case keys and observed values.
 
-`same_folds = TRUE` needs no keys. Without them it checks the targets, their
-modes and their values row by row in `data`, and stops where they differ.
+`same_folds = TRUE` needs no keys. Without them it compares what the rows hold:
+the targets, their modes and their values in `data`, then the values and gaps of
+every indicator that both models use in `rawdata`. It stops where they differ.
+Two cases that agree in all these indicators can still have changed places. Only
+keys show that.
 
 ## The folds
 
@@ -51,15 +54,16 @@ their errors enters d for both of them. The sum of all d(*i*) therefore varies
 more than its standard error says, which treats the d(*i*) as independent.
 
 If a model is compared with itself, this noise is all there is in d. For a linear
-regression with p coefficients and many cases, K folds and R repetitions, t then
-has the variance
+regression with p coefficients, many cases and errors of equal variance, K folds
+and R repetitions, t then has the variance
 
 > c² · 2ν / (ν + 1), with c = (2K − 1) / (2K − 2) and ν = R · p · (K − 1),
 
 where the test expects 1 ([derivation and check](../../../research/cvpat/README.md#4-where-the-numbers-of-part-1-come-from)).
 With 10 folds that is 2.0 to 2.2, and p < 0.05 occurs in 17 to 19% of the
-comparisons, whatever the number of cases and repetitions. Simulated PLS-SEM
-surveys show the same. The more two models differ, the less it matters
+comparisons, whatever the number of coefficients, cases and repetitions.
+Simulated PLS-SEM surveys gave 2.0 to 2.3 and 17 to 19%. The more two models
+differ, the smaller is the part of this noise
 ([experiments](../../../research/cvpat/README.md)).
 
 ## Laws
@@ -69,11 +73,12 @@ surveys show the same. The more two models differ, the less it matters
 | PAIR-1 | **Keys.** Both key vectors are nonempty and valid, contain no duplicates and agree at every position. | exact |
 | PAIR-2 | **Targets.** Each key vector covers the rows of both data representations. The targets agree by name, including their indicator assignments and modes. The finite numeric values of each target indicator agree by row between models in both representations. | exact |
 | PAIR-3 | **Preservation.** With accepted inputs, `same_folds = FALSE`, the same starting random state and the same arguments, the table and final random state equal those of the original comparison. | exact |
-| PAIR-4 | **The same training cases.** With `same_folds = TRUE`, the losses of each model are those of its own cross-validation after the same seed. So both models predict each case from the same training cases, and a model compared with itself has a difference of 0 for every target. | losses 1e-12, difference exact |
+| PAIR-4 | **The same training rows.** With `same_folds = TRUE`, the losses of each model are those of its own cross-validation after the same seed. So both models predict row *i* from the same training rows, and a model compared with itself has a difference of 0 for every target. | losses 1e-12, difference exact |
 | PAIR-5 | **Exchange.** With `same_folds = TRUE`, exchanging the models exchanges their losses and changes the sign of the difference and of t. The two-sided p-value stays the same. | exact |
+| PAIR-6 | **Nothing to test.** With `same_folds = TRUE`, a target that both models predict identically has a difference of 0 and neither t nor p, in every unit of measurement. This happens, for example, if only the order of the constructs differs. | losses equal within 1e-9 of the largest |
 
-Where both models predict a target identically, its difference is 0, and there
-is no t and no p-value.
+Without PAIR-6 the test would look at the rounding of the computer, which can
+give any p-value.
 
 Target definitions must be unambiguous. Each indicator occurs once and
 each target has a single recorded mode: A, B, C or UNIT (unit weights).
