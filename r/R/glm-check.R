@@ -436,7 +436,8 @@ aw_glm_distance <- function(X, y, w, b, offset, family) {
 # approaches, without the part that depends on the outcome alone; then the linear predictor that
 # belongs to the last column. off is the part of the linear predictor that is given, fam 1 for
 # binomial (logit) and 2 for Poisson (log) models. NA where the search does not end, which can
-# happen where off differs by hundreds between the cases. The columns of X should be orthogonal.
+# happen where off differs by hundreds between the cases or weights by more than ten powers of
+# ten. The columns of X should be orthogonal.
 aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
   n <- nrow(X)
   p <- ncol(X)
@@ -446,10 +447,8 @@ aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
   g <- numeric(p)
   eta <- numeric(n)
   step <- numeric(n)
-  # The information of each column if every case had a variance of 1. What is below 1e-24 of it
-  # comes from rounding errors in numbers that should be zero.
-  size <- numeric(p)
-  for (j in seq_len(p)) for (i in seq_len(n)) size[j] <- size[j] + wt[i] * X[i, j] * X[i, j]
+  top <- numeric(p)
+  for (j in seq_len(p)) for (i in seq_len(n)) if (abs(X[i, j]) > top[j]) top[j] <- abs(X[i, j])
   for (b in seq_len(B)) {
     now <- 1 / 0
     done <- FALSE
@@ -462,6 +461,7 @@ aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
         g[j] <- 0
         for (k in seq_len(p)) A[j, k] <- 0
       }
+      all <- 0
       for (i in seq_len(n)) {
         y <- Y[i, b]
         if (it == 0L) {
@@ -487,14 +487,17 @@ aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
           r <- wt[i] * r
         }
         v <- wt[i] * v
+        all <- all + v
         for (j in seq_len(p)) {
           g[j] <- g[j] + X[i, j] * r
           s <- X[i, j] * v
           for (k in seq_len(j)) A[j, k] <- A[j, k] + s * X[i, k]
         }
       }
-      # The step: A is split into a triangle and its mirror; a direction without information is
-      # left out.
+      # The step: A is split into a triangle and its mirror. A direction without information is
+      # left out, that is, with no more than rounding errors make of a zero: 1e-13 of its column's,
+      # or 1e-24 of what the column's largest entry would have in every case. But if the totals
+      # still differ along it, it gets a small step, so that the search does not end too early.
       for (j in seq_len(p)) {
         full <- A[j, j]
         for (k in seq_len(j - 1L)) {
@@ -504,14 +507,18 @@ aw_glm_least_kernel <- function(X, Y, wt, off, fam) {
         }
         s <- full
         for (l in seq_len(j - 1L)) s <- s - A[j, l] * A[j, l]
-        A[j, j] <- if (s > 1e-13 * full && s > 1e-24 * size[j]) sqrt(s) else 0
-        s <- g[j]
-        for (l in seq_len(j - 1L)) s <- s - A[j, l] * g[l]
-        g[j] <- if (A[j, j] > 0) s / A[j, j] else 0
+        r <- g[j]
+        for (l in seq_len(j - 1L)) r <- r - A[j, l] * g[l]
+        least <- 1e-13 * full
+        if (least < 1e-24 * all * top[j] * top[j]) least <- 1e-24 * all * top[j] * top[j]
+        if (s <= least) s <- if (abs(r) > 1e-9 * (1 + abs(now)) * top[j]) least else 0
+        A[j, j] <- sqrt(s)
+        g[j] <- if (s > 0) r / A[j, j] else 0
       }
       gain <- 0
       for (j in seq_len(p)) gain <- gain + g[j] * g[j] / 2
-      if (it > 0L && gain < 1e-10 + 1e-12 * abs(now)) {
+      # As close as numbers of this size allow; after 30 steps a little less will do.
+      if (it > 0L && gain < 1e-10 + (if (it < 30L) 1e-15 else 1e-12) * abs(now)) {
         if (!raised || most == 1e10) {
           now <- now - gain
           done <- TRUE
@@ -578,23 +585,27 @@ aw_glm_least_unit <- function() {
 # For a coefficient whose estimate is infinite: the finite end of its confidence interval, and
 # the p-value of the test that it is zero. The p-value of a value b is the probability that the
 # likelihood ratio is at least as large as that of the data, if the coefficient is b and the
-# others have the estimates that belong to it. It is counted over all possible outcomes where
-# there are few (`exact`), and otherwise over B data sets drawn from that model. The interval
-# has the values with a p-value above 1 - level. The usual comparison with the chi-squared
-# distribution (B = 0 here) finds effects that are not there in up to 9% of the cases instead
-# of 5% when groups are small (research/glm).
+# others have the estimates that belong to it; ratios within 1e-6 count as equal. It is counted
+# over all possible outcomes where there are few (`exact`), and otherwise over B data sets drawn
+# from that model. The interval has the values with a p-value above 1 - level. The usual
+# comparison with the chi-squared distribution (B = 0 here) finds effects that are not there in
+# up to 9% of the cases instead of 5% when groups are small (research/glm). w * y, and for the
+# binomial family w, are whole numbers but for rounding errors: 49 * (1 / 49) is not exactly 1.
 aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
+  fam <- if (family$family == "binomial") 1L else 2L
+  # 1 - 0.9 is a little less than 0.1, and p can be 0.1.
+  alpha <- signif(1 - level, 12)
   # Cases with the same predictors count as one case with their total.
-  same <- do.call(paste, c(as.data.frame(cbind(X, offset)), sep = "\r"))
+  same <- do.call(paste, c(unname(as.data.frame(cbind(X, offset))), sep = "\r"))
   first <- !duplicated(same)
   key <- match(same, same[first])
-  y <- as.vector(rowsum(w * y, key))
+  y <- round(as.vector(rowsum(w * y, key)))
   w <- as.vector(rowsum(w, key))
+  if (fam == 1L) w <- round(w)
   y <- y / w
   X <- X[first, , drop = FALSE]
   offset <- offset[first]
   n <- length(y)
-  fam <- if (family$family == "binomial") 1L else 2L
   x <- X[, j]
   whole <- qr.Q(qr(X, tol = 1e-11)) * sqrt(n)
   rest <- if (ncol(X) > 1L) qr.Q(qr(X[, -j, drop = FALSE], tol = 1e-11)) * sqrt(n) else matrix(0, n, 0L)
@@ -608,9 +619,11 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
   }
   own <- least(whole, matrix(y), offset)
   observed <- function(b) 2 * (least(rest, matrix(y), offset + b * x) - own)
+  # NA if a count could be too large for a number that has no gaps between whole numbers.
   means <- function(b) {
     e <- unit(rest, matrix(y), w, offset + b * x, fam)[1L + seq_len(n)]
-    if (fam == 1L) 1 / (1 + exp(-e)) else exp(e)
+    mu <- if (fam == 1L) 1 / (1 + exp(-e)) else exp(e)
+    if (fam == 2L && !isTRUE(max(w * mu) < 1e15)) NA_real_ else mu
   }
   exact <- B > 0L && fam == 1L && sum(log(w + 1)) <= log(20000)
   p <- if (B == 0L) {
@@ -635,8 +648,9 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
       if (is.na(bound)) return(NA_real_)
       # So large a ratio does not occur by chance: no data set has to be drawn.
       if (bound > 100) return(1 / (B + 1))
-      assign(".Random.seed", seed, envir = globalenv())
       mu <- means(b)
+      if (anyNA(mu)) return(NA_real_)
+      assign(".Random.seed", seed, envir = globalenv())
       (1 + sum(vapply(parts, function(k) {
         u <- stats::runif(n * length(k))
         sum(ratio(matrix(if (fam == 1L) stats::qbinom(u, w, mu) / w else stats::qpois(u, w * mu) / w, n), b) >= bound)
@@ -650,8 +664,8 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
   one <- max(abs(x - mean(x)))
   one <- 1 / (if (one > 0) one else max(abs(x)))
   away <- -sign(toward)
-  inside <- function(b) p(b) > 1 - level
-  usual <- function(b) stats::pchisq(max(observed(b), 0), 1, lower.tail = FALSE) > 1 - level
+  inside <- function(b) p(b) > alpha
+  usual <- function(b) stats::pchisq(max(observed(b), 0), 1, lower.tail = FALSE) > alpha
   # NA, and so no limit, where the calculation has no answer.
   edge <- function(inside, from, by, exactly) {
     was <- inside(from)
@@ -665,9 +679,11 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
       from <- to
       by <- 2 * by
     }
-    if (i == 60L) return(NA_real_)
+    if (here == was) return(NA_real_)
     while (abs(to - from) > exactly) {
       mid <- (from + to) / 2
+      # Between two very large numbers there may be no other.
+      if (mid == from || mid == to) break
       here <- inside(mid)
       if (is.na(here)) return(NA_real_)
       if (here == was) from <- mid else to <- mid
@@ -680,7 +696,7 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
     limit <- edge(inside, limit, by, 0.02 * by)
     # The interval holds zero exactly if p says so. The edge can be zero itself, where mirrored
     # outcomes are equally likely; then the search has to start at zero to find it.
-    if (isTRUE((away * limit >= 0) != (zero > 1 - level))) limit <- edge(inside, 0, by, 0.02 * by)
+    if (isTRUE((away * limit >= 0) != (zero > alpha))) limit <- edge(inside, 0, by, 0.02 * by)
   }
   c(limit = if (!is.na(limit) && abs(limit) < 1e-9 * one) 0 else limit, p = zero)
 }
@@ -720,7 +736,8 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
 #' chi-squared distribution finds effects that are not there in up to 9% of the cases instead of
 #' 5% when groups are small. The interval has the values that such a test does not reject, so
 #' zero lies in it exactly if the p-value is above 1 - `level`. For other links than the default
-#' ones and for quasi and negative binomial models the function reports neither.
+#' ones, for quasi and negative binomial models, and where the weights do not give whole numbers
+#' of events, the function reports neither and says so.
 #'
 #' Finite estimates for such data come from other methods, such as that of Firth (1993; see
 #' Heinze & Schemper, 2002) in the packages `logistf` and `brglm2`. The package
@@ -735,8 +752,9 @@ aw_glm_limit <- function(X, y, w, offset, family, j, toward, level, B) {
 #'   for [aw_glm_fit()].
 #' @param level The level of the confidence interval whose finite end is reported.
 #' @param B The number of data sets to draw for p-values and limits, where not all possible
-#'   outcomes are counted: more for a final report, such as 9999, fewer for large data. With 0
-#'   the likelihood ratio is compared with the chi-squared distribution.
+#'   outcomes are counted: more for a final report, such as 9999, fewer for large data, but at
+#'   least 1 / (1 - `level`) - 1, which is 19 for a level of 0.95. With 0 the likelihood ratio is
+#'   compared with the chi-squared distribution.
 #' @return A list of class `aw_glm_check`: `finite` (`TRUE` if finite estimates exist, `FALSE` if
 #'   not, `NA` if it cannot be proved or the family is not covered), `coefficients` (a data frame:
 #'   the `reported` number, the `estimate`, which is `Inf` or `-Inf` where the coefficient grows
@@ -766,6 +784,9 @@ aw_glm_check <- function(object, y = NULL, family = stats::binomial(), weights =
   if (!is.numeric(level) || length(level) != 1L || is.na(level) || level <= 0 || level >= 1) stop("'level' must be a number between 0 and 1, such as 0.95")
   B <- as.integer(B)
   if (length(B) != 1L || is.na(B) || B < 0L) stop("'B' must be the number of simulated data sets, such as 999, or 0")
+  # The smallest p-value is 1 / (B + 1).
+  fewest <- ceiling(signif(1 / (1 - level), 12)) - 1
+  if (B > 0L && B < fewest) stop("for the level ", level, " 'B' must be at least ", format(fewest, scientific = FALSE), ", or 0: with fewer data sets no p-value is small enough for a limit")
   if (inherits(object, "glm")) {
     if (is.null(object$y)) stop("fit the model with 'y = TRUE', the default of glm(), so that it contains the outcome")
     X <- stats::model.matrix(object)
@@ -798,6 +819,7 @@ aw_glm_check <- function(object, y = NULL, family = stats::binomial(), weights =
   out <- list(finite = NA, coefficients = data.frame(reported = b, estimate = b, limit = NA_real_, p = NA_real_, row.names = make.unique(names)),
               told = integer(0L), distance = aw_glm_distance(X, y, w, b, offset, fam), redundant = list(), proof = NULL,
               n = length(y), family = fam$family, link = fam$link, level = level, B = B, covered = TRUE)
+  without <- NULL
   side <- aw_glm_side(y, fam)
   if (is.null(side)) {
     out$covered <- FALSE
@@ -815,11 +837,20 @@ aw_glm_check <- function(object, y = NULL, family = stats::binomial(), weights =
       est <- ifelse(is.na(where) | where != 0, where, b)
       out$coefficients$estimate <- est
       out$distance <- NA_real_
-      if (paste(fam$family, fam$link) %in% c("binomial logit", "poisson log") && all(w * y == round(w * y))) {
-        for (j in which(is.infinite(est))) {
+      whole <- function(a) all(abs(a - round(a)) < 1e-6)
+      infinite <- which(is.infinite(est))
+      if (!paste(fam$family, fam$link) %in% c("binomial logit", "poisson log")) {
+        without <- "A limit and a p-value are calculated only for binomial models with the logit link and for Poisson models with the log link."
+      } else if (!whole(w * y) || (fam$family == "binomial" && !whole(w))) {
+        without <- "There is no limit and no p-value, because with these weights the numbers of cases or events are not whole."
+      } else {
+        for (j in infinite) {
           out$coefficients[j, c("limit", "p")] <- aw_glm_limit(unname(X[, !a$redundant, drop = FALSE]), y, w, offset, fam, match(j, which(!a$redundant)), est[j], level, B)
         }
+        lost <- infinite[is.na(out$coefficients$limit[infinite]) | is.na(out$coefficients$p[infinite])]
+        if (length(lost)) without <- paste0("The calculation found no limit for ", aw_and(rownames(out$coefficients)[lost]), ": the numbers differ too much in size.")
       }
+      if (!length(infinite)) without <- NULL
     }
   }
   # What each redundant predictor is a combination of.
@@ -828,12 +859,12 @@ aw_glm_check <- function(object, y = NULL, family = stats::binomial(), weights =
     cf <- stats::.lm.fit(X[, of, drop = FALSE], X[, j], tol = 1e-11)$coefficients
     out$redundant[[names[j]]] <- names[of][abs(cf) * apply(abs(X[, of, drop = FALSE]), 2L, max) > 1e-7 * max(abs(X[, j]))]
   }
-  out$verdict <- aw_glm_verdict(out)
+  out$verdict <- aw_glm_verdict(out, without)
   structure(out, class = "aw_glm_check")
 }
 
-# The verdict in words.
-aw_glm_verdict <- function(x) {
+# The verdict in words. without: why there is no limit, if there is none.
+aw_glm_verdict <- function(x, without = NULL) {
   cf <- x$coefficients
   none <- rownames(cf)[is.infinite(cf$estimate) | is.nan(cf$estimate)]
   if (isFALSE(x$finite)) {
@@ -844,6 +875,7 @@ aw_glm_verdict <- function(x) {
                   " (separation), so the likelihood grows without end. The reported ",
                   if (length(none) == 1L) "number is only where the calculation stopped; its standard error, z value and p-value mean nothing." else
                     "numbers are only where the calculation stopped; their standard errors, z values and p-values mean nothing.")
+    say <- c(say, without)
   } else if (is.na(x$finite)) {
     say <- if (x$covered) "The numbers do not allow a proof that finite estimates exist, or that they do not: some predictors are nearly combinations of others. Centre them, or leave one out." else
       paste0("Whether finite estimates exist is not checked for the family ", x$family, " with the link ", x$link, ".")

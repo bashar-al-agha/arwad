@@ -142,6 +142,27 @@ test_that("GLM-10 the smallest deviance is right however extreme the value is th
   }
 })
 
+test_that("GLM-10 a search that weights or values of very different sizes would end too early goes on", {
+  skip_if_no_engines()
+  least <- function(...) arwad:::aw_glm_least_unit()(...)[1L]
+  # Found by a reviewer. The smallest values follow from the definition: in the first the means can
+  # be 1 and 0, in the second the two cases can be told, in the third one case stands alone.
+  X <- cbind(c(1, 1), c(-1, 1))
+  expect_lt(abs(least(X, matrix(c(1, 0)), c(1, 1e25), c(0, 0), 2L) - 1), 1e-9)
+  expect_lt(abs(least(cbind(1, c(1, 1 + 1e-7)), matrix(c(0, 1)), c(1, 1), c(0, 0), 1L)), 1e-9)
+  want <- 1e10 - 0.1 * log(0.1) - 0.9 * log(0.9)
+  expect_lt(abs(least(matrix(c(1, 0)), matrix(c(0.1, 0)), c(1, 1), c(0, 1e10), 1L) - want), 1e-5)
+  # Where numbers of this kind leave no answer there is none, and not a wrong one: the smallest is
+  # about 2 exp(-10), and without any step the value would be log(2).
+  v <- least(matrix(c(1, 1)), matrix(c(0, 1)), c(1e26, 1), c(-80, 0), 1L)
+  expect_true(is.na(v) || v < 1e-4)
+  # The search for a limit ends where numbers have no finer steps, and where no count can be drawn.
+  limit <- function(X, y, offset, family, B, j = 2L) arwad:::aw_glm_limit(X, y, rep(1, length(y)), offset, family, j, -Inf, 0.95, B)
+  expect_equal(limit(cbind(1, 0:1), c(1, 0), c(0, -1e13), binomial(), 0L)[["limit"]], 1e13, tolerance = 1e-10)
+  expect_identical(unname(limit(cbind(c(1, -1, 0), c(0, 0, 1)), c(1, 1, 0), c(710, 710, 0), poisson(), 99L)), c(NA_real_, NA_real_))
+  expect_false(anyNA(limit(cbind(1, collapse = 0:1), c(1, 0), c(0, 0), binomial(), 0L)))
+})
+
 # Two bounds for the smallest value, from nothing but the data. Above: the predictor is off + X b,
 # with X in its own units, so that a zero is a zero, and the value of that can be reached. Below:
 # for all means m with the same totals as the outcomes no b leads to less than the sum `low`,
@@ -230,10 +251,24 @@ test_that("GLM-10 p and the limit are those of a complete count of all outcomes"
   expect_equal(at, qchisq(0.95, 1), tolerance = 1e-3)
 })
 
+test_that("GLM-10 groups with their totals have the p and the limit of the same cases one by one", {
+  # 49 * (1 / 49) is not exactly 1, and 6,257 of the 80,200 shares out of up to 400 are like that.
+  expect_false(49 * (1 / 49) == 1)
+  for (s in list(c(1, 49, 50), c(15, 22, 20), c(13, 23, 9), c(7, 25, 300))) {
+    n <- s[2:3]
+    k <- aw_glm_check(cbind(1, 0:1), c(s[1L] / s[2L], 0), weights = n, B = 199)
+    expect_identical(k$coefficients$estimate[2L], -Inf)
+    y <- rep(c(1, 0), c(s[1L], sum(n) - s[1L]))
+    one <- aw_glm_check(cbind(1, rep(0:1, n)), y, B = 199)
+    expect_equal(k$coefficients[2L, c("limit", "p")], one$coefficients[2L, c("limit", "p")], tolerance = 1e-9, label = paste(s, collapse = " "))
+    expect_false(anyNA(k$coefficients[2L, c("limit", "p")]))
+  }
+})
+
 test_that("GLM-10 zero lies in the interval exactly if its p-value is above 1 - level", {
   agree <- function(k, level, label) {
     cf <- k$coefficients[is.infinite(k$coefficients$estimate), ]
-    expect_identical(ifelse(cf$estimate > 0, cf$limit <= 0, cf$limit >= 0), cf$p > 1 - level, label = label)
+    expect_identical(ifelse(cf$estimate > 0, cf$limit <= 0, cf$limit >= 0), cf$p > round(1 - level, 10), label = label)
   }
   # 8 of 8 against 5 of 8: just above zero the mirrored outcome, 5 of 8 against 8 of 8, no longer
   # counts as equally unusual, and p jumps from 0.07 to 0.03. So the interval ends at zero itself.
@@ -302,7 +337,14 @@ test_that("models fitted by glm() are read completely", {
     k <- suppressWarnings(aw_glm_check(glm(cbind(yes, no) ~ g, binomial(l), s)))
     expect_identical(k$coefficients["g", "estimate"], -Inf, label = l)
     expect_true(is.na(k$coefficients["g", "p"]))
+    expect_match(k$verdict, "calculated only for binomial models with the logit link and for Poisson models with the log link")
   }
+  # Weights that are no numbers of cases: the verdict, and why there is no limit.
+  k <- suppressWarnings(aw_glm_check(glm(c(1, 0, 1, 0, 0, 0) ~ rep(0:1, each = 3), binomial, weights = c(1.5, 1, 1, 1, 1, 1))))
+  expect_identical(k$coefficients$estimate[2L], -Inf)
+  expect_true(is.na(k$coefficients$limit[2L]) && is.na(k$coefficients$p[2L]))
+  expect_match(k$verdict, "no limit and no p-value, because with these weights the numbers of cases or events are not whole")
+  expect_no_match(aw_glm_check(glm(cbind(yes, no) ~ g, binomial, s))$verdict, "limit")
   expect_false(aw_glm_check(suppressWarnings(glm(c(1, 4, 0, 0) ~ c(0, 0, 1, 1), quasipoisson)))$finite)
   # Families that are not covered.
   k <- aw_glm_check(glm(mpg ~ wt, Gamma, mtcars))
@@ -349,6 +391,14 @@ test_that("the answer is printed in words", {
   expect_error(aw_glm_check(glm(vs ~ wt, binomial, mtcars, y = FALSE)), "y = TRUE")
   expect_error(aw_glm_check(glm(vs ~ wt, binomial, mtcars), level = 95), "between 0 and 1")
   expect_error(aw_glm_check(glm(vs ~ wt, binomial, mtcars), B = -1), "number of simulated data sets")
+  # No p-value is below 1 / (B + 1).
+  expect_error(aw_glm_check(glm(vs ~ wt, binomial, mtcars), B = 18), "'B' must be at least 19, or 0")
+  expect_error(aw_glm_check(glm(vs ~ wt, binomial, mtcars), level = 0.9995), "'B' must be at least 1999, or 0")
+  few <- data.frame(y = rep(c(1, 0), c(9, 31)), g = rep(0:1, each = 20), x = (1:40)^0.5)
+  set.seed(1)
+  few <- aw_glm_check(glm(y ~ g + x, binomial, few), level = 0.9, B = 9)$coefficients["g", ]
+  expect_identical(few$p, 0.1)
+  expect_lt(few$limit, 0)
 })
 
 # The reference cases of the specification: spec/ is in the repository, not in the package.
