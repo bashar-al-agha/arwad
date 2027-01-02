@@ -315,6 +315,28 @@ aw_assess_cvpat <- function(seminr_model, testtype = "two.sided", nboot = 2000, 
   )
 }
 
+# The losses of both models. With the same folds both start from the same random state. The folds
+# are all that is drawn, so both have to end in the same state too.
+aw_cvpat_both <- function(losses, established, alternative, same_folds) {
+  env <- globalenv()
+  if (same_folds) {
+    if (!exists(".Random.seed", envir = env, inherits = FALSE)) set.seed(NULL)
+    start <- get(".Random.seed", envir = env)
+  }
+  a <- losses(established)
+  if (is.null(a)) return(NULL)
+  if (same_folds) {
+    end <- get(".Random.seed", envir = env)
+    assign(".Random.seed", start, envir = env)
+  }
+  b <- losses(alternative)
+  if (is.null(b)) return(NULL)
+  if (same_folds && !identical(get(".Random.seed", envir = env), end)) {
+    stop("These models cannot be predicted from the same folds.", call. = FALSE)
+  }
+  list(a, b)
+}
+
 #' Compare two PLS-SEM models with CVPAT, compiled
 #'
 #' A compiled replacement for `seminrExtras::assess_cvpat_compare()` (Liengaard
@@ -328,14 +350,26 @@ aw_assess_cvpat <- function(seminr_model, testtype = "two.sided", nboot = 2000, 
 #' All three `testtype` hypotheses (`"two.sided"`, `"greater"`, and `"less"`)
 #' are supported (`seminrExtras` 1.0.4 errors on `testtype = "less"`).
 #'
+#' **Use `same_folds = TRUE` for a new study.** Cross-validation predicts each case from a model
+#' estimated without the case's fold. Liengaard et al. (2021) split the cases once and treat
+#' each case with both models. `seminrExtras` draws new folds for the second model, so that the
+#' difference of the losses also contains the difference between two random splits, and the test
+#' does not allow for all of it: even a model compared with itself differs from itself with
+#' p < 0.05 in about one comparison in six, with any number of cases or repetitions. With
+#' `same_folds = TRUE` both models predict each case from the same training cases, and a model
+#' compared with itself has a difference of 0. Where both models predict a target identically,
+#' the difference is 0 and t and p are `NA`. The default keeps the numbers of `seminrExtras`; a
+#' message says so once in a session. Leave-one-out (`noFolds = NULL`) has only one split.
+#'
 #' Supplying `case_ids` checks that the fitted rows have the same unique keys
 #' in the same order, that each target has the same indicators and measurement
 #' modes, and that observed target values are finite and match across models
 #' in both `rawdata` and `data`. A mismatch stops the call before resampling.
 #' Carry the identifiers through filtering and fitting. Independently numbering
-#' rows after a sort can hide mismatches. This checks supplied inputs only.
-#' The two models retain the usual sequential fold draws. The check cannot
-#' establish shared folds or rule out data leakage.
+#' rows after a sort can hide mismatches. This checks supplied inputs only and
+#' cannot rule out data leakage. `same_folds = TRUE` makes the checks that are
+#' possible without identifiers: the targets, their measurement modes and their
+#' values in each row of `data`.
 #'
 #' Pairing failures signal an `aw_cvpat_pair_error` condition. Its `reason`
 #' field is one of `invalid_ids`, `duplicate_ids`, `case_set`, `case_order`,
@@ -364,6 +398,8 @@ aw_assess_cvpat <- function(seminr_model, testtype = "two.sided", nboot = 2000, 
 #'   Use nonblank character vectors for both, or positive whole numbers below
 #'   `2^53` for both. Missing and repeated IDs are invalid. The default `NULL`
 #'   retains the original comparison without these checks.
+#' @param same_folds `TRUE` predicts each case of both models from the same training cases.
+#'   `FALSE` draws new folds for the second model, as `seminrExtras` does.
 #' @return A `(J + 1) x 5` matrix of class `table_output` with rows for each
 #'   endogenous construct and `"Overall"`, and columns `"Base Model Loss"`,
 #'   `"Alt Model Loss"`, `"Diff"`, `"Boot T value"`, and `"Boot P Value"`.
@@ -387,12 +423,14 @@ aw_assess_cvpat <- function(seminr_model, testtype = "two.sided", nboot = 2000, 
 #' ids <- seq_len(nrow(mobi))
 #' m1 <- estimate_pls(mobi, mm1, sm1)
 #' m2 <- estimate_pls(mobi, mm2, sm2)
-#' aw_assess_cvpat_compare(m1, m2, noFolds = 10, nboot = 200, seed = 123,
+#' aw_assess_cvpat_compare(m1, m2, noFolds = 10, nboot = 200, seed = 123, same_folds = TRUE,
 #'                         case_ids = list(established = ids, alternative = ids))
 aw_assess_cvpat_compare <- function(established_model, alternative_model, testtype = "two.sided",
                                     nboot = 2000, seed = 123, technique = seminr::predict_DA,
-                                    noFolds = NULL, reps = NULL, cores = NULL, case_ids = NULL) {
+                                    noFolds = NULL, reps = NULL, cores = NULL, case_ids = NULL,
+                                    same_folds = FALSE) {
   if (!requireNamespace("seminr", quietly = TRUE)) stop("aw_assess_cvpat_compare() needs the seminr package")
+  if (!isTRUE(same_folds) && !isFALSE(same_folds)) stop("same_folds must be TRUE or FALSE.", call. = FALSE)
   if (!inherits(established_model, "seminr_model") || !inherits(alternative_model, "seminr_model")) {
     warning("assess_cvpat_compare only works with SEMinR models.", call. = FALSE)
     return(NULL)
@@ -401,7 +439,7 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
     warning("There is no published solution for applying PLSpredict to higher-order models.", call. = FALSE)
     return(NULL)
   }
-  if (!is.null(case_ids)) aw_cvpat_check_pair(established_model, alternative_model, case_ids)
+  if (!is.null(case_ids) || same_folds) aw_cvpat_check_pair(established_model, alternative_model, case_ids)
   testtype <- match.arg(testtype, c("two.sided", "less", "greater"))
   endo1 <- unique(established_model$smMatrix[, "target"])
   endo2 <- unique(alternative_model$smMatrix[, "target"])
@@ -411,15 +449,20 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
     stop("CVPAT can only be applied to models with identical endogenous constructs and measures", call. = FALSE)
   }
   aw_cvpat_check_args(nboot, reps)
+  if (missing(same_folds) && !is.null(noFolds) && !isTRUE(aw_state$told_folds)) {
+    aw_state$told_folds <- TRUE
+    message("aw_assess_cvpat_compare() draws new folds for the second model, as seminrExtras does. That can make ",
+            "two nearly equal models look different. same_folds = TRUE predicts both from the same folds.")
+  }
   had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   if (had) old <- get(".Random.seed", envir = globalenv())
   if (!is.null(seed)) set.seed(seed)
   R <- if (is.null(reps)) 1L else as.integer(reps)
   B <- as.integer(nboot)
-  l1 <- aw_cvpat_native_losses(established_model, technique, noFolds, R, cores, need_lm = FALSE)
-  l2 <- if (!is.null(l1)) aw_cvpat_native_losses(alternative_model, technique, noFolds, R, cores, need_lm = FALSE)
-  if (is.null(l1) || is.null(l2)) {
-    if (testtype != "less" && requireNamespace("seminrExtras", quietly = TRUE)) {
+  both <- aw_cvpat_both(function(m) aw_cvpat_native_losses(m, technique, noFolds, R, cores, need_lm = FALSE),
+                        established_model, alternative_model, same_folds)
+  if (is.null(both)) {
+    if (!same_folds && testtype != "less" && requireNamespace("seminrExtras", quietly = TRUE)) {
       if (had) assign(".Random.seed", old, envir = globalenv())
       else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
       return(seminrExtras::assess_cvpat_compare(established_model = established_model,
@@ -431,9 +474,11 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
     if (!is.null(seed)) set.seed(seed)
     else if (had) assign(".Random.seed", old, envir = globalenv())
     else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
-    l1 <- aw_cvpat_seminr_losses(established_model, technique, noFolds, R, cores, need_lm = FALSE)
-    l2 <- aw_cvpat_seminr_losses(alternative_model, technique, noFolds, R, cores, need_lm = FALSE)
+    both <- aw_cvpat_both(function(m) aw_cvpat_seminr_losses(m, technique, noFolds, R, cores, need_lm = FALSE),
+                          established_model, alternative_model, same_folds)
   }
+  l1 <- both[[1L]]
+  l2 <- both[[2L]]
   endo <- l1$endo
   J <- length(endo)
   L_base <- l1$LP
@@ -442,9 +487,12 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
     stop("not all arguments have the same length", call. = FALSE)
   }
   # Slot order in seminrExtras 1.0.4: 1: Overall, 2..(1+J): endo_1..J
+  # With the same folds two models can predict a target identically: then there is nothing to test.
   tp <- matrix(NA_real_, J + 1L, 2L)
-  tp[J + 1L, ] <- aw_cvpat_slot(L_alt[, J + 1L] - L_base[, J + 1L], B, testtype)
-  for (j in seq_len(J)) tp[j, ] <- aw_cvpat_slot(L_alt[, j] - L_base[, j], B, testtype)
+  for (j in c(J + 1L, seq_len(J))) {
+    D <- L_alt[, j] - L_base[, j]
+    if (!same_folds || any(D != 0)) tp[j, ] <- aw_cvpat_slot(D, B, testtype)
+  }
   c1 <- aw_cvpat_col_means(L_base)
   c2 <- aw_cvpat_col_means(L_alt)
   c3 <- c1 - c2
@@ -460,7 +508,8 @@ aw_assess_cvpat_compare <- function(established_model, alternative_model, testty
     "CVPAT as per Sharma, Liengaard, Hair, Sarstedt, & Ringle, (2023).\n",
     "  Both models under comparison have identical endogenous constructs with identical measurement models.\n",
     "  Purely exogenous constructs can differ in regards to their relationships with both nomological\n",
-    "  partners and measurement indicators."
+    "  partners and measurement indicators.",
+    if (same_folds) "\n  Both models predict each case from the same training cases (the same folds)."
   )
   class(m) <- c("table_output", "matrix", "array")
   m

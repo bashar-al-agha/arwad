@@ -98,3 +98,115 @@ test_that("PAIR-2 CVPAT verifies per-target membership and observed values by na
     expect_identical(reason(b), "target_columns")
   }
 })
+
+# Two models of the mobi data with the same targets.
+cvpat_rivals <- function() {
+  mm <- seminr::constructs(
+    seminr::composite("Image", seminr::multi_items("IMAG", 1:5)),
+    seminr::composite("Expectation", seminr::multi_items("CUEX", 1:3)),
+    seminr::composite("Value", seminr::multi_items("PERV", 1:2)),
+    seminr::composite("Satisfaction", seminr::multi_items("CUSA", 1:3))
+  )
+  fit <- function(sm, data = seminr::mobi) suppressMessages(seminr::estimate_pls(data, mm, sm))
+  sm1 <- seminr::relationships(
+    seminr::paths(from = "Image", to = c("Value", "Satisfaction")),
+    seminr::paths(from = "Value", to = "Satisfaction")
+  )
+  sm2 <- seminr::relationships(
+    seminr::paths(from = c("Image", "Expectation"), to = c("Value", "Satisfaction")),
+    seminr::paths(from = "Value", to = "Satisfaction")
+  )
+  list(one = fit(sm1), two = fit(sm2), shuffled = fit(sm2, seminr::mobi[c(2:1, 3:250), ]), short = fit(sm2, seminr::mobi[1:200, ]))
+}
+
+test_that("PAIR-4 with the same folds each loss is that of the model's own cross-validation after the same seed", {
+  skip_if_no_engines()
+  skip_if_not_installed("seminr")
+  skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
+  m <- cvpat_rivals()
+  # seminr alone: the losses of one model, after the seed.
+  own <- function(model, technique, folds, reps) {
+    set.seed(7)
+    targets <- unique(model$smMatrix[, "target"])
+    loss <- 0
+    for (r in seq_len(reps)) {
+      e <- suppressMessages(seminr::predict_pls(model, technique = technique, noFolds = folds))$items$PLS_out_of_sample_residuals
+      loss <- loss + vapply(targets, function(k) rowMeans(e[, model$mmMatrix[model$mmMatrix[, "construct"] == k, "measurement"]]^2), numeric(nrow(e)))
+    }
+    c(colMeans(loss), Overall = mean(loss)) / reps
+  }
+  for (cfg in list(list(seminr::predict_DA, 10L, 1L, 1L), list(seminr::predict_EA, 7L, 3L, 2L))) {
+    got <- aw_assess_cvpat_compare(m$one, m$two, nboot = 50, seed = 7, technique = cfg[[1L]], noFolds = cfg[[2L]],
+                                   reps = cfg[[3L]], cores = cfg[[4L]], same_folds = TRUE)
+    expect_equal(got[, 1L], own(m$one, cfg[[1L]], cfg[[2L]], cfg[[3L]]), tolerance = 1e-12)
+    expect_equal(got[, 2L], own(m$two, cfg[[1L]], cfg[[2L]], cfg[[3L]]), tolerance = 1e-12)
+    expect_equal(got[, 3L], got[, 1L] - got[, 2L], tolerance = 1e-9)
+    expect_match(attr(got, "comment"), "same training cases")
+  }
+  # So a model does not differ from itself, and with folds of its own it does.
+  expect_no_warning(self <- aw_assess_cvpat_compare(m$one, m$one, nboot = 50, noFolds = 5, same_folds = TRUE))
+  expect_identical(unname(self[, 3L]), c(0, 0, 0))
+  expect_true(all(is.na(self[, 4:5])))
+  expect_true(all(aw_assess_cvpat_compare(m$one, m$one, nboot = 50, noFolds = 5, same_folds = FALSE)[, 3L] != 0))
+  # Also where seminr makes the predictions.
+  ints <- aw_pls_fit_interaction_models()[[1L]]
+  self <- suppressMessages(aw_assess_cvpat_compare(ints, ints, nboot = 20, noFolds = 5, same_folds = TRUE))
+  expect_true(all(self[, 3L] == 0))
+  # The random numbers go on as if one model had been predicted.
+  set.seed(4)
+  a <- aw_assess_cvpat_compare(m$one, m$two, nboot = 20, seed = NULL, noFolds = 5, same_folds = TRUE)
+  after <- .Random.seed
+  expect_identical(a, aw_assess_cvpat_compare(m$one, m$two, nboot = 20, seed = 4, noFolds = 5, same_folds = TRUE))
+  expect_identical(.Random.seed, after)
+})
+
+test_that("PAIR-5 with the same folds exchanging the models changes only the signs", {
+  skip_if_no_engines()
+  skip_if_not_installed("seminr")
+  skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
+  m <- cvpat_rivals()
+  for (reps in 1:2) {
+    a <- aw_assess_cvpat_compare(m$one, m$two, nboot = 100, noFolds = 10, reps = reps, same_folds = TRUE)
+    b <- aw_assess_cvpat_compare(m$two, m$one, nboot = 100, noFolds = 10, reps = reps, same_folds = TRUE)
+    expect_identical(unname(b[, 2:1]), unname(a[, 1:2]))
+    expect_identical(unname(b[, 3:4]), -unname(a[, 3:4]))
+    expect_identical(b[, 5L], a[, 5L])
+  }
+})
+
+test_that("PAIR-2 with the same folds the rows of both models have to hold the same cases", {
+  skip_if_no_engines()
+  skip_if_not_installed("seminr")
+  skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
+  m <- cvpat_rivals()
+  reason <- function(...) tryCatch(aw_assess_cvpat_compare(m$one, ..., nboot = 20, noFolds = 5), aw_cvpat_pair_error = function(e) e$reason)
+  set.seed(1)
+  before <- .Random.seed
+  expect_identical(reason(m$shuffled, same_folds = TRUE), "target_values")
+  expect_identical(reason(m$short, same_folds = TRUE), "row_count")
+  expect_error(aw_assess_cvpat_compare(m$one, m$short, same_folds = TRUE), "different numbers of cases")
+  for (x in list(NA, 1, "yes", c(TRUE, TRUE), NULL)) {
+    expect_error(aw_assess_cvpat_compare(m$one, m$two, same_folds = x), "TRUE or FALSE")
+  }
+  expect_identical(.Random.seed, before)
+  # Missing values are replaced in both models: the targets agree, so the comparison goes on.
+  holes <- seminr::mobi
+  holes[3, "CUSA1"] <- holes[5, "IMAG2"] <- -99
+  refit <- function(model) suppressMessages(seminr::estimate_pls(holes, model$measurement_model, model$structural_model, missing_value = -99))
+  expect_false(anyNA(aw_assess_cvpat_compare(refit(m$one), refit(m$two), nboot = 20, noFolds = 5, same_folds = TRUE)))
+})
+
+test_that("the user is told once that the second model gets folds of its own", {
+  skip_if_no_engines()
+  skip_if_not_installed("seminr")
+  skip_if_not(arwad:::aw_seminr_260(), "seminr before 2.6.0")
+  m <- cvpat_rivals()
+  state <- arwad:::aw_state
+  old <- state$told_folds
+  on.exit(state$told_folds <- old)
+  state$told_folds <- NULL
+  expect_no_message(aw_assess_cvpat_compare(m$one, m$two, nboot = 20, noFolds = 5, same_folds = FALSE))
+  expect_no_message(aw_assess_cvpat_compare(m$one, m$two, nboot = 20, noFolds = 5, same_folds = TRUE))
+  expect_message(aw_assess_cvpat_compare(m$one, m$two, nboot = 20, noFolds = 5), "same_folds = TRUE")
+  expect_no_message(aw_assess_cvpat_compare(m$one, m$two, nboot = 20, noFolds = 5))
+})

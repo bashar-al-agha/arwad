@@ -40,8 +40,10 @@ aw_cvpat_check_ids <- function(case_ids) {
   length(a)
 }
 
-aw_cvpat_check_pair <- function(established, alternative, case_ids) {
-  n <- aw_cvpat_check_ids(case_ids)
+# Without keys only what is predicted can be compared: the target values in each row.
+aw_cvpat_check_pair <- function(established, alternative, case_ids = NULL) {
+  keys <- !is.null(case_ids)
+  n <- if (keys) aw_cvpat_check_ids(case_ids) else NROW(established[["data"]])
   targets <- function(model) {
     sm <- model[["smMatrix"]]
     mm <- model[["mmMatrix"]]
@@ -76,11 +78,12 @@ aw_cvpat_check_pair <- function(established, alternative, case_ids) {
 
   # The native and delegated paths can read different representations.
   # Check both, addressed by indicator name, ignoring incidental row names.
-  for (field in c("rawdata", "data")) {
+  for (field in c(if (keys) "rawdata", "data")) {
     get_values <- function(model) {
       x <- model[[field]]
       if (!(is.data.frame(x) || is.matrix(x)) || nrow(x) != n) {
-        aw_cvpat_pair_error("row_count", "Case ID counts must match the rows of both fitted models.")
+        aw_cvpat_pair_error("row_count", if (keys) "Case ID counts must match the rows of both fitted models."
+                                         else "The models have different numbers of cases.")
       }
       if (anyDuplicated(colnames(x)) || !all(items %in% colnames(x))) {
         aw_cvpat_pair_error("target_columns", "Missing or ambiguous target data columns.")
