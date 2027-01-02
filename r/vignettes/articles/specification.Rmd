@@ -1,0 +1,61 @@
+---
+title: "What Arwad calculates is written down first"
+description: >
+  Arwad owns the statistical specification: what each method means, with laws that hold
+  for every data set. R, Goose and Blood are implementation technologies underneath it.
+---
+
+*Updated 2 January 2027.*
+
+Most statistical software is checked by comparing it with other software. That finds differences, but not the mistakes that both share, and it does not say what the right answer is. Arwad started this way too. Since 29 December 2026 it goes one step further: **what a method calculates is written down first, in a specification, and every program has to satisfy it.**
+
+Arwad owns the statistical specification. R, Goose and Blood are implementation technologies underneath it.
+
+| Layer | What it does |
+|---|---|
+| **Specification** | Says what a method means: the question, the definition, the laws, cases with known results, the limits |
+| **R** | The language that researchers write, with all its packages |
+| **Goose** | Compiles the calculations that take long |
+| **Blood** | Checks the laws on random data. Later: a checker in the browser, and a second implementation |
+
+## Five principles
+
+| Principle | What it says | An example today |
+|---|---|---|
+| **Compatibility** | Preserve researchers' existing R workflows | `aw_boot_pls()` returns the object of `seminr::bootstrap_model()`, bit for bit |
+| **Performance** | Accelerate computationally intensive statistics | 10,000 PLS-SEM resamples in 12.5 s instead of 241 s on the same four cores ([report](https://github.com/bashar-al-agha/arwad/blob/main/bench/phase2/REPORT.md)) |
+| **Verification** | Detect supported categories of statistical mistakes | `aw_glm_check()` finds [coefficients that have no estimate](logistic-regression.html); `aw_panel_wild()` tests that hold [with few units](panel.html#few-hospitals) |
+| **Uncertainty** | Preserve statistical dependence throughout calculations | Every bootstrap draws whole cases or units and estimates the whole model again, so that one row holds estimates that belong together |
+| **Reproducibility** | Make scientific conclusions independently inspectable | `aw_dea()` and `aw_glm_check()` return a proof that anybody can check with one multiplication |
+
+What is still missing for each of them is in the [decision record](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0025-specification.md).
+
+## A law
+
+A law is a statement that holds for every data set and can be checked from the data and the result alone. Each has a number. The first one for regression models:
+
+> **GLM-1, the maximum.** The estimates are the maximum of the likelihood: the next step towards it is as good as zero.
+
+It does not say how to calculate. So the same law examines R, Goose, Blood and every other package. You can check it yourself for a logistic regression: at the estimates, the totals of the fitted values equal the totals of the data, predictor by predictor.
+
+```r
+fit <- glm(am ~ wt, family = binomial, data = mtcars)
+colSums(model.matrix(fit) * (mtcars$am - fitted(fit)))  # as good as zero
+```
+
+## How the laws are checked
+
+After every change GitHub draws 20,000 random data sets for each law and calls the engines that users get. A program that shares no code with them says whether the law holds. It is written in [Blood](https://github.com/anomalyco/blood), a language that was released in December 2026 and is made for such tests: if a law fails, it looks for the smallest data set with which it still fails. Its authors call it pre-alpha. That is why it checks results and does not produce any, and why users never need it.
+
+Each law is also shown falsified results, which it has to notice. A check that cannot fail proves nothing.
+
+## What it has found so far
+
+- **In other software.** For 313 of 3,994 small random data sets no finite estimates of a logistic regression exist. R's `glm()` reported some all the same, and gave no warning for 138 of them
+- **In Arwad.** The first version of the engine behind the p-values of `aw_glm_check()` was wrong where a coefficient is held far from its estimate. An experiment with 4,000 simulated studies stopped with an error and led to it. Another experiment showed intervals that left out zero although the p-value for zero allowed it. Both were repaired before they came into the package that arwad.dev offers, and the law that covers them is now checked after every change
+
+## Where it stands
+
+Three methods have a specification with laws: [generalised linear models](https://github.com/bashar-al-agha/arwad/blob/main/spec/methods/glm/README.md), [the count behind the comparison of two groups in PLS-SEM](https://github.com/bashar-al-agha/arwad/blob/main/spec/methods/mga-count/README.md), and [the pairing of the cases when two PLS-SEM models are compared](https://github.com/bashar-al-agha/arwad/blob/main/spec/methods/cvpat-pair/README.md). The others are described in their [decision records](https://github.com/bashar-al-agha/arwad/tree/main/docs/adr), are checked against the packages that researchers use, and get their specifications one by one.
+
+Next come meta-analysis, efficiency analysis and time series, and then the checker in the browser: you give it your data and a result, and it says which laws hold, without R and without Arwad. The plan is in the [roadmap](https://github.com/bashar-al-agha/arwad/blob/main/docs/ROADMAP.md).

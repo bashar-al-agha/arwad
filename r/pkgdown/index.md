@@ -22,8 +22,10 @@ Preliminary figures from one laptop; the method and the raw data are in the [ben
 
 ## What is new
 
-*December 2026, in the development version.*
+*December 2026 and January 2027, in the development version.*
 
+- **Logistic regression: does the coefficient have an estimate at all?** If nobody in one group had the event, `glm()` reports a number that means nothing, often without a warning. `aw_glm_check()` finds it, proves it, and gives a limit and a p-value that hold in small groups. [Step-by-step guide](articles/logistic-regression.html)
+- **What Arwad calculates is written down first.** Each method gets a specification with laws that hold for every data set, and a program in another language checks them on random data after every change. [How it works](articles/specification.html)
 - **Meta-analysis: what do the studies say together?** `aw_meta()` gives the mean effect, the effect to expect in the next study and the reasons why studies differ, with limits that hold with few studies and a verdict in words. [Step-by-step guide](articles/meta-analysis.html)
 - **Volatility: did the rule calm the market?** Prices have calm and restless times. `aw_garch()` says whether a rule changed the volatility, whether falls shake a market more than rises, and how large the risk of tomorrow is, with a verdict in words. [Step-by-step guide](articles/volatility.html)
 - **Time series: did the change work?** A new law, a price, a treatment: `aw_its()` says whether the numbers changed because of it, with tests that hold in short series and a verdict in words. `aw_arima_select()` finds the best forecasting model, and `aw_forecast_check()` says whether its forecasts are any good. [Step-by-step guide](articles/time-series.html)
@@ -134,6 +136,8 @@ Most meta-analyses have few studies, and then the usual limits are too narrow: i
 
 **R's answers, bit for bit.** Compiled code draws from R's own random-number streams and calls R's own BLAS, LAPACK and QR. Every engine is checked against its reference package on Linux, macOS and Windows in every test run.
 
+**Checked against the definition, not only against other software.** What a method calculates is written in a [specification](articles/specification.html) with laws that hold for every data set. Three methods have theirs, the others follow one by one.
+
 **Native speed, no new language.** Loops run 11 to 33 times faster than R's byte code, and the bootstrap engines 7 to 15 times faster than the same algorithm in R. Nothing has to be rewritten in C or C++.
 
 **All of CRAN, still there.** Arwad is an R package today: it compiles the functions you choose and leaves the rest to GNU R. Anything it cannot compile runs in R, with a message that says why.
@@ -147,6 +151,7 @@ Each analysis is checked against its reference package; the design decision reco
 | Compile your own functions | `aw_compile()` | GNU R | bit for bit on the 206-function corpus |
 | Regression bootstrap (OLS; weighted *) | `aw_boot_ols()` | `stats::lm` | bit for bit on 55 designs; weighted on 50 |
 | Generalised linear models: logistic, Poisson, Gaussian | `aw_glm_fit()`, `aw_boot_glm()` | `stats::glm` | identical on 165 fits, warnings included |
+| Logistic and Poisson models without finite estimates: proof, limit, p-value * | `aw_glm_check()` | linear programming; complete counts of all outcomes | the same verdict on 3,994 random data sets; false findings in at most 3.7% of studies without a difference ([specification](https://github.com/bashar-al-agha/arwad/blob/main/spec/methods/glm/README.md)) |
 | PLS-SEM bootstrap | `aw_boot_pls()` | `seminr` | bit for bit on 159 models (HTMT within four units in the last place) ([ADR-0006](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0006-pls-sem-engine.md)) |
 | BC and BCa confidence intervals | `aw_pls_ci()` | `seminr`, `boot` | percentile limits bit for bit on 80 models ([ADR-0007](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0007-pls-sem-confidence-intervals.md)) |
 | PLSpredict, Q²predict, CVPAT | `aw_predict_pls()`, `aw_q2_predict()`, `aw_assess_cvpat()` | `seminr`, `seminrExtras` | bit for bit ([ADR-0008](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0008-pls-predict.md)) |

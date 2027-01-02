@@ -5,7 +5,7 @@ description: >
   after that, and every milestone since the start.
 ---
 
-*Updated 24 December 2026.*
+*Updated 2 January 2027.*
 
 Arwad began on 24 October 2026. Two months later it is a compiler for R with ready-made engines for regression, panel data, time series, volatility, meta-analysis, PLS-SEM and efficiency analysis, checked against the R packages that researchers already use.
 
@@ -14,7 +14,7 @@ Arwad began on 24 October 2026. Two months later it is a compiler for R with rea
 | Part | Today |
 |---|---|
 | Releases to cite | Two, each with its own DOI: [0.1.0](https://doi.org/10.5281/zenodo.23725078) (28 October 2026) and [0.2.0](https://doi.org/10.5281/zenodo.24496190) (24 November 2026) |
-| Regression | Bootstrap of linear models, also weighted; logistic, Poisson and Gaussian models and their bootstrap |
+| Regression | Bootstrap of linear models, also weighted; logistic, Poisson and Gaussian models and their bootstrap; a check of whether a logistic or Poisson model has estimates at all |
 | PLS-SEM | 15 analyses: the bootstrap, BC and BCa intervals, PLSpredict, Q²predict, CVPAT, MICOM, the permutation test, PLS-MGA, FIMIX-PLS, PLS-POS, CTA-PLS, the Gaussian copula, IPMA, NCA and cIPMA. Checked on up to 159 models |
 | Panel data | Fixed and random effects, clustered standard errors, the Hausman test and its companions, the bootstrap over units, p-values for studies with few units, and a check of the conclusion over all defensible models |
 | Time series | Interrupted time series (did a change work?), ARIMA models at the maximum of the exact likelihood, the choice of the model, forecasts, and a check of the forecasts |
@@ -23,9 +23,18 @@ Arwad began on 24 October 2026. Two months later it is a compiler for R with rea
 | Efficiency | Data envelopment analysis with four returns to scale and two directions, and its bootstrap |
 | Conclusion checks | Four experimental checks of whether a survey's conclusion survives wrong answers or weak scales |
 | Your own code | `aw_compile()` turns R functions into native code; 206 test functions, every one with R's results bit for bit |
-| Tests | More than 26,800 checks on each of Linux, macOS and Windows after every change |
+| Specification | Three methods have a written definition with laws that are checked on random data after every change; the others follow |
+| Tests | More than 30,000 checks on each of Linux, macOS and Windows after every change |
 
 What each analysis is compared with, and how closely it agrees, is in the table [What Arwad covers](../index.html#what-arwad-covers).
+
+## Added in January 2027
+
+These are in the development version, not in release 0.2.0.
+
+- **Does the coefficient have an estimate at all?** If nobody in one group had the event, a logistic regression has no finite estimate. `glm()` then reports a number that means nothing, for 138 of 313 such data sets without a warning. `aw_glm_check()` finds these coefficients, proves it from the data, and gives a limit and a p-value that hold in small groups. [Step-by-step guide](logistic-regression.html) · [experiments](https://github.com/bashar-al-agha/arwad/blob/main/research/glm/README.md)
+- **The specification.** Arwad owns the statistical specification; R, Goose and Blood are implementation technologies underneath it. Each method gets a definition with laws that hold for every data set, and a program in another language, Blood, checks them on 20,000 random data sets each after every change. [How it works](specification.html) · [decision](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0025-specification.md)
+- **Are the losses of the same cases compared?** `aw_assess_cvpat_compare()` compares two PLS-SEM models case by case. With `case_ids` it first checks that both models have the same cases in the same order, the same targets and the same observed values. [How it was checked](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0026-checked-cvpat.md)
 
 ## Added in December 2026
 
@@ -53,8 +62,9 @@ These are in the development version, not in release 0.2.0.
 
 ## After that
 
-1. **Arwad in the browser:** load a CSV file on this website and run a bootstrap on your own computer, without writing code
-2. **A methods paper** on the compiler and its engines
+1. **More specifications:** meta-analysis, efficiency analysis and time series get their laws next, and then a checker in the browser says which laws a result satisfies
+2. **Arwad in the browser:** load a CSV file on this website and run a bootstrap on your own computer, without writing code
+3. **A methods paper** on the compiler and its engines
 
 The whole plan, from the first tests to a runtime of its own, is in the [roadmap](about.html#roadmap).
 
@@ -65,6 +75,7 @@ The whole plan, from the first tests to a runtime of its own, is in the [roadmap
 
 ## Every milestone
 
+- **2 Jan 2027. [What Arwad calculates is written down first](specification.html).** The project lead decided on 29 December that Arwad owns the statistical specification and that R, Goose and Blood are implementation technologies underneath it ([ADR-0025](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0025-specification.md)). Three methods have a specification with 15 laws in all. The first check that follows one, `aw_glm_check()`, finds [coefficients that have no estimate](logistic-regression.html). The experiments for it also found a mistake in one of Arwad's own engines before anybody could use it.
 - **24 Dec 2026. [The engines come ready-made](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0024-ready-made-engines.md).** The native code of all 14 engines is written into the package on GitHub, so that its users need no compiler. The results are the same to the last bit.
 - **24 Dec 2026. [Meta-analysis: what do the studies say together?](meta-analysis.html)** With `aw_effect()` and `aw_meta()` all eight engines of phase 2 of the [roadmap](about.html#roadmap) are in the development version. The estimates are those of `metafor` on 500 random meta-analyses. The limits are new: with ten studies or more they come from the signs of the studies, with fewer from the largest p-value over every heterogeneity that fits ([ADR-0023](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0023-meta-analysis.md)). In simulations without an effect the usual method was wrong in up to 34% of the cases, several effects per study treated as independent in up to 47%, `aw_meta()` in at most 6% ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/meta/README.md)).
 - **24 Dec 2026. [Volatility: did the rule calm the market, and how large is the risk?](volatility.html)** `aw_garch()` estimates GARCH, GJR and EGARCH models with the numbers of the published benchmark for GARCH software and tests their effects with simulated series ([ADR-0022](https://github.com/bashar-al-agha/arwad/blob/main/docs/adr/0022-garch.md)). Three findings on the way: the usual tests with robust standard errors report effects that are not there in 3% to 21% of the series, depending on the effect and the shocks; the highest peak of the EGARCH likelihood was no estimate in 9% to 68% of the simulated series, because its variances depend on the first one for ever; and the persistence of GJR models is wrong when the shocks are skewed, because half of them are taken to be falls ([evidence](https://github.com/bashar-al-agha/arwad/blob/main/research/garch/README.md)).

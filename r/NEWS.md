@@ -1,5 +1,27 @@
 # arwad 0.2.0.9000
 
+* `aw_assess_cvpat_compare()` now accepts an optional `case_ids` list.
+  Save the keys for each model in fitted row order. Arwad checks the keys,
+  target indicator assignments, modes and observed values before resampling.
+  Calls without keys retain the existing behaviour.
+
+* New `aw_glm_check()`: does a logistic or Poisson regression have estimates at all? If
+  the predictors tell the outcome of some cases with certainty, for example because
+  nobody in one group had the event, a coefficient has no finite estimate. `glm()` then
+  reports the number at which it stopped, often near 20 with a huge standard error and a
+  p-value near 1. That reads like "no effect", although the data say the opposite, and
+  often there is no warning. `aw_glm_check()` proves from the data whether finite
+  estimates exist, and the proof is in the result, so that anybody can check it. For a
+  coefficient without one it says whether it grows or falls without end, and gives a
+  limit and a p-value that also hold in small groups. It also says how far the
+  coefficients are from the maximum of the likelihood and which predictors are
+  combinations of others. In experiments with two equal groups its p-values found a
+  difference that is not there in at most 3.7% of the studies, the usual comparison with the
+  chi-squared distribution in up to 8.5%. It is the first check that follows a specification
+  (`spec/methods/glm`), whose laws GitHub tests on random data after every change with a
+  program written in another language, Blood (ADR-0025). Guide:
+  <https://arwad.dev/articles/logistic-regression.html>.
+
 * arwad can be installed with one line, and its own engines come compiled:
   `install.packages("arwad", repos = c("https://arwad.dev", getOption("repos")))`.
   They run at once, without Goose and, on Windows and macOS, without a C compiler. In a

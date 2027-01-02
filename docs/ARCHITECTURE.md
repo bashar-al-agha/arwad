@@ -2,6 +2,32 @@
 
 This document describes how Arwad is built and why. Decisions with lasting consequences are recorded separately as ADRs in [adr/](adr/).
 
+## The specification comes first
+
+Arwad owns the statistical specification. R, Goose and Blood are implementation technologies underneath it ([ADR-0025](adr/0025-specification.md), decision of the project lead, 29 December 2026). What a method calculates is written in [`spec/`](../spec/), with laws that hold for every data set; the rest of this document is about how it is calculated.
+
+```
+         Specification (spec/): the question, the definition, the laws, reference cases
+                                          │
+              ┌───────────────────────────┼───────────────────────────┐
+              ▼                           ▼                           ▼
+              R                         Goose                       Blood
+   the language that            compiles what takes          checks the laws on random
+   researchers write, and       long: the engines            data today; later a checker
+   everything not compiled                                   in the browser and a second
+                                                             implementation
+```
+
+Five principles decide what belongs into Arwad. Every specification says what each of them means for its method.
+
+| Principle | What it says |
+|---|---|
+| Compatibility | Preserve researchers' existing R workflows |
+| Performance | Accelerate computationally intensive statistics |
+| Verification | Detect supported categories of statistical mistakes |
+| Uncertainty | Preserve statistical dependence throughout calculations |
+| Reproducibility | Make scientific conclusions independently inspectable |
+
 ## 1. Goals and non-goals
 
 **Goals**
@@ -112,7 +138,7 @@ Arwad ships as an R package (`library(arwad)`). All of R and CRAN keeps working 
 
 A new R runtime, written from documentation, with:
 
-- an evaluator for full R semantics (closures, promises, environments, conditions and restarts, S3, S4, reference classes). These are graph-shaped objects with unbounded lifetimes, so this tier needs a garbage collector and is written in a GC-capable implementation language (Rust, C++ or Zig; decided by ADR at the start of Phase 4);
+- an evaluator for full R semantics (closures, promises, environments, conditions and restarts, S3, S4, reference classes). These are graph-shaped objects with unbounded lifetimes, so this tier needs a garbage collector and is written in an implementation language that can express one (Rust, C++, Zig or Blood; decided by ADR at the start of Phase 4);
 - an **R C-API compatibility layer** that offers the documented API of *Writing R Extensions* so compiled CRAN packages load unchanged; it is prioritised by measured symbol usage across CRAN ([COMPATIBILITY.md](COMPATIBILITY.md));
 - a package loader for `DESCRIPTION`, `NAMESPACE` and lazy-load databases;
 - re-implementations of the base and recommended packages, which is the largest single body of work.
@@ -121,6 +147,7 @@ The static tier is unchanged; it simply gains a second host.
 
 ## 6. Determinism and numerical equivalence
 
+- **Laws:** what the definition of a method demands of every result is checked on random data by a program in another language that shares no code with the engines ([`verify/`](../verify/), [ADR-0025](adr/0025-specification.md)).
 - **Random numbers:** R's default generators (Mersenne-Twister; inversion for normals; rejection sampling for `sample()` since R 3.6.0) are re-implemented bit-for-bit, so `set.seed(n)` yields identical streams in R and Arwad.
 - **Floating point:** no fast-math. Reductions use a documented order. R accumulates `sum()` and `mean()` in `long double` (80-bit on x86-64 GCC builds, including R for Windows); the static tier matches that per back end, and back ends that cannot are flagged.
 - **Reference data:** equivalence suites include the NIST Statistical Reference Datasets for linear regression (Longley, Norris, Pontius, Filip, Wampler), whose certified values test ill-conditioned problems.

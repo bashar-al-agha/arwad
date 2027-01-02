@@ -63,6 +63,8 @@ navbar:
         href: articles/get-started.html
       - text: A PLS-SEM study with Arwad, step by step
         href: articles/pls-sem.html
+      - text: "Logistic regression: when a coefficient has no estimate"
+        href: articles/logistic-regression.html
       - text: Efficiency analysis (DEA) with Arwad, step by step
         href: articles/dea.html
       - text: Panel data, fixed or random effects, step by step
@@ -87,6 +89,8 @@ navbar:
     design:
       text: Design
       menu:
+      - text: What Arwad calculates is written down first
+        href: articles/specification.html
       - text: What compiles (the R subset)
         href: https://github.com/bashar-al-agha/arwad/blob/main/spec/subset-v0.md
       - text: Architecture
@@ -122,12 +126,14 @@ articles:
   contents:
   - articles/get-started
   - articles/pls-sem
+  - articles/logistic-regression
   - articles/dea
   - articles/panel
   - articles/time-series
   - articles/volatility
   - articles/meta-analysis
   - articles/conclusion-checks
+  - articles/specification
   - articles/progress
   - articles/about
 - title: Site
@@ -260,9 +266,15 @@ reference:
   - aw_ordinal_audit
   - aw_ordinal_items
   - aw_ordinal_bounds
-- title: Regression engines
-  desc: Compiled OLS and GLM fits and case-resampling bootstraps, identical to R's.
+- title: Regression
+  desc: >
+    Does a logistic or Poisson regression have estimates at all, or is the reported
+    number only where the calculation stopped?
+    [Step by step guide](../articles/logistic-regression.html); development version: not
+    in release 0.2.0. And compiled OLS and GLM fits and case-resampling bootstraps,
+    identical to R's.
   contents:
+  - aw_glm_check
   - aw_glm_fit
   - aw_boot_glm
   - aw_boot_ols

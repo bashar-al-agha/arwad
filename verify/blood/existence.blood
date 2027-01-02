@@ -1,0 +1,136 @@
+/// Do finite estimates exist? The engine's answer comes with a proof, and the proof is checked
+/// here with nothing but the data.
+namespace arwad
+
+/// `verdict` 1: finite estimates exist, and `cases` has the multipliers that prove it; 2: they do
+/// not, and `d` is the direction that proves it; 3: the engine found no proof. `told` is the number
+/// of cases whose outcome the predictors tell with certainty.
+pub struct Existence { status: i32, verdict: f64, told: f64, d: Vec<f64>, cases: Vec<f64> }
+
+/// Small data sets in which finite estimates are often missing: yes or no, shares and counts,
+/// predictors with few values, and outcomes that follow a predictor more or less closely.
+pub fn draw_sparse(mut t: std.Tape) -> Data {
+    let family: i32 = t.uint_span(1u64, 2u64).to_i32()
+    let p: u64 = t.uint_span(1u64, 5u64)
+    let n: u64 = t.uint_span(3u64, 24u64)
+    let most: i64 = t.uint_span(1u64, 6u64).to_i64()
+    let x: Vec<f64> = []
+    for j in 0u64..p {
+        for _i in 0u64..n { x.push(if j == 0u64 { 1.0f64 } else { t.int_span(-most, most).to_f64() / 2.0f64 }) }
+    }
+    let follows: u64 = t.uint_span(0u64, 3u64)
+    let edge: f64 = t.int_span(-most, most).to_f64() / 2.0f64
+    let y: Vec<f64> = []
+    let w: Vec<f64> = []
+    for i in 0u64..n {
+        let above: bool = d_last(x, n, p, i) > edge
+        let clear: bool = t.uint_span(0u64, 3u64) < follows
+        let trials: u64 = if family == 1i32 && t.uint_span(0u64, 3u64) == 0u64 { t.uint_span(2u64, 4u64) } else { 1u64 }
+        if family == 1i32 {
+            let yes: u64 = if clear { if above { trials } else { 0u64 } } else { t.uint_span(0u64, trials) }
+            y.push(yes.to_f64() / trials.to_f64())
+        } else {
+            y.push(if clear && !above { 0.0f64 } else { t.uint_span(0u64, 2u64).to_f64() })
+        }
+        w.push(trials.to_f64())
+    }
+    Data { n, p, family, x, y, w }
+}
+
+fn d_last(x: Vec<f64>, n: u64, p: u64, i: u64) -> f64 { x[i + (p - 1u64) * n] }
+
+/// Where the outcome of each case lies in its range: 1 at the upper end, -1 at the lower, 0 inside.
+pub fn ends(d: Data) -> Vec<f64> {
+    let side: Vec<f64> = []
+    for i in 0u64..d.n {
+        side.push(if d.y[i] == 0.0f64 { -1.0f64 } else if d.family == 1i32 && d.y[i] == 1.0f64 { 1.0f64 } else { 0.0f64 })
+    }
+    side
+}
+
+pub fn existence(d: Data, side: Vec<f64>) -> Existence needs { Engines } {
+    let size: u64 = 4u64 + d.p + d.n
+    let out: Vec<f64> = std.Vec.filled<f64>(size, 0.0f64)
+    let len: i64 = 0i64
+    let rows: i64 = 0i64
+    let cols: i64 = 0i64
+    let room = out.slice_mut(0u64, size)
+    let status: i32 = Engines.exists(d.x.view_of(), d.n.to_i64(), d.p.to_i64(), side.view_of(), mut room, mut len, mut rows, mut cols)
+    let way: Vec<f64> = []
+    let cases: Vec<f64> = []
+    // A redundant predictor has no number of its own: the direction does without it.
+    for j in 0u64..d.p { way.push(if out[4u64 + j].is_nan() { 0.0f64 } else { out[4u64 + j] }) }
+    for i in 0u64..d.n { cases.push(out[4u64 + d.p + i]) }
+    Existence { status, verdict: out[0], told: out[2], d: way, cases }
+}
+
+/// Does the proof hold? Numbers that have to be zero may differ from it by `ROUNDING` of the size
+/// of what was added up.
+pub const ROUNDING: f64 = 1.0e-9f64
+
+pub fn holds_up(d: Data, side: Vec<f64>, e: Existence) -> bool {
+    let size: Vec<f64> = []
+    for j in 0u64..d.p {
+        let most: f64 = 0.0f64
+        for i in 0u64..d.n { if d.x[i + j * d.n].abs() > most { most = d.x[i + j * d.n].abs() } }
+        size.push(most)
+    }
+    if e.status != 0i32 { return false }
+    if e.verdict == 1.0f64 {
+        // Multipliers with the sign of the side of each case, under which every predictor adds up
+        // to zero: along no direction can all cases gain.
+        let all: f64 = 0.0f64
+        for i in 0u64..d.n {
+            if side[i] != 0.0f64 && !(side[i] * e.cases[i] > 0.0f64) { return false }
+            all = all + e.cases[i].abs()
+        }
+        for j in 0u64..d.p {
+            let total: f64 = 0.0f64
+            for i in 0u64..d.n { total = total + d.x[i + j * d.n] * e.cases[i] }
+            if !(total.abs() <= ROUNDING * size[j] * all) { return false }
+        }
+        return true
+    }
+    if e.verdict != 2.0f64 { return false }
+    // A direction along which no case loses and at least one gains.
+    let all: f64 = 0.0f64
+    for j in 0u64..d.p { all = all + size[j] * e.d[j].abs() }
+    let gain: u64 = 0u64
+    for i in 0u64..d.n {
+        let change: f64 = 0.0f64
+        for j in 0u64..d.p { change = change + d.x[i + j * d.n] * e.d[j] }
+        if side[i] == 0.0f64 {
+            if !(change.abs() <= ROUNDING * all) { return false }
+        } else {
+            if !(side[i] * change >= -ROUNDING * all) { return false }
+            if side[i] * change > ROUNDING * all { gain = gain + 1u64 }
+        }
+    }
+    gain > 0u64 && gain.to_f64() == e.told
+}
+
+/// With the constant and one predictor, and only yes or no, the answer can be read from the data:
+/// no finite estimates exist if all answers are the same, or if the predictor differs between the
+/// cases and no case with one answer lies above a case with the other.
+pub fn plain_answer(d: Data) -> f64 {
+    let yes: u64 = 0u64
+    let no: u64 = 0u64
+    let yes_low: f64 = std.f64.INFINITY
+    let yes_high: f64 = -std.f64.INFINITY
+    let no_low: f64 = std.f64.INFINITY
+    let no_high: f64 = -std.f64.INFINITY
+    for i in 0u64..d.n {
+        let v: f64 = d.x[i + d.n]
+        if d.y[i] == 1.0f64 {
+            yes = yes + 1u64
+            if v < yes_low { yes_low = v }
+            if v > yes_high { yes_high = v }
+        } else {
+            no = no + 1u64
+            if v < no_low { no_low = v }
+            if v > no_high { no_high = v }
+        }
+    }
+    let same: bool = yes_low == no_low && yes_high == no_high && yes_low == yes_high
+    if yes == 0u64 || no == 0u64 { 2.0f64 } else if !same && (yes_low >= no_high || no_low >= yes_high) { 2.0f64 } else { 1.0f64 }
+}

@@ -50,6 +50,7 @@
 |---|---|---|
 | A PLS-SEM study | `aw_boot_pls()`, `aw_pls_ci()`, `aw_predict_pls()` and the other analyses the Primer asks for ([guide](https://arwad.dev/articles/pls-sem.html)) | The objects and numbers of `seminr`. The bootstrap is 19.3× faster on the same four cores (14.4× with formative constructs, 8.5× with reflective ones, 6.8× with moderation), PLSpredict 12.2×, CVPAT 8.5× |
 | A regression with a bootstrap | `aw_boot_ols()`, `aw_boot_glm()` | The numbers of `lm()` and `glm()`, 43.7× faster than an `lm()` loop and 10.8× faster than a `glm()` loop |
+| A rare event or a small group in a logistic regression | `aw_glm_check()` ([guide](https://arwad.dev/articles/logistic-regression.html)) * | Finds coefficients that have no estimate at all, which `glm()` often reports without a warning; proves it from the data, and gives a limit and a p-value that hold in small groups |
 | The same firms, hospitals or countries over several years | `aw_panel()`, `aw_boot_panel()`, `aw_panel_wild()`, `aw_panel_robustness()` ([guide](https://arwad.dev/articles/panel.html)) * | 1,000 resamples of a random-effects model in 0.04 s instead of 40 s with a loop over `plm()`; p-values that hold with 10 units; an answer to "does the conclusion hold in every defensible model?" |
 | Did a law, a price or a treatment work? What comes next? | `aw_its()`, `aw_arima_select()`, `aw_forecast_check()` ([guide](https://arwad.dev/articles/time-series.html)) * | Tests that hold in short series, ARIMA models at the maximum of the exact likelihood, and a check of whether the forecasts are any good |
 | Did a rule calm the market? How large is the risk? | `aw_garch()`, `aw_garch_check()` ([guide](https://arwad.dev/articles/volatility.html)) * | GARCH models with the estimates of the published benchmark, tests of their effects that hold, and a verdict in words |
@@ -85,6 +86,18 @@ Arwad joins the two. People keep writing R. The parts of a program that do numer
 ## Why "Arwad"
 
 Arwad is Syria's only inhabited island: the ancient Phoenician city of Arados, whose sailors carried the alphabet across the Mediterranean. Like Java and Kotlin, this language is named after an island. (Working title until 24 October 2026: R-Goose.)
+
+## Five principles
+
+Arwad owns the statistical specification; R, Goose and Blood are implementation technologies underneath it ([ADR-0025](docs/adr/0025-specification.md)). What a method calculates is written down first, in [`spec/`](spec/), with laws that hold for every data set.
+
+1. **Compatibility.** Preserve researchers' existing R workflows.
+2. **Performance.** Accelerate computationally intensive statistics.
+3. **Verification.** Detect supported categories of statistical mistakes.
+4. **Uncertainty.** Preserve statistical dependence throughout calculations.
+5. **Reproducibility.** Make scientific conclusions independently inspectable.
+
+What exists for each of them today, and what does not exist yet, is in the [decision record](docs/adr/0025-specification.md).
 
 ## Architecture in brief
 
@@ -130,6 +143,8 @@ Details, durations and dependencies: [docs/ROADMAP.md](docs/ROADMAP.md).
 | [docs/AGENT_TEAM.md](docs/AGENT_TEAM.md) | The ten builder–verifier duets and how they are run |
 | [docs/BENCHMARK_METHOD.md](docs/BENCHMARK_METHOD.md) | How performance is measured and reported |
 | [docs/adr/](docs/adr/) | Architecture decision records |
+| [spec/](spec/) | What each method calculates, with its laws and reference cases |
+| [verify/](verify/) | The laws checked on random data, in another language (Blood) |
 | [spec/subset-v0.md](spec/subset-v0.md) | The R subset the Phase 1 compiler accepts, with implementation status |
 | [r/](r/) | The `arwad` R package: `aw_compile()`, its tests, and the equivalence corpus |
 | [research/](research/) | CRAN census data and the script that produces it |

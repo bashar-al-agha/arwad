@@ -32,6 +32,8 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      # For the reference cases of the specification, which are not part of the package.
+      ARWAD_SPEC: ${{ github.workspace }}/spec
     steps:
       - uses: actions/checkout@v4
 
@@ -172,6 +174,65 @@ jobs:
           name: arwad-source
           path: repository
 
+  # The laws of the specification (spec/, ADR-0025) on random data, checked by a program in
+  # another language that calls the engines of the package for users without R in between.
+  laws:
+    name: Laws of the specification (Blood)
+    needs: engines
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Every law has a test
+        run: Rscript scripts/spec.R
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: arwad-source
+          path: source
+
+      - name: The engines as plain C functions
+        run: |
+          mkdir made
+          tar -xzf source/src/contrib/arwad_*.tar.gz -C made
+          MAKEFLAGS=-j4 R CMD INSTALL --no-docs source/src/contrib/arwad_*.tar.gz
+          Rscript scripts/flat.R made/arwad/src verify
+
+      - uses: actions/cache@v4
+        with:
+          path: blood
+          key: blood-0.0.26-linux-x86_64
+
+      # Blood is pre-alpha: this version and no other, known by its checksum.
+      - name: Install Blood
+        run: |
+          if [ ! -f blood/ready ]; then
+            curl -fsSL -o blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-linux-x86_64.tar.gz
+            echo "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  blood.tar.gz" | sha256sum -c -
+            mkdir -p blood && tar -xzf blood.tar.gz -C blood && rm blood.tar.gz && touch blood/ready
+          fi
+          exe=$(find "$PWD/blood" -maxdepth 3 -type f -name blood | head -n 1)
+          "$exe" --version
+          dirname "$exe" >> "$GITHUB_PATH"
+
+      - name: The laws
+        run: |
+          set -o pipefail
+          cd verify/blood
+          blood pkg lock
+          export LIBRARY_PATH=$PWD/vendor/lib LD_LIBRARY_PATH=$PWD/vendor/lib:$(R RHOME)/lib
+          blood test --engine native --show-output --slowest 20 2>&1 | tee ../../laws.txt
+
+      - name: Table of the laws
+        run: |
+          set -o pipefail
+          Rscript scripts/spec.R laws.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
   # All tests with this package, without Goose, on three systems; for other versions of R
   # and for Intel Macs only the binary package and its first calls. The artifacts together
   # are a package repository.
@@ -192,6 +253,7 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       MAKEFLAGS: -j4
+      ARWAD_SPEC: ${{ github.workspace }}/spec
     steps:
       - uses: actions/checkout@v4
 
