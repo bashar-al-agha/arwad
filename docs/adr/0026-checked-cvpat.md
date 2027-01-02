@@ -1,4 +1,4 @@
-# ADR 0025 — Check the inputs to paired CVPAT comparisons
+# ADR 0026 — Check the inputs to paired CVPAT comparisons
 
 **Status** Proposed for project lead review.
 
@@ -19,8 +19,8 @@ objects before any resampling. Never silently reorder a fitted model.
 Keep the default call and the existing numerical engines unchanged.
 
 Use R for enforcement at the API boundary. Keep the optional Blood experiment
-under `research/verification/` to test the ordered-key rule on opaque positive
-integers. No compiler, new package dependency, user identifiers or subprocess
+under `verify/blood/` to test the ordered-key rule on opaque positive
+integers. No Blood compiler, new package dependency or subprocess
 are required by the R package for this experiment. Retain the Goose kernels.
 
 ## Consequences

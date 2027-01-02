@@ -1,0 +1,68 @@
+/// The count behind the comparison of two groups (PLS-MGA): how many pairs (j, i) have
+/// 2 m1 - a[j] - 2 m2 + b[i] > 0. The numbers are multiples of 1/8, so all sums are exact.
+namespace arwad
+
+fn eighths(mut t: std.Tape, n: u64) -> Vec<f64> {
+    let v: Vec<f64> = []
+    for _i in 0u64..n { v.push(t.int_span(-64i64, 64i64).to_f64() / 8.0f64) }
+    v
+}
+
+fn count(a: Vec<f64>, b: Vec<f64>, m1: f64, m2: f64) -> f64 needs { Engines } {
+    let out: Vec<f64> = std.Vec.filled<f64>(1u64, -1.0f64)
+    let len: i64 = 0i64
+    let rows: i64 = 0i64
+    let cols: i64 = 0i64
+    let room = out.slice_mut(0u64, 1u64)
+    let status: i32 = Engines.mga_count(a.view_of(), b.view_of(), m1, m2, mut room, mut len, mut rows, mut cols)
+    if status == 0i32 && len == 1i64 { out[0] } else { -1.0f64 }
+}
+
+test "MGA-1 the count is the number of pairs" {
+    provide { Engines } {
+        holds("MGA-1", verify.check(name: "MGA-1", seed: 201u64, trials: TRIALS) { mut t =>
+            let n: u64 = t.uint_span(1u64, 60u64)
+            let a: Vec<f64> = eighths(mut t, n)
+            let b: Vec<f64> = eighths(mut t, n)
+            let m1: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
+            let m2: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
+            let pairs: u64 = 0u64
+            for j in 0u64..n {
+                for i in 0u64..n { if 2.0f64 * m1 - a[j] > 2.0f64 * m2 - b[i] { pairs = pairs + 1u64 } }
+            }
+            count(a, b, m1, m2) == pairs.to_f64()
+        })
+    }
+}
+
+/// `ties` false: the pairs that are equal are forgotten.
+fn both_ways(mut t: std.Tape, ties: bool) -> bool needs { Engines } {
+    let n: u64 = t.uint_span(1u64, 60u64)
+    let a: Vec<f64> = eighths(mut t, n)
+    let b: Vec<f64> = eighths(mut t, n)
+    let m1: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
+    let m2: f64 = t.int_span(-64i64, 64i64).to_f64() / 8.0f64
+    let equal: u64 = 0u64
+    for j in 0u64..n {
+        for i in 0u64..n { if ties && 2.0f64 * m1 - a[j] == 2.0f64 * m2 - b[i] { equal = equal + 1u64 } }
+    }
+    count(a, b, m1, m2) + count(b, a, m2, m1) + equal.to_f64() == (n * n).to_f64()
+}
+
+test "MGA-2 exchanging the groups counts the other pairs" {
+    provide { Engines } {
+        holds("MGA-2", verify.check(name: "MGA-2", seed: 202u64, trials: TRIALS) { mut t => both_ways(mut t, true) })
+        notices("MGA-2", verify.check(name: "MGA-2 falsified", seed: 252u64, trials: FALSIFIED) { mut t => both_ways(mut t, false) })
+    }
+}
+
+test "MGA-1 notices a mean that is wrong by 1/8" {
+    provide { Engines } {
+        notices("MGA-1", verify.check(name: "MGA-1 falsified", seed: 251u64, trials: FALSIFIED) { mut t =>
+            let n: u64 = t.uint_span(1u64, 60u64)
+            let a: Vec<f64> = eighths(mut t, n)
+            let b: Vec<f64> = eighths(mut t, n)
+            count(a, b, 0.0f64, 0.0f64) == count(a, b, 0.125f64, 0.0f64)
+        })
+    }
+}

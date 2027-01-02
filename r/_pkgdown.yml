@@ -260,9 +260,14 @@ reference:
   - aw_ordinal_audit
   - aw_ordinal_items
   - aw_ordinal_bounds
-- title: Regression engines
-  desc: Compiled OLS and GLM fits and case-resampling bootstraps, identical to R's.
+- title: Regression
+  desc: >
+    Does a logistic or Poisson regression have estimates at all, or is the reported
+    number only where the calculation stopped (development version: not in release
+    0.2.0)? And compiled OLS and GLM fits and case-resampling bootstraps, identical to
+    R's.
   contents:
+  - aw_glm_check
   - aw_glm_fit
   - aw_boot_glm
   - aw_boot_ols

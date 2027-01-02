@@ -1,0 +1,28 @@
+/// What all tests of laws share: how close is close, and how many data sets were checked.
+namespace arwad
+
+/// The largest distance of two sets of coefficients that count as the same, in standard errors.
+pub const STEP: f64 = 1.0e-5f64
+
+/// The largest difference of two deviances that count as the same, relative to their size plus one.
+pub const LEVEL: f64 = 1.0e-9f64
+
+/// The number of random data sets for each law, and for each falsified result.
+pub const TRIALS: u64 = 20000u64
+pub const FALSIFIED: u64 = 2000u64
+
+/// Prints how many data sets a law was checked on, for scripts/spec.R, and fails the test if one
+/// violates it: the message has the smallest such data set that was found.
+pub fn holds(law: str, p: verify.Proof<()>) needs { std.test.Asserts } {
+    if p is verify.Proof.Sampled { accepted, rejected, .. } {
+        let _ = dbg("law $law: $accepted data sets, $rejected set aside")
+    }
+    p.assert_ok()
+}
+
+/// Fails the test if a falsified result was not noticed.
+pub fn notices(law: str, p: verify.Proof<()>) needs { std.test.Asserts } {
+    let caught: bool = p is verify.Proof.Violated { .. }
+    if caught { let _ = dbg("law $law notices a falsified result") }
+    assert caught
+}

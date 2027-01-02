@@ -1,0 +1,308 @@
+/// The laws of spec/methods/glm, on random data. Each test starts with the number of its law, and
+/// each law is also shown a falsified result, which it has to notice.
+namespace arwad
+
+test "GLM-1 the coefficients are the maximum of the likelihood" {
+    provide { Engines } {
+        holds("GLM-1", verify.check(name: "GLM-1", seed: 101u64, trials: TRIALS) { mut t =>
+            let d: Data = draw_data(mut t)
+            let f: Fit = fit(d)
+            if usable(d, f) {
+                distance(d, f) <= STEP
+            } else {
+                t.reject()
+                true
+            }
+        })
+    }
+}
+
+test "GLM-1 notices a coefficient that is wrong by 0.001 of its standard error" {
+    provide { Engines } {
+        notices("GLM-1", verify.check(name: "GLM-1 falsified", seed: 151u64, trials: FALSIFIED) { mut t =>
+            let d: Data = draw_data(mut t)
+            let f: Fit = fit(d)
+            if usable(d, f) {
+                let j: u64 = t.uint_span(0u64, d.p - 1u64)
+                distance(d, moved(d, f, j, 1.0e-3f64)) <= STEP
+            } else {
+                t.reject()
+                true
+            }
+        })
+    }
+}
+
+test "GLM-2 the deviance belongs to the coefficients" {
+    provide { Engines } {
+        holds("GLM-2", verify.check(name: "GLM-2", seed: 102u64, trials: TRIALS) { mut t =>
+            let d: Data = draw_data(mut t)
+            let f: Fit = fit(d)
+            if usable(d, f) {
+                near(f.deviance, deviance(d, means(d, f.beta)), LEVEL)
+            } else {
+                t.reject()
+                true
+            }
+        })
+    }
+}
+
+test "GLM-2 notices a deviance that is wrong in the seventh digit" {
+    provide { Engines } {
+        notices("GLM-2", verify.check(name: "GLM-2 falsified", seed: 152u64, trials: FALSIFIED) { mut t =>
+            let d: Data = draw_data(mut t)
+            let f: Fit = fit(d)
+            if usable(d, f) {
+                near(f.deviance * (1.0f64 + 1.0e-7f64), deviance(d, means(d, f.beta)), LEVEL)
+            } else {
+                t.reject()
+                true
+            }
+        })
+    }
+}
+
+/// The engine's answer whether finite estimates exist, with its proof. `wrong` 1 exchanges the
+/// answers, 2 turns the proof of one case or the direction around.
+fn answered(mut t: std.Tape, wrong: u64) -> bool needs { Engines } {
+    let d: Data = draw_sparse(mut t)
+    let side: Vec<f64> = ends(d)
+    let e: Existence = existence(d, side)
+    if wrong == 1u64 { e.verdict = 3.0f64 - e.verdict }
+    if wrong == 2u64 {
+        for j in 0u64..d.p { e.d[j] = -e.d[j] }
+        e.cases[0] = -e.cases[0]
+        if side[0] == 0.0f64 && e.verdict == 1.0f64 {
+            t.reject()
+            return true
+        }
+    }
+    let f: Fit = fit(d)
+    // Fitted means that prove existence and an engine that denies it cannot both be right.
+    let denied: bool = clean(d, f) && proved(d, f) && e.verdict == 2.0f64
+    holds_up(d, side, e) && !denied
+}
+
+test "GLM-3 finite estimates exist exactly where the result says so" {
+    provide { Engines } {
+        holds("GLM-3", verify.check(name: "GLM-3", seed: 103u64, trials: TRIALS) { mut t => answered(mut t, 0u64) })
+        notices("GLM-3", verify.check(name: "GLM-3 exchanged", seed: 153u64, trials: FALSIFIED) { mut t => answered(mut t, 1u64) })
+        notices("GLM-3", verify.check(name: "GLM-3 turned", seed: 163u64, trials: FALSIFIED) { mut t => answered(mut t, 2u64) })
+    }
+}
+
+test "GLM-3 with one predictor the answer is the one that can be read from the data" {
+    provide { Engines } {
+        holds("GLM-3", verify.check(name: "GLM-3 one predictor", seed: 173u64, trials: TRIALS) { mut t =>
+            let n: u64 = t.uint_span(2u64, 16u64)
+            let most: i64 = t.uint_span(1u64, 12u64).to_i64()
+            let x: Vec<f64> = std.Vec.filled<f64>(n, 1.0f64)
+            for _i in 0u64..n { x.push(t.int_span(-most, most).to_f64() / 4.0f64) }
+            let y: Vec<f64> = []
+            let edge: f64 = t.int_span(-most, most).to_f64() / 4.0f64
+            let follows: u64 = t.uint_span(0u64, 4u64)
+            for i in 0u64..n {
+                let clear: bool = t.uint_span(0u64, 3u64) < follows
+                y.push(if clear { if x[n + i] > edge { 1.0f64 } else { 0.0f64 } } else { t.uint_span(0u64, 1u64).to_f64() })
+            }
+            let d: Data = Data { n, p: 2u64, family: 1i32, x, y, w: std.Vec.filled<f64>(n, 1.0f64) }
+            let side: Vec<f64> = ends(d)
+            let e: Existence = existence(d, side)
+            holds_up(d, side, e) && e.verdict == plain_answer(d)
+        })
+    }
+}
+
+/// The data with other units: predictor j becomes scale[j] x + shift[j].
+fn converted(d: Data, scale: Vec<f64>, shift: Vec<f64>) -> Data {
+    let x: Vec<f64> = []
+    for j in 0u64..d.p {
+        for i in 0u64..d.n { x.push(scale[j] * d.x[i + j * d.n] + shift[j]) }
+    }
+    Data { n: d.n, p: d.p, family: d.family, x, y: d.y.clone(), w: d.w.clone() }
+}
+
+fn other_units(mut t: std.Tape, wrong: f64) -> bool needs { Engines } {
+    let d: Data = draw_data(mut t)
+    let scale: Vec<f64> = [1.0f64]
+    let shift: Vec<f64> = [0.0f64]
+    let factors: [f64; 6] = [1.0f64, 0.01f64, 0.125f64, 2.54f64, 60.0f64, 1000.0f64]
+    for _j in 1u64..d.p {
+        scale.push(factors[t.uint_span(0u64, 5u64)])
+        shift.push(t.int_span(-30i64, 30i64).to_f64())
+    }
+    let e: Data = converted(d, scale, shift)
+    let f: Fit = fit(d)
+    let g: Fit = fit(e)
+    if usable(d, f) && usable(e, g) {
+        let back: Vec<f64> = [g.beta[0] + wrong]
+        for j in 1u64..d.p {
+            back.push(g.beta[j] * scale[j])
+            back[0] = back[0] + g.beta[j] * shift[j]
+        }
+        apart(d, f, back) <= STEP && near(g.deviance, f.deviance, LEVEL)
+    } else {
+        t.reject()
+        true
+    }
+}
+
+test "GLM-4 other units change no prediction and no deviance" {
+    provide { Engines } {
+        holds("GLM-4", verify.check(name: "GLM-4", seed: 104u64, trials: TRIALS) { mut t => other_units(mut t, 0.0f64) })
+        notices("GLM-4", verify.check(name: "GLM-4 falsified", seed: 154u64, trials: FALSIFIED) { mut t => other_units(mut t, 0.01f64) })
+    }
+}
+
+fn other_order(mut t: std.Tape, lost: u64) -> bool needs { Engines } {
+    let d: Data = draw_data(mut t)
+    let at: Vec<u64> = []
+    for i in 0u64..d.n { at.push(i) }
+    for i in 1u64..d.n {
+        let j: u64 = t.uint_span(0u64, i)
+        let one: u64 = at[i]
+        at[i] = at[j]
+        at[j] = one
+    }
+    at.truncate(d.n - lost)
+    let e: Data = cases(d, at)
+    let f: Fit = fit(d)
+    let g: Fit = fit(e)
+    if usable(d, f) && usable(e, g) {
+        apart(d, f, g.beta) <= STEP && near(g.deviance, f.deviance, LEVEL)
+    } else {
+        t.reject()
+        true
+    }
+}
+
+test "GLM-5 the order of the cases does not matter" {
+    provide { Engines } {
+        holds("GLM-5", verify.check(name: "GLM-5", seed: 105u64, trials: TRIALS) { mut t => other_order(mut t, 0u64) })
+        notices("GLM-5", verify.check(name: "GLM-5 falsified", seed: 155u64, trials: FALSIFIED) { mut t => other_order(mut t, 1u64) })
+    }
+}
+
+/// Every case with the weight k as k cases, a share out of k trials as k answers of yes or no.
+fn written_out(d: Data) -> Data {
+    let at: Vec<u64> = []
+    let y: Vec<f64> = []
+    let w: Vec<f64> = []
+    for i in 0u64..d.n {
+        let k: u64 = d.w[i].to_u64()
+        let yes: u64 = (d.y[i] * d.w[i] + 0.5f64).to_u64()
+        for c in 0u64..k {
+            at.push(i)
+            y.push(if d.family == 1i32 { if c < yes { 1.0f64 } else { 0.0f64 } } else { d.y[i] })
+            w.push(1.0f64)
+        }
+    }
+    let e: Data = cases(d, at)
+    Data { n: e.n, p: e.p, family: e.family, x: e.x.clone(), y, w }
+}
+
+fn weights(mut t: std.Tape, extra: f64) -> bool needs { Engines } {
+    let d: Data = draw_data(mut t)
+    let e: Data = written_out(d)
+    d.w[0] = d.w[0] + extra
+    let f: Fit = fit(d)
+    let g: Fit = fit(e)
+    if usable(d, f) && usable(e, g) {
+        apart(d, f, g.beta) <= STEP
+    } else {
+        t.reject()
+        true
+    }
+}
+
+test "GLM-6 a weight of k counts as much as k cases" {
+    provide { Engines } {
+        holds("GLM-6", verify.check(name: "GLM-6", seed: 106u64, trials: TRIALS) { mut t => weights(mut t, 0.0f64) })
+        notices("GLM-6", verify.check(name: "GLM-6 falsified", seed: 156u64, trials: FALSIFIED) { mut t => weights(mut t, 1.0f64) })
+    }
+}
+
+fn mirrored(mut t: std.Tape, sign: f64) -> bool needs { Engines } {
+    let family: i32 = if t.bool() { 1i32 } else { 3i32 }
+    let d: Data = draw_family(mut t, family)
+    let y: Vec<f64> = []
+    for i in 0u64..d.n { y.push(if family == 1i32 { 1.0f64 - d.y[i] } else { -d.y[i] }) }
+    let e: Data = Data { n: d.n, p: d.p, family, x: d.x.clone(), y, w: d.w.clone() }
+    let f: Fit = fit(d)
+    let g: Fit = fit(e)
+    if usable(d, f) && usable(e, g) {
+        let back: Vec<f64> = []
+        for j in 0u64..d.p { back.push(sign * g.beta[j]) }
+        apart(d, f, back) <= STEP && near(g.deviance, f.deviance, LEVEL)
+    } else {
+        t.reject()
+        true
+    }
+}
+
+test "GLM-7 exchanging yes and no changes only the signs" {
+    provide { Engines } {
+        holds("GLM-7", verify.check(name: "GLM-7", seed: 107u64, trials: TRIALS) { mut t => mirrored(mut t, -1.0f64) })
+        notices("GLM-7", verify.check(name: "GLM-7 falsified", seed: 157u64, trials: FALSIFIED) { mut t => mirrored(mut t, 1.0f64) })
+    }
+}
+
+fn smaller_model(mut t: std.Tape, wrong: f64) -> bool needs { Engines } {
+    let d: Data = draw_data(mut t)
+    if d.p < 2u64 {
+        t.reject()
+        return true
+    }
+    let out: u64 = t.uint_span(1u64, d.p - 1u64)
+    let x: Vec<f64> = []
+    for j in 0u64..d.p {
+        if j != out { for i in 0u64..d.n { x.push(d.x[i + j * d.n]) } }
+    }
+    let e: Data = Data { n: d.n, p: d.p - 1u64, family: d.family, x, y: d.y.clone(), w: d.w.clone() }
+    let f: Fit = fit(d)
+    let g: Fit = fit(e)
+    if usable(d, f) && usable(e, g) {
+        g.deviance * wrong >= f.deviance - LEVEL * (f.deviance + 1.0f64)
+    } else {
+        t.reject()
+        true
+    }
+}
+
+test "GLM-8 leaving out a predictor never lowers the deviance" {
+    provide { Engines } {
+        holds("GLM-8", verify.check(name: "GLM-8", seed: 108u64, trials: TRIALS) { mut t => smaller_model(mut t, 1.0f64) })
+        notices("GLM-8", verify.check(name: "GLM-8 falsified", seed: 158u64, trials: FALSIFIED) { mut t => smaller_model(mut t, 0.999f64) })
+    }
+}
+
+/// One more predictor that is a combination of the constant and the last one.
+fn redundant(mut t: std.Tape, own: f64) -> bool needs { Engines } {
+    let d: Data = draw_data(mut t)
+    let x: Vec<f64> = d.x.clone()
+    let a: f64 = t.int_span(-5i64, 5i64).to_f64()
+    let b: f64 = t.uint_span(1u64, 8u64).to_f64() / 2.0f64
+    for i in 0u64..d.n {
+        let last: f64 = d.x[i + (d.p - 1u64) * d.n]
+        x.push(a + b * last + (if i == 0u64 { own } else { 0.0f64 }))
+    }
+    let e: Data = Data { n: d.n, p: d.p + 1u64, family: d.family, x, y: d.y.clone(), w: d.w.clone() }
+    let f: Fit = fit(d)
+    let g: Fit = fit(e)
+    if usable(d, f) && (d.p > 1u64 || a + b != 0.0f64) {
+        let without: u64 = 0u64
+        for j in 0u64..e.p { if g.beta[j].is_nan() { without = without + 1u64 } }
+        g.status == 0i32 && g.code == 0.0f64 && g.rank == d.p.to_f64() && without == 1u64 && near(g.deviance, f.deviance, LEVEL)
+    } else {
+        t.reject()
+        true
+    }
+}
+
+test "GLM-9 a predictor that adds nothing gets no coefficient" {
+    provide { Engines } {
+        holds("GLM-9", verify.check(name: "GLM-9", seed: 109u64, trials: TRIALS) { mut t => redundant(mut t, 0.0f64) })
+        notices("GLM-9", verify.check(name: "GLM-9 falsified", seed: 159u64, trials: FALSIFIED) { mut t => redundant(mut t, 1.0f64) })
+    }
+}

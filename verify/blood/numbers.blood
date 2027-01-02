@@ -1,0 +1,38 @@
+/// Plain numerics for the checks. None of it comes from arwad's engines, so that one mistake
+/// cannot hide another.
+namespace arwad
+
+/// Solves `a x = b` for a symmetric, positive definite `a` (`p` by `p`, by columns). Both are
+/// overwritten, and `b` becomes `x`. False where `a` is not safely positive definite.
+pub fn solve_spd(mut a: Vec<f64>, mut b: Vec<f64>, p: u64) -> bool {
+    for j in 0u64..p {
+        let whole: f64 = a[j + j * p]
+        let d: f64 = whole
+        for k in 0u64..j { d = d - a[j + k * p] * a[j + k * p] }
+        if !(d > whole * 1.0e-10f64) { return false }
+        let root: f64 = d.sqrt()
+        a[j + j * p] = root
+        for i in (j + 1u64)..p {
+            let s: f64 = a[i + j * p]
+            for k in 0u64..j { s = s - a[i + k * p] * a[j + k * p] }
+            a[i + j * p] = s / root
+        }
+    }
+    for i in 0u64..p {
+        let s: f64 = b[i]
+        for k in 0u64..i { s = s - a[i + k * p] * b[k] }
+        b[i] = s / a[i + i * p]
+    }
+    for r in 0u64..p {
+        let i: u64 = p - 1u64 - r
+        let s: f64 = b[i]
+        for k in (i + 1u64)..p { s = s - a[k + i * p] * b[k] }
+        b[i] = s / a[i + i * p]
+    }
+    true
+}
+
+/// Is `a` within `tolerance` of `b`, relative to the size of `b` plus one?
+pub fn near(a: f64, b: f64, tolerance: f64) -> bool {
+    (a - b).abs() <= tolerance * (b.abs() + 1.0f64)
+}

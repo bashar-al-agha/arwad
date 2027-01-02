@@ -1,0 +1,210 @@
+/// Regression data, and what can be said about a fit from the data alone.
+/// Families: 1 binomial (logit), 2 Poisson (log), 3 Gaussian (identity).
+namespace arwad
+
+/// `n` cases and `p` columns, the design by columns; `w` the prior weights.
+pub struct Data { n: u64, p: u64, family: i32, x: Vec<f64>, y: Vec<f64>, w: Vec<f64> }
+
+/// What the engine returns: `code` 0 says that it converged with nothing to warn about.
+pub struct Fit { status: i32, beta: Vec<f64>, deviance: f64, code: f64, rank: f64 }
+
+/// Random data of a random family. The first column is the constant. All numbers are multiples of
+/// 1/4 or 1/8, so that a counterexample is easy to read.
+pub fn draw_data(mut t: std.Tape) -> Data {
+    let family: i32 = t.uint_span(1u64, 3u64).to_i32()
+    draw_family(mut t, family)
+}
+
+pub fn draw_family(mut t: std.Tape, family: i32) -> Data {
+    let p: u64 = t.uint_span(1u64, 4u64)
+    let n: u64 = t.uint_span(p + 4u64, 40u64)
+    let x: Vec<f64> = []
+    let y: Vec<f64> = []
+    let w: Vec<f64> = []
+    for j in 0u64..p {
+        for _i in 0u64..n {
+            x.push(if j == 0u64 { 1.0f64 } else { t.int_span(-20i64, 20i64).to_f64() / 4.0f64 })
+        }
+    }
+    for _i in 0u64..n {
+        if family == 1i32 {
+            let trials: u64 = t.uint_span(1u64, 4u64)
+            y.push(t.uint_span(0u64, trials).to_f64() / trials.to_f64())
+            w.push(trials.to_f64())
+        } else if family == 2i32 {
+            y.push(t.uint_span(0u64, 12u64).to_f64())
+            w.push(t.uint_span(1u64, 3u64).to_f64())
+        } else {
+            y.push(t.int_span(-40i64, 40i64).to_f64() / 8.0f64)
+            w.push(t.uint_span(1u64, 3u64).to_f64())
+        }
+    }
+    Data { n, p, family, x, y, w }
+}
+
+/// The cases `at` of the data, in this order; a case may come more than once.
+pub fn cases(d: Data, at: Vec<u64>) -> Data {
+    let x: Vec<f64> = []
+    let y: Vec<f64> = []
+    let w: Vec<f64> = []
+    for j in 0u64..d.p {
+        for i in 0u64..at.len() { x.push(d.x[at[i] + j * d.n]) }
+    }
+    for i in 0u64..at.len() {
+        y.push(d.y[at[i]])
+        w.push(d.w[at[i]])
+    }
+    Data { n: at.len(), p: d.p, family: d.family, x, y, w }
+}
+
+/// The engine's fit, with the settings of arwad's R functions: tolerance 1e-8, at most 25 steps.
+pub fn fit(d: Data) -> Fit needs { Engines } {
+    let size: u64 = d.p + 4u64
+    let out: Vec<f64> = std.Vec.filled<f64>(size, 0.0f64)
+    let len: i64 = 0i64
+    let rows: i64 = 0i64
+    let cols: i64 = 0i64
+    let room = out.slice_mut(0u64, size)
+    let status: i32 = Engines.glm(
+        d.x.view_of(), d.n.to_i64(), d.p.to_i64(), d.y.view_of(), d.w.view_of(), d.family, 0i32, 1.0e-8f64, 25i32,
+        mut room, mut len, mut rows, mut cols,
+    )
+    let beta: Vec<f64> = []
+    for j in 0u64..d.p { beta.push(out[j]) }
+    Fit { status, beta, deviance: out[d.p], code: out[d.p + 2u64], rank: out[d.p + 3u64] }
+}
+
+/// Did the engine report a fit with all coefficients and nothing to warn about?
+pub fn clean(d: Data, f: Fit) -> bool {
+    f.status == 0i32 && f.code == 0.0f64 && f.rank == d.p.to_f64()
+}
+
+/// Can the laws about the maximum be asked of this fit? Only where finite estimates exist, and in
+/// the Gaussian family where the fit is not perfect, because standard errors would be zero.
+pub fn usable(d: Data, f: Fit) -> bool {
+    clean(d, f) && proved(d, f) && (d.family != 3i32 || f.deviance > 1.0e-6f64)
+}
+
+/// The fitted means at the coefficients `beta`.
+pub fn means(d: Data, beta: Vec<f64>) -> Vec<f64> {
+    let mu: Vec<f64> = []
+    for i in 0u64..d.n {
+        let eta: f64 = 0.0f64
+        for j in 0u64..d.p { eta = eta + d.x[i + j * d.n] * beta[j] }
+        mu.push(if d.family == 1i32 { 1.0f64 / (1.0f64 + (-eta).exp()) } else if d.family == 2i32 { eta.exp() } else { eta })
+    }
+    mu
+}
+
+/// The deviance by its definition: twice the log-likelihood that the fit gives away.
+pub fn deviance(d: Data, mu: Vec<f64>) -> f64 {
+    let sum: f64 = 0.0f64
+    for i in 0u64..d.n {
+        let y: f64 = d.y[i]
+        let m: f64 = mu[i]
+        let own: f64 = if d.family == 1i32 {
+            let yes: f64 = if y > 0.0f64 { y * (y / m).ln() } else { 0.0f64 }
+            let no: f64 = if y < 1.0f64 { (1.0f64 - y) * ((1.0f64 - y) / (1.0f64 - m)).ln() } else { 0.0f64 }
+            2.0f64 * (yes + no)
+        } else if d.family == 2i32 {
+            2.0f64 * ((if y > 0.0f64 { y * (y / m).ln() } else { 0.0f64 }) - (y - m))
+        } else {
+            (y - m) * (y - m)
+        }
+        sum = sum + d.w[i] * own
+    }
+    sum
+}
+
+/// X' diag(v) X, by columns.
+pub fn cross(d: Data, v: Vec<f64>) -> Vec<f64> {
+    let a: Vec<f64> = []
+    for k in 0u64..d.p {
+        for j in 0u64..d.p {
+            let s: f64 = 0.0f64
+            for i in 0u64..d.n { s = s + d.x[i + j * d.n] * v[i] * d.x[i + k * d.n] }
+            a.push(s)
+        }
+    }
+    a
+}
+
+/// The information about the coefficients: X' W V X, with V the variance at the means.
+pub fn information(d: Data, mu: Vec<f64>) -> Vec<f64> {
+    let v: Vec<f64> = []
+    for i in 0u64..d.n {
+        let m: f64 = mu[i]
+        v.push(d.w[i] * (if d.family == 1i32 { m * (1.0f64 - m) } else if d.family == 2i32 { m } else { 1.0f64 }))
+    }
+    cross(d, v)
+}
+
+/// X' W (y - mu): what the totals of the data exceed those of the fit by. Zero at the maximum.
+pub fn score(d: Data, mu: Vec<f64>) -> Vec<f64> {
+    let s: Vec<f64> = []
+    for j in 0u64..d.p {
+        let sum: f64 = 0.0f64
+        for i in 0u64..d.n { sum = sum + d.x[i + j * d.n] * (d.w[i] * (d.y[i] - mu[i])) }
+        s.push(sum)
+    }
+    s
+}
+
+/// The residual variance for the Gaussian family; the others have none of their own.
+pub fn dispersion(d: Data, f: Fit) -> f64 {
+    if d.family == 3i32 { f.deviance / (d.n - d.p).to_f64() } else { 1.0f64 }
+}
+
+/// How far the coefficients are from the exact maximum, in standard errors: the length of the
+/// next Newton step, which is at least as large as |step j| / (standard error j) for every j.
+pub fn distance(d: Data, f: Fit) -> f64 {
+    let mu: Vec<f64> = means(d, f.beta)
+    let info: Vec<f64> = information(d, mu)
+    let s: Vec<f64> = score(d, mu)
+    let step: Vec<f64> = s.clone()
+    if !solve_spd(mut info, mut step, d.p) { return std.f64.INFINITY }
+    let q: f64 = 0.0f64
+    for j in 0u64..d.p { q = q + s[j] * step[j] }
+    (q.abs() / dispersion(d, f)).sqrt()
+}
+
+/// How far the coefficients `other` are from the fit, in standard errors (the same measure).
+pub fn apart(d: Data, f: Fit, other: Vec<f64>) -> f64 {
+    let info: Vec<f64> = information(d, means(d, f.beta))
+    let q: f64 = 0.0f64
+    for k in 0u64..d.p {
+        for j in 0u64..d.p { q = q + (other[j] - f.beta[j]) * info[j + k * d.p] * (other[k] - f.beta[k]) }
+    }
+    (q.abs() / dispersion(d, f)).sqrt()
+}
+
+/// Proves from the data that finite estimates exist. They do exactly if there are means strictly
+/// inside their range with the same totals X' W mu = X' W y as the data. The fitted means, after
+/// the smallest change that gives them these totals, are such means if each keeps at least half
+/// of its distance to the edge. Where no finite estimates exist, no means pass, whatever the fit.
+pub fn proved(d: Data, f: Fit) -> bool {
+    let mu: Vec<f64> = means(d, f.beta)
+    let one: Vec<f64> = std.Vec.filled<f64>(d.n, 1.0f64)
+    let a: Vec<f64> = cross(d, one)
+    let g: Vec<f64> = score(d, mu)
+    if !solve_spd(mut a, mut g, d.p) { return false }
+    if d.family == 3i32 { return true }
+    for i in 0u64..d.n {
+        let change: f64 = 0.0f64
+        for j in 0u64..d.p { change = change + d.x[i + j * d.n] * g[j] }
+        change = change / d.w[i]
+        if !(change >= -0.5f64 * mu[i]) { return false }
+        if d.family == 1i32 && !(change <= 0.5f64 * (1.0f64 - mu[i])) { return false }
+    }
+    true
+}
+
+/// The fit with coefficient `j` moved by `by` of its standard errors: a falsified result.
+pub fn moved(d: Data, f: Fit, j: u64, by: f64) -> Fit {
+    let info: Vec<f64> = information(d, means(d, f.beta))
+    let unit: Vec<f64> = std.Vec.filled<f64>(d.p, 0.0f64)
+    unit[j] = 1.0f64
+    let beta: Vec<f64> = f.beta.clone()
+    if solve_spd(mut info, mut unit, d.p) { beta[j] = beta[j] + by * (unit[j] * dispersion(d, f)).sqrt() }
+    Fit { status: f.status, beta, deviance: f.deviance, code: f.code, rank: f.rank }
+}

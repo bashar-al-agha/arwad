@@ -1,0 +1,19 @@
+/// Checks arwad's engines against the laws of their specifications (spec/methods), on random data.
+/// Not part of the package for users; see docs/adr/0025-specification.md.
+///
+/// The engines are those of the installed R package: scripts/flat.R links them into
+/// vendor/lib/libarwad_flat.so and writes engines.blood.
+Package {
+    name: "arwad"
+    src: "."
+    caps: []
+    toolchain: "0.0.26"
+    test_deps: [Dep { name: "verify", source: .Blood }]
+    ffi: Ffi {
+        symbols: ["arwad_*"]
+        linux: Link {
+            libs: ["arwad_flat"]
+            lib_dirs: ["vendor/lib"]
+        }
+    }
+}
