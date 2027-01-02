@@ -5,6 +5,13 @@
   target indicator assignments, modes and observed values before resampling.
   Calls without keys retain the existing behaviour.
 
+* `aw_assess_cvpat_compare()` also accepts `same_folds = TRUE`: both models predict
+  each case from the same training cases, as Liengaard et al. (2021) describe the
+  test. `seminrExtras` draws new folds for the second model, and with 10 folds even
+  a model compared with itself then differs from itself with p < 0.05 in 17 to 19 of
+  100 simulated surveys. The default keeps the numbers of `seminrExtras`, and a
+  message says so once in a session (ADR-0027).
+
 * New `aw_glm_check()`: does a logistic or Poisson regression have estimates at all? If
   the predictors tell the outcome of some cases with certainty, for example because
   nobody in one group had the event, a coefficient has no finite estimate. `glm()` then

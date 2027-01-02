@@ -91,8 +91,8 @@ Arwad owns the statistical specification; R, Goose and Blood are implementation 
 
 | Step | State on 2 January 2027 |
 |---|---|
-| Specifications with laws | ✅ Three: generalised linear models (GLM-1 to GLM-10), the count behind PLS-MGA (MGA-1 and MGA-2), and the pairing of the cases in a CVPAT comparison (PAIR-1 to PAIR-3, [ADR-0026](adr/0026-checked-cvpat.md)) |
-| Blood, step 1: the laws are checked on random data, with the engines that users get | ✅ 13 of the 15 laws, after every change; the other two in R |
+| Specifications with laws | ✅ Three: generalised linear models (GLM-1 to GLM-10), the count behind PLS-MGA (MGA-1 and MGA-2), and the pairing of the cases in a CVPAT comparison (PAIR-1 to PAIR-6, [ADR-0026](adr/0026-checked-cvpat.md) and [ADR-0027](adr/0027-same-folds.md)) |
+| Blood, step 1: the laws are checked on random data, with the engines that users get | ✅ 13 of the 18 laws, after every change; the other five in R |
 | The first mistake that Arwad detects because of a specification | ✅ `aw_glm_check()`: a coefficient without a finite estimate |
 | Specifications of meta-analysis, DEA, ARIMA, GARCH, panel models and the PLS-SEM analyses | Next, one by one |
 | Blood, step 2: a checker as a program of its own, on the desktop and in the browser | When three methods that estimate something have their laws |

@@ -159,7 +159,10 @@ reference:
   - aw_boot_pls
   - aw_pls_ci
 - title: "PLS-SEM: predictive power"
-  desc: PLSpredict, Q²predict and CVPAT, bit for bit with `seminr` and `seminrExtras`.
+  desc: >
+    PLSpredict, Q²predict and CVPAT, bit for bit with `seminr` and `seminrExtras`. For
+    the comparison of two models use `same_folds = TRUE`: it predicts both from the same
+    training cases.
   contents:
   - aw_predict_pls
   - aw_q2_predict

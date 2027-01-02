@@ -40,3 +40,6 @@
 
 // Pictures of results: black on white in both modes, no wider than the text needs.
 .arwad-plot { display: block; width: 100%; max-width: 620px; margin: 1rem 0; background: #FFFFFF; border-radius: 0.375rem; }
+
+// Output lines have up to 92 characters. This size lets them fit beside the table of contents.
+pre code { font-size: 0.83rem; }

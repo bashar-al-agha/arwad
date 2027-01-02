@@ -53,6 +53,7 @@ Each law is also shown falsified results, which it has to notice. A check that c
 
 - **In other software.** For 313 of 3,994 small random data sets no finite estimates of a logistic regression exist. R's `glm()` reported some all the same, and gave no warning for 138 of them
 - **In Arwad.** The first version of the engine behind the p-values of `aw_glm_check()` was wrong where a coefficient is held far from its estimate. An experiment with 4,000 simulated studies stopped with an error and led to it. Another experiment showed intervals that left out zero although the p-value for zero allowed it. Both were repaired before they came into the package that arwad.dev offers, and the law that covers them is now checked after every change
+- **In both.** `aw_assess_cvpat_compare()` compares two PLS-SEM models and returns the numbers of `seminrExtras`, bit for bit. Comparing the numbers never raised the question that the specification did: are both models predicted from the same training cases? They were not, and even a model compared with itself differed from itself with p < 0.05 in 17 to 19 of 100 simulated surveys. With `same_folds = TRUE` both models get the same folds ([guide](pls-sem.html#two-models-which-one-predicts-better))
 
 ## Where it stands
 
