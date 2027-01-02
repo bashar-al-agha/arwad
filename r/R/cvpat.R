@@ -355,7 +355,7 @@ aw_cvpat_both <- function(losses, established, alternative, same_folds) {
 #' each case with both models. `seminrExtras` draws new folds for the second model, so that the
 #' difference of the losses also contains the difference between two random splits, and the test
 #' does not allow for all of it: even a model compared with itself differs from itself with
-#' p < 0.05 in about one comparison in six, with any number of cases or repetitions. With
+#' p < 0.05 in 17 to 19 of 100 simulated surveys with 10 folds, however many cases or repetitions. With
 #' `same_folds = TRUE` both models predict each case from the same training cases, and a model
 #' compared with itself has a difference of 0. Where both models predict a target identically,
 #' the difference is 0 and t and p are `NA`. The default keeps the numbers of `seminrExtras`; a

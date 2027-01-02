@@ -1,11 +1,12 @@
 # Pairing the observations of two CVPAT models
 
-**Version 1**, 2 January 2027 · **In R** `aw_assess_cvpat_compare(..., case_ids = ...)`
+**Version 2**, 2 January 2027 · **In R** `aw_assess_cvpat_compare(..., case_ids = ..., same_folds = TRUE)`
 
 ## The question
 
 Can the losses at row *i* be compared as measurements of the same outcomes
-for the same case? Two equal sample sizes do not answer this question.
+for the same case, and do both come from the same training cases? Two equal
+sample sizes answer neither question.
 
 ## Inputs and result
 
@@ -25,13 +26,54 @@ field is one of `invalid_ids`, `duplicate_ids`, `case_set`, `case_order`,
 Programs can use `tryCatch()` to handle these failures without parsing
 the message. The condition omits case keys and observed values.
 
+`same_folds = TRUE` needs no keys. Without them it checks the targets, their
+modes and their values row by row in `data`, and stops where they differ.
+
+## The folds
+
+Cross-validation predicts case *i* from a model estimated without the fold of
+case *i*. Write T(*i*) for the cases outside this fold, and L₁ and L₂ for the
+losses of the established and the alternative model. The test looks at the mean
+of one difference for each case:
+
+- **The same folds:** d(*i*) = L₂(*i*, T(*i*)) − L₁(*i*, T(*i*)). Only the models differ.
+- **Separate folds:** d(*i*) = L₂(*i*, T₂(*i*)) − L₁(*i*, T₁(*i*)), with T₁ and T₂ from
+  two random splits. The models differ, and so do their training cases.
+
+Liengaard et al. (2021, p. 367) split the cases once and describe the test as a
+form of the paired t-test in which each observation is treated with a different
+model. That is the first line, and the usual design for comparing two models on
+the same data (Raschka, 2018, sections 4.9 and 4.10).
+
+Separate folds add noise that the test does not fully see. Two cases in the same
+fold are missing in the model that predicts the other one, so the product of
+their errors enters d for both of them. The sum of all d(*i*) therefore varies
+more than its standard error says, which treats the d(*i*) as independent.
+
+If a model is compared with itself, this noise is all there is in d. For a linear
+regression with p coefficients and many cases, K folds and R repetitions, t then
+has the variance
+
+> c² · 2ν / (ν + 1), with c = (2K − 1) / (2K − 2) and ν = R · p · (K − 1),
+
+where the test expects 1 ([derivation and check](../../../research/cvpat/README.md#4-where-the-numbers-of-part-1-come-from)).
+With 10 folds that is 2.0 to 2.2, and p < 0.05 occurs in 17 to 19% of the
+comparisons, whatever the number of cases and repetitions. Simulated PLS-SEM
+surveys show the same. The more two models differ, the less it matters
+([experiments](../../../research/cvpat/README.md)).
+
 ## Laws
 
 | Law | Statement | Tolerance |
 |---|---|---|
 | PAIR-1 | **Keys.** Both key vectors are nonempty and valid, contain no duplicates and agree at every position. | exact |
 | PAIR-2 | **Targets.** Each key vector covers the rows of both data representations. The targets agree by name, including their indicator assignments and modes. The finite numeric values of each target indicator agree by row between models in both representations. | exact |
-| PAIR-3 | **Preservation.** With accepted inputs, the same starting random state and the same arguments, the table and final random state equal those of the original comparison. | exact |
+| PAIR-3 | **Preservation.** With accepted inputs, `same_folds = FALSE`, the same starting random state and the same arguments, the table and final random state equal those of the original comparison. | exact |
+| PAIR-4 | **The same training cases.** With `same_folds = TRUE`, the losses of each model are those of its own cross-validation after the same seed. So both models predict each case from the same training cases, and a model compared with itself has a difference of 0 for every target. | losses 1e-12, difference exact |
+| PAIR-5 | **Exchange.** With `same_folds = TRUE`, exchanging the models exchanges their losses and changes the sign of the difference and of t. The two-sided p-value stays the same. | exact |
+
+Where both models predict a target identically, its difference is 0, and there
+is no t and no p-value.
 
 Target definitions must be unambiguous. Each indicator occurs once and
 each target has a single recorded mode: A, B, C or UNIT (unit weights).
@@ -61,10 +103,19 @@ to enumerate all 720 orders and all 46,656 resamples at both extremes.
 1. **Compatibility.** The check is opt-in. An accepted input uses the existing calculation.
 2. **Performance.** Check the inputs once before fitting folds.
 3. **Verification.** Stop on inconsistent evidence without printing keys or observations.
-4. **Uncertainty.** Preserve the dependence of within-case differences. Repeated draws during resampling are legitimate.
+4. **Uncertainty.** Preserve the dependence of within-case differences, and keep the difference between two random splits out of them. Repeated draws during resampling are legitimate.
 5. **Reproducibility.** Retain keys through all filtering steps and record the seed and preprocessing.
 
 Fresh row numbers assigned independently after sorting can conceal a swap.
-Matching supplied keys cannot prove their provenance, shared folds, equivalent
-preprocessing, independence, or absence of leakage. The two sets of folds
-still use successive draws. This specification covers input pairing only.
+Matching supplied keys cannot prove their provenance, equivalent
+preprocessing, independence, or absence of leakage. Without
+`same_folds = TRUE` the two sets of folds use successive draws, as in
+`seminrExtras`. Also with the same folds, the cases of one fold share their
+training cases, which no estimate of the standard error from one
+cross-validation takes fully into account (Bengio & Grandvalet, 2004).
+
+## References
+
+- Bengio, Y., & Grandvalet, Y. (2004). No unbiased estimator of the variance of k-fold cross-validation. *Journal of Machine Learning Research*, 5, 1089–1105.
+- Liengaard, B. D., Sharma, P. N., Hult, G. T. M., Jensen, M. B., Sarstedt, M., Hair, J. F., & Ringle, C. M. (2021). Prediction: Coveted, yet forsaken? Introducing a cross-validated predictive ability test in partial least squares path modeling. *Decision Sciences*, 52(2), 362–392. https://doi.org/10.1111/deci.12445
+- Raschka, S. (2018). Model evaluation, model selection, and algorithm selection in machine learning. https://arxiv.org/abs/1811.12808

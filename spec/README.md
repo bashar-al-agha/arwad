@@ -16,7 +16,7 @@ Arwad owns the statistical specification. R, Goose and Blood are implementation 
 |---|---|---|---|
 | Generalised linear models: logistic, Poisson and linear regression | [methods/glm](methods/glm/) | GLM-1 to GLM-10 | in Blood on random data, in R on the reference cases |
 | The count behind the comparison of two groups in PLS-SEM | [methods/mga-count](methods/mga-count/) | MGA-1 and MGA-2 | in Blood on random data |
-| Pairing observations for a CVPAT comparison | [methods/cvpat-pair](methods/cvpat-pair/) | PAIR-1 to PAIR-3 | key decisions in Blood and R, targets and random state in R |
+| Pairing observations for a CVPAT comparison | [methods/cvpat-pair](methods/cvpat-pair/) | PAIR-1 to PAIR-5 | key decisions in Blood and R; targets, folds and random state in R |
 
 The other methods are described in their [decision records](../docs/adr/) and get their specifications one by one. The part of R that Arwad compiles is in [subset-v0.md](subset-v0.md).
 

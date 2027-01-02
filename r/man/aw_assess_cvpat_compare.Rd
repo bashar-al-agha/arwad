@@ -14,7 +14,8 @@ aw_assess_cvpat_compare(
   noFolds = NULL,
   reps = NULL,
   cores = NULL,
-  case_ids = NULL
+  case_ids = NULL,
+  same_folds = FALSE
 )
 }
 \arguments{
@@ -48,6 +49,9 @@ each containing case IDs in the corresponding model's fitted row order.
 Use nonblank character vectors for both, or positive whole numbers below
 \code{2^53} for both. Missing and repeated IDs are invalid. The default \code{NULL}
 retains the original comparison without these checks.}
+
+\item{same_folds}{\code{TRUE} predicts each case of both models from the same training cases.
+\code{FALSE} draws new folds for the second model, as \code{seminrExtras} does.}
 }
 \value{
 A \verb{(J + 1) x 5} matrix of class \code{table_output} with rows for each
@@ -69,14 +73,26 @@ compiled resampling kernel from the same random-number stream.
 All three \code{testtype} hypotheses (\code{"two.sided"}, \code{"greater"}, and \code{"less"})
 are supported (\code{seminrExtras} 1.0.4 errors on \code{testtype = "less"}).
 
+\strong{Use \code{same_folds = TRUE} for a new study.} Cross-validation predicts each case from a model
+estimated without the case's fold. Liengaard et al. (2021) split the cases once and treat
+each case with both models. \code{seminrExtras} draws new folds for the second model, so that the
+difference of the losses also contains the difference between two random splits, and the test
+does not allow for all of it: even a model compared with itself differs from itself with
+p < 0.05 in 17 to 19 of 100 simulated surveys with 10 folds, however many cases or repetitions. With
+\code{same_folds = TRUE} both models predict each case from the same training cases, and a model
+compared with itself has a difference of 0. Where both models predict a target identically,
+the difference is 0 and t and p are \code{NA}. The default keeps the numbers of \code{seminrExtras}; a
+message says so once in a session. Leave-one-out (\code{noFolds = NULL}) has only one split.
+
 Supplying \code{case_ids} checks that the fitted rows have the same unique keys
 in the same order, that each target has the same indicators and measurement
 modes, and that observed target values are finite and match across models
 in both \code{rawdata} and \code{data}. A mismatch stops the call before resampling.
 Carry the identifiers through filtering and fitting. Independently numbering
-rows after a sort can hide mismatches. This checks supplied inputs only.
-The two models retain the usual sequential fold draws. The check cannot
-establish shared folds or rule out data leakage.
+rows after a sort can hide mismatches. This checks supplied inputs only and
+cannot rule out data leakage. \code{same_folds = TRUE} makes the checks that are
+possible without identifiers: the targets, their measurement modes and their
+values in each row of \code{data}.
 
 Pairing failures signal an \code{aw_cvpat_pair_error} condition. Its \code{reason}
 field is one of \code{invalid_ids}, \code{duplicate_ids}, \code{case_set}, \code{case_order},
@@ -102,7 +118,7 @@ sm2 <- relationships(paths(from = c("Image", "Expectation"), to = c("Value", "Sa
 ids <- seq_len(nrow(mobi))
 m1 <- estimate_pls(mobi, mm1, sm1)
 m2 <- estimate_pls(mobi, mm2, sm2)
-aw_assess_cvpat_compare(m1, m2, noFolds = 10, nboot = 200, seed = 123,
+aw_assess_cvpat_compare(m1, m2, noFolds = 10, nboot = 200, seed = 123, same_folds = TRUE,
                         case_ids = list(established = ids, alternative = ids))
 \dontshow{\}) # examplesIf}
 }
