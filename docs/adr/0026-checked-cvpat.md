@@ -1,6 +1,6 @@
 # ADR 0026 — Check the inputs to paired CVPAT comparisons
 
-**Status** Proposed for project lead review.
+**Status** Accepted, 2 January 2027 (delegated by the project lead, after an independent review).
 
 ## Context
 

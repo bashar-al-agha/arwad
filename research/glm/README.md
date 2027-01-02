@@ -5,7 +5,7 @@ What happens when a coefficient has no finite estimate, and whether the answers 
 [ADR-0025](../../docs/adr/0025-specification.md).
 
 - [`separation.R`](separation.R) makes all tables below. Output: [`separation.log`](separation.log). It needs the package
-  `lpSolve` and runs in about six minutes on four cores of a GitHub machine:
+  `lpSolve` and runs in about five minutes on four cores of a GitHub machine:
   `Rscript research/glm/separation.R > research/glm/separation.log`, from the repository root.
 
 ## 1. How often does this happen, and does anybody say so?

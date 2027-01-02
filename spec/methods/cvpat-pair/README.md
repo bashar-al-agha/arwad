@@ -1,6 +1,6 @@
 # Pairing the observations of two CVPAT models
 
-**Version 1** · Proposed · **In R** `aw_assess_cvpat_compare(..., case_ids = ...)`
+**Version 1**, 2 January 2027 · **In R** `aw_assess_cvpat_compare(..., case_ids = ...)`
 
 ## The question
 
